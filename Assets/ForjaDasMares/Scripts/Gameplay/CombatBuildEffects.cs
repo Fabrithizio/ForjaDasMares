@@ -46,7 +46,7 @@ namespace ForjaDasMares
             if(!victim.IsAlive&&(synergy&BuildSynergy.KindredGuard)!=0&&supportCharges<4&&Time.time>=lastSupport)
             {
                 supportCharges++;lastSupport=Time.time+3;int used=0;int count=Physics.OverlapSphereNonAlloc(transform.position,5,nearby,1<<11,QueryTriggerInteraction.Ignore);
-                for(int i=0;i<count;i++){var ally=nearby[i].GetComponentInParent<Health>();if(ally==null||!ally.IsAlive||ally.Faction!=health.Faction)continue;bool duplicate=false;for(int j=0;j<used;j++)if(healed[j]==ally)duplicate=true;if(duplicate)continue;healed[used++]=ally;if(!Physics.Linecast(transform.position+Vector3.up,ally.transform.position+Vector3.up,1<<9,QueryTriggerInteraction.Ignore))ally.Heal(4);}System.Array.Clear(nearby,0,count);System.Array.Clear(healed,0,used);
+                for(int i=0;i<count;i++){var ally=nearby[i].GetComponentInParent<Health>();if(ally==null||!ally.IsAlive||ally.Faction!=health.Faction)continue;bool duplicate=false;for(int j=0;j<used;j++)if(healed[j]==ally)duplicate=true;if(duplicate)continue;healed[used++]=ally;if(!Physics.Linecast(transform.position+Vector3.up,ally.transform.position+Vector3.up,1<<9,QueryTriggerInteraction.Ignore))ally.Heal(Atributos.Cura(ally,4));}System.Array.Clear(nearby,0,count);System.Array.Clear(healed,0,used);
             }
         }
     }

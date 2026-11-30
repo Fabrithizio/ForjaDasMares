@@ -12,7 +12,8 @@ namespace ForjaDasMares.Networking.Editor
     public static class CoracaoInstaller
     {
         const string Root = "Assets/ForjaDasMares/Art/Arsenal/Coracao/";
-        const string RoseFolder = "Assets/ForjaDasMares/Art/Arsenal/RoseBoomerang/";
+        // The templates are the level 1 files themselves (the first boomerang, Asa do Rosal, left the game on 29/11).
+        const string Base = Root + "V1/";
         const string CatalogPath = "Assets/ForjaDasMares/Data/Campaign/Forge/Catalog.asset";
         public static readonly string[] Ids = { "coracao-v1", "coracao-v2", "coracao-v3" };
 
@@ -34,30 +35,33 @@ namespace ForjaDasMares.Networking.Editor
 
         static readonly Version[] Versions =
         {
-            new Version { folder = "V1", id = Ids[0], name = "Bumerangue do Coração · Broto", size = 1.15f, held = .5f, emission = 0f, damage = 13, heavyDamage = 18, textureSize = 1024,
+            new Version { folder = "V1", id = Ids[0], name = "Bumerangue do Coração Nv 1 · Broto", size = 1.15f, held = .5f, emission = 0f, damage = 13, heavyDamage = 18, textureSize = 1024,
                 description = "Madeira clara, bordas de aço e um pequeno coração rosa. A primeira forma da relíquia: vai até o inimigo e volta à mão.",
                 backdrop = new Color(.55f, .78f, 1f, .22f), glow = new Color(.4f, .72f, 1f, .45f), glowRadius = 5,
                 fxMain = new Color(.2f, .55f, 1f), fxSecond = new Color(.5f, .85f, 1f), fxCore = new Color(.85f, .95f, 1f), fxSparkle = new Color(.7f, .9f, 1f), trailWidth = .4f, trailTime = .22f, heartsPerMetre = .6f, heartSize = new Vector2(.2f, .3f), sparklesPerMetre = 1.5f, haloSize = 0, impactHearts = 6, impactSize = .65f },
-            new Version { folder = "V2", id = Ids[1], name = "Bumerangue do Coração · Desperto", size = 1.3f, held = .56f, emission = .2f, damage = 17, heavyDamage = 24, textureSize = 1024,
+            new Version { folder = "V2", id = Ids[1], name = "Bumerangue do Coração Nv 2 · Desperto", size = 1.3f, held = .56f, emission = .2f, damage = 17, heavyDamage = 24, textureSize = 1024,
                 description = "As lâminas viraram duas luas de prata e o coração despertou. O arremesso deixa um rastro de corações.",
                 backdrop = new Color(.82f, .88f, 1f, .24f), glow = new Color(1f, .6f, .85f, .6f), glowRadius = 8,
                 fxMain = new Color(1f, .5f, .8f), fxSecond = new Color(1f, .74f, .9f), fxCore = new Color(1f, .95f, .98f), fxSparkle = new Color(1f, .9f, .95f), trailWidth = .6f, trailTime = .3f, heartsPerMetre = 1f, heartSize = new Vector2(.26f, .4f), sparklesPerMetre = 3, haloSize = .6f, impactHearts = 11, impactSize = .9f },
-            new Version { folder = "V3", id = Ids[2], name = "Bumerangue do Coração · Asa do Coração", size = 1.45f, held = .62f, emission = .5f, damage = 22, heavyDamage = 31, textureSize = 2048,
+            new Version { folder = "V3", id = Ids[2], name = "Bumerangue do Coração Nv 3 · Asa do Coração", size = 1.45f, held = .62f, emission = .5f, damage = 22, heavyDamage = 31, textureSize = 2048,
                 description = "A forma final: luas douradas, asas de cristal e o coração em chamas rosas. Cada arremesso floresce em corações.",
                 backdrop = new Color(1f, .5f, .86f, .3f), glow = new Color(.95f, .18f, .58f, .95f), glowRadius = 12, sparkles = true,
                 fxMain = new Color(.88f, .06f, .45f), fxSecond = new Color(.55f, .1f, .75f), fxCore = new Color(1f, .86f, .5f), fxSparkle = new Color(1f, .8f, .3f), trailWidth = .85f, trailTime = .38f, heartsPerMetre = 4.5f, heartSize = new Vector2(.13f, .22f), sparklesPerMetre = 3, haloSize = .6f, impactHearts = 18, impactSize = 1f, bigHeart = true },
         };
 
-        [MenuItem("Forja/Arsenal/Bumerangue do Coração (3 versões)")]
+        // ONE weapon with three levels (Fabricio, 29/11): level 2 and 3 come only by forging it (+8 and +12).
+        public static readonly (string id, string nome)[] Niveis = System.Array.ConvertAll(Versions, v => (v.id, v.name));
+
+        [MenuItem("Forja/Arsenal/Bumerangue do Coração (3 níveis)")]
         public static void Apply()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>(CatalogPath);
-            var baseItem = AssetDatabase.LoadAssetAtPath<EquipmentDefinition>(RoseFolder + "AsaDoRosal.asset");
-            var baseThrow = AssetDatabase.LoadAssetAtPath<AttackDefinition>(RoseFolder + "ReturningThrow.asset");
-            var baseBurst = AssetDatabase.LoadAssetAtPath<AttackDefinition>(RoseFolder + "RosalBurst.asset");
-            var baseAbility = AssetDatabase.LoadAssetAtPath<AbilityDefinition>(RoseFolder + "RosalAbility.asset");
+            var baseItem = AssetDatabase.LoadAssetAtPath<EquipmentDefinition>(Base + "Arma.asset");
+            var baseThrow = AssetDatabase.LoadAssetAtPath<AttackDefinition>(Base + "Arremesso.asset");
+            var baseBurst = AssetDatabase.LoadAssetAtPath<AttackDefinition>(Base + "ArremessoForte.asset");
+            var baseAbility = AssetDatabase.LoadAssetAtPath<AbilityDefinition>(Base + "Habilidade.asset");
             if (catalog == null || baseItem == null || baseThrow == null || baseBurst == null || baseAbility == null)
-            { Debug.LogError("Coração: faltam os arquivos da Asa do Rosal ou o catálogo. Rode antes Forja/Arsenal/Gerar Asa do Rosal."); return; }
+            { Debug.LogError("Coração: faltam os arquivos do nível 1 (" + Base + ") ou o catálogo."); return; }
 
             var report = new System.Text.StringBuilder("CORACAO_PRONTO");
             var shared = SharedFx();

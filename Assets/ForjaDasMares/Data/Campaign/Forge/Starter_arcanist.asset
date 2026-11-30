@@ -13,23 +13,35 @@ MonoBehaviour:
   m_Name: Starter_arcanist
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: initiation-arcanist
-  displayName: Cajado de Aprendiz
-  icon: {fileID: 21300000, guid: 2a0179b2a3f1f3e4fb623b06e034ea97, type: 3}
+  displayName: Galho do Aprendiz
+  icon: {fileID: 21300000, guid: 97999fc61d895bf4780a4255a4737159, type: 3}
   customGrip: 1
   socketPosition: {x: 0, y: 0, z: 0.5}
   socketEuler: {x: -90, y: 0, z: 0}
-  visualMesh: {fileID: 4300000, guid: 416d0d2414d315b4a981583df7f0ae29, type: 2}
+  visualMesh: {fileID: 4300000, guid: 7cbcf4e9d03940d4e89a2debdbd9ceab, type: 2}
   visualMaterials:
-  - {fileID: 2100000, guid: 0b6427bf383087541bd3b3ac565b05e2, type: 2}
-  - {fileID: 2100000, guid: d00e78e40f63a94479ee3ba05e735ac9, type: 2}
-  - {fileID: 2100000, guid: 3080fcf51212ed2438258e08171b4075, type: 2}
-  authoredScale: {x: 0.8, y: 0.8, z: 0.8}
+  - {fileID: 2100000, guid: b3b86e91b45dc3349907d9e79ec14f9b, type: 2}
+  authoredScale: {x: 1, y: 1, z: 1}
+  heldLength: 0
+  gripLength: 0
+  gripHold: 0
+  gripHandleEnd: 1
+  gripGuard: 0
+  iconCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0
+  passiveAttack: {fileID: 0}
+  superAttack: {fileID: 0}
   description: Arma comum inicial. Ataque concentrado em um alvo, sem efeitos extras.
     Encontre armas para definir sua build.
   slot: 0
   category: 5
   compatibleHeroes: 4
   minimumLevel: 1
+  minimumDropRarity: 0
   starter: 1
   perk: 0
   synergy: 0
@@ -45,3 +57,6 @@ MonoBehaviour:
   frontalBlock: 0
   color: {r: 0, g: 0, b: 1, a: 1}
   visualScale: {x: 0.1, y: 0.7, z: 0.12}
+  evolvesInto: {fileID: 0}
+  evolveAtForge: 0
+  heldFx: {fileID: 0}

@@ -172,7 +172,7 @@ namespace ForjaDasMares.Networking
             Refresh();OpenItem();
         }
         public bool IsOpen=>overlay!=null&&overlay.activeSelf||mochila!=null&&mochila.IsOpen;
-        public void OpenInventory(){if(view!=null&&view.IsRegional){GetComponent<RegionalWorldHud>()?.CloseStoryModal();GetComponent<RegionalWorldHud>()?.CloseShop();GetComponent<RegionalWorldHud>()?.CloseJournal();GetComponent<RegionalSettingsMenu>()?.Close();}if(mochila!=null&&!legacyRoute){if(overlay!=null&&overlay.activeSelf)Close();mochila.Open();return;}if(mochila!=null)mochila.Close();activeArea=1;Show(false);}
+        public void OpenInventory(){if(view!=null&&view.IsRegional){GetComponent<RegionalWorldHud>()?.CloseStoryModal();GetComponent<RegionalWorldHud>()?.CloseShopAll();GetComponent<RegionalWorldHud>()?.CloseJournal();GetComponent<RegionalSettingsMenu>()?.Close();}if(mochila!=null&&!legacyRoute){if(overlay!=null&&overlay.activeSelf)Close();mochila.Open();return;}if(mochila!=null)mochila.Close();activeArea=1;Show(false);}
         public void OpenCharacter(){if(mochila!=null&&!legacyRoute){OpenInventory();return;}Show(false);NavigateProfile(0);}
         public void CloseInventory(){if(mochila!=null&&mochila.IsOpen)mochila.Close();if(overlay!=null&&overlay.activeSelf)Close();}
         void Show(bool result)
@@ -187,7 +187,7 @@ namespace ForjaDasMares.Networking
             if(view.FullLayout){rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.zero;rect.anchoredPosition=new Vector2(30,label=="INVENTÁRIO"?20:75);RusticHudTheme.Skin(button);}
             else{rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one;rect.anchoredPosition=new Vector2(-15,y);}return button;
         }
-        void Close() { HideEquipmentTooltip(); if(runeArea!=null)runeArea.SetActive(false); sheet?.Hide();if(itemPopup!=null)itemPopup.SetActive(false);overlay.SetActive(false); pendingDiscard = pendingClaim = null; view.SetInputBlocked(false); }
+        void Close() { HideEquipmentTooltip(); sheet?.Hide();if(itemPopup!=null)itemPopup.SetActive(false);overlay.SetActive(false); pendingDiscard = pendingClaim = null; view.SetInputBlocked(false); }
         void Update()
         {
             if(inventoryButton!=null)
@@ -344,7 +344,7 @@ namespace ForjaDasMares.Networking
             if(comparisonSummary!=null)comparisonSummary.rectTransform.anchoredPosition=new Vector2(14,-8);
         }
         bool EquippedHere(PlayerProfile profile,string id)=>InventoryRules.EquippedBy(profile,ActiveActor.Roster.Current.heroId,id);
-        static string ShortSlot(EquipmentSlot slot)=>slot==EquipmentSlot.MainHand?"ARMA":slot==EquipmentSlot.OffHand?"SECUND.":slot==EquipmentSlot.Armor?"ARMADURA":slot==EquipmentSlot.Accessory?"ACESSÓRIO":"ARTEFATO";
+        static string ShortSlot(EquipmentSlot slot)=>slot==EquipmentSlot.MainHand?"ARMA":slot==EquipmentSlot.OffHand?"SECUND.":slot==EquipmentSlot.Armor?"ARMADURA":slot==EquipmentSlot.Accessory?"ACESSÓRIO":slot==EquipmentSlot.Head?"CABEÇA":slot==EquipmentSlot.Cloak?"CAPA":slot==EquipmentSlot.Hands?"MÃOS":slot==EquipmentSlot.Feet?"PÉS":"ARTEFATO";
         int CompareInventoryItems(ItemInstance a,ItemInstance b)
         {
             var x=channel.Catalog.Find(a.definitionId);var y=channel.Catalog.Find(b.definitionId);

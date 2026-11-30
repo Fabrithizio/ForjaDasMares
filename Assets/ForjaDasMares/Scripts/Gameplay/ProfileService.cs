@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 namespace ForjaDasMares
 {
@@ -92,22 +93,25 @@ namespace ForjaDasMares
         public bool Equip(string heroId, string itemId, EquipmentSlot slot)
         {
             var item = Profile.Item(itemId); if (!ProgressionStats.CanEquip(Profile, catalog, heroId, item, slot, out string reason)) { Message = reason; return false; }
+            bool binds = !item.vinculada;
             return Transaction(next =>
             {
+                var bound = next.Item(itemId); if (bound != null) bound.vinculada = true;
                 var set = next.Loadout(heroId); if (set == null) { set = new HeroLoadout { heroId = heroId }; next.loadouts.Add(set); }
+                if (set.items == null || set.items.Length < EquipmentSlots.Count) { var grown = set.items ?? new string[0]; Array.Resize(ref grown, EquipmentSlots.Count); set.items = grown; }
                 set.items[(int)slot] = itemId;
                 if (slot == EquipmentSlot.MainHand)
                 {
                     var secondary = next.Item(set.items[1]); if (secondary != null && !ProgressionStats.CanEquip(next, catalog, heroId, secondary, EquipmentSlot.OffHand, out _)) set.items[1] = null;
                 }
-            }, "Item equipado.");
+            }, binds ? "Item equipado. Agora ele está vinculado a você." : "Item equipado.");
         }
         public bool Unequip(string heroId, EquipmentSlot slot)
         {
             if (!Enum.IsDefined(typeof(EquipmentSlot),slot)||Profile.Loadout(heroId) == null) return false;
             var current=Profile.Loadout(heroId);
             if(string.IsNullOrEmpty(current.items[(int)slot])){Message="Este slot já está vazio.";return false;}
-            int released=0;for(int i=0;i<5;i++)if(i==(int)slot||slot==EquipmentSlot.MainHand&&i==1)
+            int released=0;for(int i=0;i<EquipmentSlots.Count;i++)if(i==(int)slot||slot==EquipmentSlot.MainHand&&i==1)
                 if(!string.IsNullOrEmpty(current.items[i])&&Profile.inventory.Exists(x=>x.instanceId==current.items[i]))released++;
             bool overflow=InventoryRules.BagCount(Profile)+released>catalog.inventoryCapacity;
             return Transaction(next =>
@@ -169,13 +173,14 @@ namespace ForjaDasMares
             if (Profile.expedition != null) { Message = "Finalize a expedição antes de usar a Forja."; return false; }
             var item = Profile.inventory.Find(x => x.instanceId == instanceId);
             var definition = item != null ? catalog.Find(item.definitionId) : null;
-            if (definition == null || definition.slot != EquipmentSlot.MainHand) { Message = "Escolha uma arma para forjar."; return false; }
+            if (definition == null || !Atributos.UsaForja(definition.slot)) { Message = "Escolha uma arma, cabeça, armadura, luvas ou botas para forjar."; return false; }
             int level = item.forgeLevel;
             if (level >= ForgeRules.MaxLevel) { Message = definition.displayName + " já está no nível máximo (+12)."; return false; }
             stoneCount = Mathf.Clamp(stoneCount, 1, ForgeRules.MaxStonesPerTry);
             if (ForgeStoneCount(stoneLevel) < stoneCount) { Message = "Você não tem pedras Nv" + stoneLevel + " suficientes."; return false; }
             if (useLuck && Profile.luckCharms <= 0) { Message = "Você não tem Amuleto da Sorte."; return false; }
-            float chance = ForgeRules.Chance(level, stoneLevel, stoneCount, useLuck);
+            float chance = ForgeRules.Chance(level, stoneLevel, stoneCount, useLuck, item.sorteDaForja);
+            bool stores = ForgeRules.StoresLuck(level, stoneLevel);
             if (chance <= 0f) { Message = "Pedras Nv" + stoneLevel + " são fracas demais para chegar ao +" + (level + 1) + "."; return false; }
             // Pure luck: one random number from 0 to 100, compared with the chance shown on screen. Nothing forces a result.
             float roll = (float)(forgeRandom.NextDouble() * 100.0);
@@ -190,6 +195,7 @@ namespace ForjaDasMares
                 : drops && !sealUsed ? "Falhou. " + name + " caiu para +" + (level - 1) + "."
                 : sealUsed ? "Falhou, mas o Selo protegeu: " + name + " continua +" + level + "."
                 : "Falhou. " + name + " continua +" + level + ". As pedras foram gastas.";
+            if (!won && stores && item.sorteDaForja < ForgeRules.MaxStoredLuck) message += " Sorte acumulada: +" + (item.sorteDaForja + 1) + "%.";
             int count = stoneCount;
             bool saved = Transaction(next =>
             {
@@ -197,12 +203,48 @@ namespace ForjaDasMares
                 if (useLuck) next.luckCharms--;
                 if (sealUsed) next.protectionSeals--;
                 var target = next.inventory.Find(x => x.instanceId == instanceId);
-                if (won) target.forgeLevel = level + 1;
+                if (won) { target.forgeLevel = level + 1; target.sorteDaForja = 0; }
+                else if (stores) target.sorteDaForja = Mathf.Min(ForgeRules.MaxStoredLuck, target.sorteDaForja + 1);
                 if (evolved != null) target.definitionId = evolved.itemId;
                 else if (drops && !sealUsed) target.forgeLevel = Mathf.Max(0, level - 1);
             }, message);
             success = saved && won;
             return saved;
+        }
+        // Item fusion (Atributos.Fundido): the sacrificed item disappears; yours gains 20% of each of its attributes.
+        public string MotivoSemFusao(string targetId, string sacrificeId)
+        {
+            if (Profile.expedition != null) return "Finalize a expedição antes de usar a Fusão.";
+            var a = Profile.inventory.Find(x => x.instanceId == targetId); var b = Profile.inventory.Find(x => x.instanceId == sacrificeId);
+            if (a == null) return "Coloque o seu item no espaço da esquerda.";
+            var d = catalog.Find(a.definitionId);
+            if (!Atributos.Fundivel(d)) return "Armas Únicas e runas não usam a Fusão.";
+            if (b == null) return "Agora coloque um " + d.displayName + " " + RarityWord(a.rarity) + " para sacrificar.";
+            if (a == b) return "Escolha dois itens diferentes.";
+            if (b.definitionId != a.definitionId || b.rarity != a.rarity) return "Precisa ser o mesmo item e da mesma raridade.";
+            if (InventoryRules.Equipped(Profile, b.instanceId) || (Profile.runas != null && Profile.runas.Contains(b.instanceId))) return "O item sacrificado está no herói. Tire ele antes.";
+            bool cheio = true;
+            for (int i = 0; i < Atributos.Quantos; i++) if (Atributos.Valor(a, (Atributos.Tipo)i) < Atributos.Teto(d.slot, a.rarity, (Atributos.Tipo)i)) cheio = false;
+            if (cheio) return d.displayName + " já está com todos os atributos no máximo.";
+            if (Profile.coins < Atributos.CustoDaFusao(a.rarity)) return "Falta ouro: a Fusão custa " + Atributos.CustoDaFusao(a.rarity) + ".";
+            return null;
+        }
+        static string RarityWord(ItemRarity r) => r == ItemRarity.Common ? "comum" : r == ItemRarity.Uncommon ? "incomum" : r == ItemRarity.Rare ? "raro" : r == ItemRarity.Epic ? "épico" : "lendário";
+        public bool FundirItens(string targetId, string sacrificeId)
+        {
+            string motivo = MotivoSemFusao(targetId, sacrificeId);
+            if (motivo != null) { Message = motivo; return false; }
+            var a = Profile.inventory.Find(x => x.instanceId == targetId); var d = catalog.Find(a.definitionId);
+            int cost = Atributos.CustoDaFusao(a.rarity);
+            return Transaction(next =>
+            {
+                var target = next.inventory.Find(x => x.instanceId == targetId); var other = next.inventory.Find(x => x.instanceId == sacrificeId);
+                for (int i = 0; i < Atributos.Quantos; i++) Atributos.Definir(target, (Atributos.Tipo)i, Atributos.Fundido(d, target, other, (Atributos.Tipo)i));
+                // A bound item can't be washed into a tradeable one.
+                if (other.vinculada) target.vinculada = true;
+                next.inventory.Remove(other);
+                next.coins -= cost;
+            }, "Fusão feita! " + d.displayName + " ficou mais forte.");
         }
         // Fusion: 4 stones of one level become 1 stone of the next level.
         public bool FuseStones(int level)
@@ -213,6 +255,32 @@ namespace ForjaDasMares
                 ForgeRules.FusionCost + " pedras Nv" + level + " viraram 1 pedra Nv" + (level + 1) + ".");
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // ---- Test panel (PainelDeTeste): only in the Editor and in test builds, never in the final game. ----
+        public bool GrantTestCoins(int amount) => Transaction(next => next.coins = Mathf.Min(100000000, next.coins + Mathf.Max(0, amount)), "TESTE: +" + amount + " ouro.");
+        public bool GrantTestLevel()
+        {
+            int level = ProgressionStats.Level(Profile.experience, catalog.maximumLevel);
+            if (level >= catalog.maximumLevel) { Message = "TESTE: já está no nível máximo."; return false; }
+            int missing = ProgressionStats.RequiredExperience(level) - ProgressionStats.ExperienceInLevel(Profile.experience, catalog.maximumLevel);
+            return Transaction(next => next.experience += missing, "TESTE: subiu para o nível " + (level + 1) + ".");
+        }
+        // Every equipment of the catalog that is not in the bag yet, while there is room.
+        public int GrantTestAllEquipment(Func<EquipmentDefinition, bool> which)
+        {
+            int count = 0;
+            foreach (var item in catalog.equipment)
+                if (item != null && which(item) && !LootGenerator.IsHigherLevel(catalog, item) && !Profile.inventory.Exists(i => i.definitionId == item.itemId) && InventoryRules.BagCount(Profile) < catalog.inventoryCapacity)
+                    if (Transaction(next => next.inventory.Add(LootGenerator.Create(catalog, item.itemId, item.minimumDropRarity, new System.Random())), "")) count++;
+            Message = "TESTE: " + count + " itens na mochila" + (InventoryRules.BagCount(Profile) >= catalog.inventoryCapacity ? " (mochila cheia)." : ".");
+            return count;
+        }
+        // Removes from the bag everything that is not equipped (to make room for more tests).
+        public bool ClearTestBag() => Transaction(next =>
+        {
+            var worn = new System.Collections.Generic.HashSet<string>();
+            foreach (var set in next.loadouts) if (set?.items != null) foreach (var id in set.items) if (!string.IsNullOrEmpty(id)) worn.Add(id);
+            next.inventory.RemoveAll(i => !worn.Contains(i.instanceId));
+        }, "TESTE: mochila esvaziada (os equipados ficaram).");
         public bool GrantTestForgeMaterials() => Transaction(next =>
         {
             for (int i = 0; i < next.forgeStones.Length; i++) next.forgeStones[i] += 12;
@@ -248,23 +316,27 @@ namespace ForjaDasMares
             if(catalog.Hero(heroId)==null)return false;int cost=HeroTalents.ResetCost(Profile,heroId,catalog);if(!confirmed||cost<=0||Profile.coins<cost){Message="Confirme a redistribuição e tenha "+cost+" ouro.";return false;}
             return Transaction(next=>{next.coins-=cost;next.talents.RemoveAll(x=>x.heroId==heroId);},"Pontos devolvidos. Custo: "+cost+" ouro.");
         }
-        public int CollectionRuneLevel => Mathf.Clamp(Profile.collectionRuneLevel,0,3);
-        public bool CollectionRuneEquipped => CollectionRuneLevel > 0 && Profile.collectionRuneEquipped;
-        public int CollectionRuneUpgradeCost => CollectionRuneLevel == 0 ? 0 : CollectionRuneLevel == 1 ? 40 : 90;
-
-        public bool UpgradeCollectionRune()
+        // Rune items (relics, charms and the belt, 30/11/2026): set in the 4 sockets of the Runas tab, they work at once.
+        public const int EncaixesDeRuna = 4;
+        // The belt is the collection rune: gold that drops near you flies to you.
+        public const string CintoDeColeta = "item-cinto-do-aventureiro";
+        public const float AlcanceDaColeta = 4.5f;
+        public bool RunaEncaixada(string definitionId)
         {
-            int level = CollectionRuneLevel, cost = CollectionRuneUpgradeCost;
-            if (level == 0 || level >= 3 || Profile.coins < cost) return false;
-            return Transaction(next =>
-            {
-                next.coins -= cost;
-                next.collectionRuneLevel = level + 1;
-            }, "Runa de coleta melhorada.");
+            if (Profile.runas == null) return false;
+            foreach (var id in Profile.runas) { var item = Profile.Item(id); if (item != null && item.definitionId == definitionId) return true; }
+            return false;
         }
-
-        public bool ToggleCollectionRune() => CollectionRuneLevel > 0 &&
-            Transaction(next => next.collectionRuneEquipped = !next.collectionRuneEquipped, "Runa de coleta atualizada.");
+        public bool TemCinto => Profile.inventory.Exists(x => x.definitionId == CintoDeColeta);
+        public bool EquiparRuna(string id)
+        {
+            var item = Profile.Item(id); var d = item != null ? catalog.Find(item.definitionId) : null;
+            if (d == null || !d.rune) { Message = "Isto não é uma runa."; return false; }
+            if (Profile.runas != null && Profile.runas.Contains(id)) return TirarRuna(id);
+            if (Profile.runas != null && Profile.runas.Count >= EncaixesDeRuna) { Message = "Os encaixes de runa estão cheios. Tire uma antes."; return false; }
+            return Transaction(next => { next.runas ??= new List<string>(); next.runas.Add(id); var bound = next.Item(id); if (bound != null) bound.vinculada = true; }, d.displayName + " encaixada.");
+        }
+        public bool TirarRuna(string id) => Transaction(next => next.runas?.Remove(id), "Runa guardada na coleção.");
 
         public bool ClaimCatacombCards(int first, int second)
         {
@@ -273,13 +345,11 @@ namespace ForjaDasMares
         }
 
         static bool ValidCatacombReward(int reward) => reward == -1 || reward == -2 || (reward > 0 && reward <= 1000);
-        static void AddCatacombReward(PlayerProfile profile,int reward)
+        // Card -1 = the belt (collection rune), once; a second one becomes 60 gold. Card -2 = a Nv1 forge stone.
+        void AddCatacombReward(PlayerProfile profile,int reward)
         {
-            if (reward == -1 && profile.collectionRuneLevel <= 0)
-            {
-                profile.collectionRuneLevel = 1;
-                profile.collectionRuneEquipped = true;
-            }
+            bool belt = reward == -1 && !profile.inventory.Exists(x => x.definitionId == CintoDeColeta) && catalog.Find(CintoDeColeta) != null && InventoryRules.BagCount(profile) < catalog.inventoryCapacity;
+            if (belt) profile.inventory.Add(LootGenerator.Create(catalog, CintoDeColeta, ItemRarity.Common, new System.Random()));
             else if (reward == -2) profile.forgeStones[0] = Mathf.Clamp(profile.forgeStones[0],0,999998) + 1;
             else profile.coins = Mathf.Min(100000000,profile.coins+(reward == -1 ? 60 : reward));
         }
@@ -288,12 +358,8 @@ namespace ForjaDasMares
         {
             if (reward == -1)
             {
-                if (CollectionRuneLevel > 0) return CollectRegionalGold(60);
-                return Transaction(next =>
-                {
-                    next.collectionRuneLevel = 1;
-                    next.collectionRuneEquipped = true;
-                }, "Runa de Coleta recebida e equipada.");
+                if (TemCinto || catalog.Find(CintoDeColeta) == null || InventoryRules.BagCount(Profile) >= catalog.inventoryCapacity) return CollectRegionalGold(60);
+                return Transaction(next => AddCatacombReward(next, -1), "Cinto do Aventureiro recebido: é a runa de coleta. Encaixe na aba Runas.");
             }
             if (reward == -2)
                 return Transaction(next => next.forgeStones[0] = Mathf.Clamp(next.forgeStones[0],0,999998) + 1,

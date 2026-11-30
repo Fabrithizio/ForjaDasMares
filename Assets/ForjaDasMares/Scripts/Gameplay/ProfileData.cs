@@ -9,9 +9,17 @@ namespace ForjaDasMares
         public List<StatModifier> modifiers = new List<StatModifier>();
         // Forge level (+0 to +12). See ForgeRules.
         public int forgeLevel;
+        // The 4 attributes rolled when the item dropped (Atributos.Sortear; 30/11/2026). "atributos" = already rolled
+        // (old saves get theirs when they load). Unique weapons ignore these: theirs are fixed (Atributos.Unica).
+        public int ataque, defesa, agilidade, sorte;
+        public bool atributos;
+        // Negociável until first equipped; then Vinculada for good (can't be sold to other players). Forging doesn't bind.
+        public bool vinculada;
+        // Luck stored by failed +11 → +12 tries with Nv5 stones (+1% each, up to 10). Stays on the item, even if sold.
+        public int sorteDaForja;
     }
     [Serializable] public sealed class HeroLoadout
-    { public string heroId; public string[] items = new string[5]; }
+    { public string heroId; public string[] items = new string[EquipmentSlots.Count]; }
     [Serializable] public sealed class LocalOptions
     { public float volume = .8f; public bool companionEnabled = true, largeText; }
     [Serializable] public sealed class ExpeditionData
@@ -33,15 +41,15 @@ namespace ForjaDasMares
     {
         public int version = 2, experience, coins;
         public uint campaignCleared;
-        public int collectionRuneLevel;
         // Old single stone counter. Moved to forgeStones (level 1) when the profile loads.
         public int strengtheningStones;
         // Forge stones by level: index 0 = Nv1 ... index 4 = Nv5.
         public int[] forgeStones = new int[5];
         public int luckCharms, protectionSeals;
-        public bool collectionRuneEquipped;
         public List<string> starterGranted=new List<string>();
         public List<ItemInstance> inventory = new List<ItemInstance>();
+        // Rune items set in the rune sockets (Runas tab; ids of bag items, up to ProfileService.EncaixesDeRuna).
+        public List<string> runas = new List<string>();
         public List<ItemInstance> deliveries = new List<ItemInstance>();
         public List<HeroLoadout> loadouts = new List<HeroLoadout>();
         public List<HeroTalentAllocation> talents = new List<HeroTalentAllocation>();

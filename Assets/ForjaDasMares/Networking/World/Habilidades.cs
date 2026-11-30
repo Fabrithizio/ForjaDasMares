@@ -48,6 +48,7 @@ namespace ForjaDasMares.Networking
             AbilityDefinition a = null; foreach (var x in HabilidadesReais.Todas) if (x.scriptId == id) a = x;
             if (a == null) return;
             Historia.Marcar("hab_" + id); versao++;
+            SonsDoJogo.Tocar("Aprender_Habilidade", .6f);
             // Satisfying: a burst in the element's colour around the hero and the name on screen.
             var w = FindFirstObjectByType<RegionalWorld>();
             if (w != null && w.Hero != null)
@@ -138,6 +139,7 @@ namespace ForjaDasMares.Networking
             if (Time.time < swapReady) return;
             swapReady = Time.time + SwapWait;
             active = 1 - active; Apply(); Save();
+            SonsDoJogo.Tocar("UI_Barra", .4f);
             if (swapButton != null) StartCoroutine(Pulse(swapButton.transform));
         }
         System.Collections.IEnumerator Pulse(Transform t)

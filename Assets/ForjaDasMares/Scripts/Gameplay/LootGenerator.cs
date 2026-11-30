@@ -8,12 +8,8 @@ namespace ForjaDasMares
         {
             if (catalog.Find(definitionId) == null || catalog.Rarity(rarity) == null) throw new ArgumentException("Unknown loot definition.");
             var result = new ItemInstance { instanceId = Guid.NewGuid().ToString("N"), definitionId = definitionId, rarity = rarity };
-            var choices = new List<AffixRule>(catalog.affixes);
-            for (int i = 0; i < catalog.Rarity(rarity).affixCount && choices.Count > 0; i++)
-            {
-                int pick = random.Next(choices.Count); var affix = choices[pick]; choices.RemoveAt(pick);
-                result.modifiers.Add(new StatModifier(affix.stat, (float)(affix.minimum + random.NextDouble() * (affix.maximum - affix.minimum))));
-            }
+            // The 4 attributes (70% to 100% of the piece's ceilings for this rarity). The old random affixes are gone.
+            Atributos.Sortear(result, catalog.Find(definitionId), random);
             return result;
         }
         public static ItemRarity RollRarity(ProgressionCatalog catalog, Random random, ItemRarity minimum = ItemRarity.Common)
@@ -23,11 +19,19 @@ namespace ForjaDasMares
             int value = random.Next(weight); foreach (var rule in catalog.rarities) if (rule.rarity >= minimum) { value -= rule.weight; if (value < 0) return rule.rarity; }
             throw new InvalidOperationException("Invalid weighted roll.");
         }
+        // True for level 2 or 3 of a weapon (the item another one evolves into in the Forge): the same weapon, higher level.
+        public static bool IsHigherLevel(ProgressionCatalog catalog, EquipmentDefinition item)
+        {
+            if (item == null || catalog.equipment == null) return false;
+            foreach (var other in catalog.equipment) if (other != null && other.evolvesInto == item) return true;
+            return false;
+        }
         public static List<ItemInstance> RewardItems(ProgressionCatalog catalog, RewardRule table, Random random,string heroId=null)
         {
             int count = table.guaranteedItems + (random.NextDouble() < table.itemChance ? 1 : 0); var result = new List<ItemInstance>(count);
             var eligible=new List<EquipmentDefinition>();var rule=heroId!=null?catalog.Hero(heroId):null;
-            foreach(var item in catalog.equipment)if(!item.starter&&(table.maximumRequiredLevel==0||item.minimumLevel<=table.maximumRequiredLevel)&&(!table.weaponsOnly||item.slot==EquipmentSlot.MainHand)&&(rule==null||(item.compatibleHeroes&rule.affinity)!=0))eligible.Add(item);
+            // A weapon's higher levels (evolvesInto of another item) come only by forging it, never as loot.
+            foreach(var item in catalog.equipment)if(!item.starter&&!IsHigherLevel(catalog,item)&&(table.maximumRequiredLevel==0||item.minimumLevel<=table.maximumRequiredLevel)&&(!table.weaponsOnly||item.slot==EquipmentSlot.MainHand)&&(rule==null||(item.compatibleHeroes&rule.affinity)!=0))eligible.Add(item);
             if(eligible.Count==0)return result;
             for (int i = 0; i < count; i++)
             {

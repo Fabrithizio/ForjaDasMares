@@ -37,7 +37,7 @@ namespace ForjaDasMares
     {
         [Range(8, 100)] public int inventoryCapacity = 24;
         [Range(4, 64)] public int expeditionCapacity = 32;
-        [Range(1, 20)] public int maximumLevel = 20;
+        [Range(1, 30)] public int maximumLevel = 30;
         public EquipmentDefinition[] equipment;
         [Range(1,3)]public float baseCriticalMultiplier=1.5f;[Range(0,75)]public float maximumDefensePoints=75;
         public TalentRule[] talents=HeroTalents.Defaults();
@@ -88,7 +88,7 @@ namespace ForjaDasMares
             foreach (var affix in affixes) if (affix == null || !Enum.IsDefined(typeof(ItemStat), affix.stat) || !stats.Add(affix.stat) || float.IsNaN(affix.minimum) || float.IsNaN(affix.maximum) || affix.minimum < 0 || affix.maximum < affix.minimum || affix.maximum > StatModifier.Limit(affix.stat)) throw new InvalidOperationException("Invalid affix range.");
             var heroIds = new System.Collections.Generic.HashSet<string>();
             foreach (var hero in heroes) if (hero == null || string.IsNullOrWhiteSpace(hero.heroId) || !heroIds.Add(hero.heroId) || hero.affinity == 0 || (hero.affinity & ~HeroAffinity.All) != 0) throw new InvalidOperationException("Invalid hero equipment rule.");
-            if (inventoryCapacity < 8 || inventoryCapacity > 100 || expeditionCapacity < 4 || expeditionCapacity > 64 || maximumLevel < 1 || maximumLevel > 20 || starterItems == null || starterItems.Length > inventoryCapacity) throw new InvalidOperationException("Invalid progression capacity.");
+            if (inventoryCapacity < 8 || inventoryCapacity > 100 || expeditionCapacity < 4 || expeditionCapacity > 64 || maximumLevel < 1 || maximumLevel > 30 || starterItems == null || starterItems.Length > inventoryCapacity) throw new InvalidOperationException("Invalid progression capacity.");
             foreach (var rule in new[] { veteranEnemy,challengeEnemy,summonedEnemy,enemy, boss, chest, room, completion, firstVictory, supplies, exploration, miniboss,optionalChallenge,secretCache }) if (rule == null || rule.experience < 0 || rule.coins < 0 || rule.guaranteedItems < 0 || rule.guaranteedItems > 2 || float.IsNaN(rule.itemChance)||rule.itemChance < 0 || rule.itemChance > 1) throw new InvalidOperationException("Invalid reward table.");
             foreach (var id in starterItems) if (Find(id) == null) throw new InvalidOperationException("Missing starter item.");
         }

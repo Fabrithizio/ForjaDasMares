@@ -51,6 +51,7 @@ namespace ForjaDasMares.Networking
             target.Used.AddListener(() =>
             {
                 if (!Recursos.Ganhar(id, amount, root.transform.position)) return;
+                SonsDoJogo.Tocar("Saque_Pegar", .45f);
                 EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color);
                 Object.Destroy(root);
             });
@@ -143,7 +144,7 @@ namespace ForjaDasMares.Networking
                 var p = Vector3.Lerp(offset, Vector3.zero, u); p.y += 4 * Altura * u * (1 - u);
                 transform.localPosition = p;
                 transform.localRotation = Quaternion.Slerp(Quaternion.identity, spin, 1 - u);
-                if (s >= 1) { landed = true; t = 0; transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; }
+                if (s >= 1) { landed = true; t = 0; transform.localPosition = Vector3.zero; transform.localRotation = Quaternion.identity; SonsDoJogo.Tocar("Saque_Cai", .3f); }
                 return;
             }
             // Small bounce, then a soft float and a slow turn.

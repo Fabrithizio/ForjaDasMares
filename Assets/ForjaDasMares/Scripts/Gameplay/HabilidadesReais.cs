@@ -198,7 +198,7 @@ namespace ForjaDasMares
             if (Time.time < next) return;
             next = Time.time + 1;
             foreach (var h in HabilidadesReais.Aliados(owner, 30))
-                if ((h.transform.position - transform.position).sqrMagnitude <= radius * radius) h.Heal(Mathf.RoundToInt(perSecond));
+                if ((h.transform.position - transform.position).sqrMagnitude <= radius * radius) h.Heal(Atributos.Cura(h, perSecond)); // written for the old 200 of life
         }
     }
 }

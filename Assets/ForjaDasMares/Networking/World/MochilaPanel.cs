@@ -24,19 +24,34 @@ namespace ForjaDasMares.Networking
         }
         static readonly EquipSpace[] Spaces =
         {
-            new EquipSpace("Capacete", null, HudSymbol.Hero),
+            // Left column: what is worn. Right column: what is held and carried. (26/11: head, cloak, hands and feet opened.)
+            // From top to bottom like the body (Fabricio, 30/11): head, gloves, armour, trousers, boots.
+            new EquipSpace("Cabeça", EquipmentSlot.Head, HudSymbol.Hero),
+            new EquipSpace("Luvas", EquipmentSlot.Hands, HudSymbol.Shield),
             new EquipSpace("Armadura", EquipmentSlot.Armor, HudSymbol.Armor),
-            new EquipSpace("Luvas", null, HudSymbol.Shield),
-            new EquipSpace("Botas", null, HudSymbol.Dodge),
+            new EquipSpace("Calças", EquipmentSlot.Legs, HudSymbol.Armor),
+            new EquipSpace("Botas", EquipmentSlot.Feet, HudSymbol.Dodge),
             new EquipSpace("Arma", EquipmentSlot.MainHand, HudSymbol.Sword),
-            new EquipSpace("Acessório", EquipmentSlot.Accessory, HudSymbol.Accessory),
-            new EquipSpace("Acessório 2", null, HudSymbol.Accessory),
-            new EquipSpace("Artefato", EquipmentSlot.Artifact, HudSymbol.Artifact),
+            new EquipSpace("Manto", EquipmentSlot.Cloak, HudSymbol.Armor), // mantles and capes (took the second hand's place)
+            new EquipSpace("Anel", EquipmentSlot.Accessory, HudSymbol.Accessory),
+            new EquipSpace("Anel", EquipmentSlot.Ring2, HudSymbol.Accessory),
+            new EquipSpace("Colar", EquipmentSlot.Artifact, HudSymbol.Artifact),
         };
-        static readonly string[] FilterNames = { "TODOS", "ARMAS", "ARMADURAS", "ACESSÓRIOS", "ARTEFATOS" };
-        static readonly EquipmentSlot?[] FilterSlots = { null, EquipmentSlot.MainHand, EquipmentSlot.Armor, EquipmentSlot.Accessory, EquipmentSlot.Artifact };
+        static readonly string[] FilterNames = { "TODOS", "ARMAS", "ROUPAS", "ACESSÓRIOS" };
+        // Which items each filter shows (ROUPAS = everything worn on the body). The runes do not show in the bag: they
+        // live in the Runas tab. The ORDEM button only orders what is shown; it never hides anything.
+        static readonly EquipmentSlot[][] FilterSlots =
+        {
+            null,
+            new[] { EquipmentSlot.MainHand, EquipmentSlot.OffHand },
+            new[] { EquipmentSlot.Armor, EquipmentSlot.Head, EquipmentSlot.Cloak, EquipmentSlot.Hands, EquipmentSlot.Feet, EquipmentSlot.Legs },
+            new[] { EquipmentSlot.Accessory, EquipmentSlot.Artifact },
+        };
+        bool Matches(EquipmentDefinition d) => !d.rune && (FilterSlots[filter] == null || System.Array.IndexOf(FilterSlots[filter], d.slot) >= 0);
         static readonly string[] SortNames = { "RARIDADE", "NÍVEL", "TIPO" };
-        const int Columns = 7, Rows = 6;
+        // Bag grid: 6 columns, 5 rows in view (the rest scrolls). Cells 20% bigger than before (Fabricio, 29/11),
+        // so the items' art can be seen.
+        const int Columns = 6, Rows = 5; const float Cell = 90, CellArt = 82;
 
         RegionalInventory inventory;
         Action<bool> blockInput;
@@ -50,20 +65,15 @@ namespace ForjaDasMares.Networking
         readonly RoundedHudGraphic[][] talentPips = new RoundedHudGraphic[6][];
         bool pendingReset;
         // Runas
-        ForgeSlot runeSocket, runeStored;
-        HudIcon runeSocketIcon, runeStoredIcon, runeBigIcon;
-        Text runeTitle, runeLevel, runeFeedback, runeEquipLabel, runeImproveLabel;
-        readonly Text[] runeLevelLines = new Text[3];
-        readonly RoundedHudGraphic[] runePips = new RoundedHudGraphic[3];
-        Button runeEquip, runeImprove;
-        Text tooltipText, nameText, levelText, xpText, countText, goldText, noticeText, actionLabel, discardLabel, sortLabel;
+        Text runeFeedback;
+        Text tooltipText, nameText, levelText, powerText, xpText, countText, goldText, noticeText, actionLabel, discardLabel, sortLabel;
         RectTransform xpFill;
         readonly ForgeSlot[] equipSlots = new ForgeSlot[Spaces.Length];
         readonly List<ForgeSlot> bagSlots = new List<ForgeSlot>();
         readonly Button[] pageTabs = new Button[6];
         readonly Button[] filterTabs = new Button[FilterNames.Length];
-        readonly Text[] chipValues = new Text[6];
-        readonly List<Text> statValues = new List<Text>();
+        readonly Text[] chipValues = new Text[5];
+        readonly List<Text> statValues = new List<Text>(), statNotes = new List<Text>();
         readonly Text[] stoneCounts = new Text[ForgeRules.StoneLevels];
         Text luckCount, sealCount, deliveryCount, resourceGold;
         Button actionButton, discardButton, claimButton;
@@ -139,9 +149,9 @@ namespace ForjaDasMares.Networking
             // Left: the character, framed by the equipment.
             var hero = Box(equipPage, "Heroi", 0, 80, 580, 640, 22);
             var art = MenuArtwork.Fill(hero, "Fundo", "MenuArt/RoutesBackdrop", new Color(.55f, .62f, .7f, 1));
-            art.rectTransform.offsetMin = new Vector2(6, 176); art.rectTransform.offsetMax = new Vector2(-6, -6);
+            art.rectTransform.offsetMin = new Vector2(6, 106); art.rectTransform.offsetMax = new Vector2(-6, -6);
             art.transform.SetAsFirstSibling(); hero.Find("RusticSurface")?.SetAsFirstSibling();
-            var portraitRect = RusticHudTheme.Rect(hero, "Personagem", Top, new Vector2(125, -10), new Vector2(330, 440));
+            var portraitRect = RusticHudTheme.Rect(hero, "Personagem", Top, new Vector2(125, -16), new Vector2(330, 460));
             portrait = portraitRect.gameObject.AddComponent<RawImage>(); portrait.raycastTarget = false;
             paperDoll = portraitRect.gameObject.AddComponent<EquipmentPaperDoll>();
             paperDoll.Configure(portrait);
@@ -149,40 +159,49 @@ namespace ForjaDasMares.Networking
 
             for (int i = 0; i < Spaces.Length; i++)
             {
-                bool right = i >= 4; int row = i % 4;
-                var slot = Slot(hero, "Equip_" + Spaces[i].label, right ? 470 : 22, -(18 + row * 112), 88, Spaces[i].label);
+                bool right = i >= 5; int row = i % 5;
+                var slot = Slot(hero, "Equip_" + Spaces[i].label, right ? 484 : 20, -(20 + row * 100), 76, Spaces[i].label);
                 int index = i;
-                slot.clicked = s => { if (s.HasContent) Select((string)s.content, true); };
+                slot.clicked = s => { if (s.HasContent) EquippedClicked((string)s.content); };
                 slot.dropped = (source, target) => { if (source.fromBag) EquipFromBag((string)source.content, index); };
                 equipSlots[i] = slot;
                 if (Spaces[i].slot == null) DrawLock(slot.Rect);
                 else
                 {
-                    var hint = RusticHudTheme.Icon(slot.Rect, Spaces[i].symbol, Vector2.one * .5f, Vector2.zero, 42);
+                    var hint = RusticHudTheme.Icon(slot.Rect, Spaces[i].symbol, Vector2.one * .5f, Vector2.zero, 38);
                     hint.name = "Dica"; hint.color = new Color(.6f, .55f, .4f, .35f); hint.transform.SetSiblingIndex(1);
                 }
             }
 
             // Identity and the main status under the character.
-            var band = RusticHudTheme.Rect(hero, "Identidade", Top, new Vector2(6, -468), new Vector2(568, 166));
+            // A slim bar: PC in the middle, a thin XP line, then the 5 main numbers (Fabricio, 30/11).
+            var band = RusticHudTheme.Rect(hero, "Identidade", Top, new Vector2(6, -534), new Vector2(568, 100));
             var bandBack = RusticHudTheme.Panel(band, new Color(.02f, .045f, .055f, .96f), 16); bandBack.border = 0;
-            nameText = Label(band, "", 18, 8, 330, 30, 22, TextAnchor.MiddleLeft); nameText.color = RusticHudTheme.Gold;
-            levelText = Label(band, "", 350, 8, 200, 30, 18, TextAnchor.MiddleRight); levelText.color = Cyan;
-            var track = RusticHudTheme.Rect(band, "BarraXp", Top, new Vector2(18, -44), new Vector2(532, 8));
+            // Layout A (Fabricio, 30/11): level and name on the left of the bar, PC in the middle.
+            var medal = RusticHudTheme.Rect(band, "Nivel", Top, new Vector2(10, -2), new Vector2(32, 32));
+            var medalBack = medal.gameObject.AddComponent<RoundedHudGraphic>();
+            medalBack.radius = 16; medalBack.border = 2; medalBack.gradient = true; medalBack.raycastTarget = false;
+            medalBack.color = new Color(.12f, .08f, .02f, 1); medalBack.topColor = new Color(.26f, .18f, .05f, 1); medalBack.borderColor = new Color(.93f, .62f, .15f, 1);
+            levelText = Label(medal, "", 0, 0, 32, 32, 15, TextAnchor.MiddleCenter); levelText.color = new Color(1f, .85f, .45f); levelText.fontStyle = FontStyle.Bold;
+            nameText = Label(band, "", 50, 2, 150, 32, 18, TextAnchor.MiddleLeft); nameText.color = RusticHudTheme.Gold; nameText.fontStyle = FontStyle.Bold;
+            nameText.horizontalOverflow = HorizontalWrapMode.Wrap; nameText.resizeTextForBestFit = true; nameText.resizeTextMinSize = 12; nameText.resizeTextMaxSize = 18;
+            powerText = Label(band, "", 200, 2, 220, 32, 24, TextAnchor.MiddleCenter);
+            powerText.color = new Color(1f, .85f, .45f); powerText.fontStyle = FontStyle.Bold; powerText.supportRichText = true;
+            xpText = Label(band, "", 430, 8, 124, 22, 11, TextAnchor.MiddleRight); xpText.color = RusticHudTheme.Muted;
+            var track = RusticHudTheme.Rect(band, "BarraXp", Top, new Vector2(18, -36), new Vector2(532, 8));
             var trackBack = RusticHudTheme.Panel(track, new Color(.06f, .1f, .12f, 1), 4); trackBack.border = 0;
             xpFill = RusticHudTheme.Rect(track, "Preenchimento", new Vector2(0, .5f), Vector2.zero, new Vector2(0, 8)); xpFill.pivot = new Vector2(0, .5f);
             var fill = xpFill.gameObject.AddComponent<RoundedHudGraphic>(); fill.radius = 4; fill.border = 0; fill.color = new Color(.25f, .75f, 1f); fill.raycastTarget = false;
-            xpText = Label(band, "", 18, 54, 532, 16, 12, TextAnchor.MiddleRight); xpText.color = RusticHudTheme.Muted;
-            string[] chipNames = { "Vida", "Dano", "Defesa", "Crítico", "Ataques/s", "Movimento" };
-            HudSymbol[] chipIcons = { HudSymbol.Heart, HudSymbol.Sword, HudSymbol.Shield, HudSymbol.Target, HudSymbol.Hourglass, HudSymbol.Dodge };
-            for (int i = 0; i < 6; i++)
+            // Only the 5 main numbers here; the rest lives on the Status page (Fabricio, 30/11).
+            string[] chipNames = { "Vida", "Dano", "Ataque", "Armadura", "Defesa" };
+            HudSymbol[] chipIcons = { HudSymbol.Heart, HudSymbol.Sword, HudSymbol.Fury, HudSymbol.Armor, HudSymbol.Shield };
+            for (int i = 0; i < chipNames.Length; i++)
             {
-                int column = i % 3, row = i / 3;
-                var chip = RusticHudTheme.Rect(band, "Status" + i, Top, new Vector2(14 + column * 182, -76 - row * 44), new Vector2(174, 38));
+                var chip = RusticHudTheme.Rect(band, "Status" + i, Top, new Vector2(14 + i * 109, -50), new Vector2(104, 44));
                 var back = RusticHudTheme.Panel(chip, new Color(.04f, .08f, .095f, 1), 10); back.borderColor = new Color(.86f, .66f, .32f, .3f); back.border = 1;
-                RusticHudTheme.Icon(chip, chipIcons[i], new Vector2(0, .5f), new Vector2(8, 0), 22);
-                Label(chip, chipNames[i], 36, 0, 80, 38, 13, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
-                chipValues[i] = Label(chip, "", 96, 0, 70, 38, 16, TextAnchor.MiddleRight);
+                RusticHudTheme.Icon(chip, chipIcons[i], new Vector2(0, .5f), new Vector2(6, 0), 20);
+                Label(chip, chipNames[i], 30, 4, 70, 16, 11, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
+                chipValues[i] = Label(chip, "", 30, 20, 70, 22, 15, TextAnchor.MiddleLeft);
                 chipValues[i].fontStyle = FontStyle.Bold;
             }
 
@@ -197,22 +216,34 @@ namespace ForjaDasMares.Networking
             for (int i = 0; i < FilterNames.Length; i++)
             {
                 int pick = i;
-                filterTabs[i] = RusticHudTheme.Button(bag, "Filtro" + i, Top, new Vector2(20 + i * 111, -66), new Vector2(105, 34), FilterNames[i], () => { filter = pick; page = 0; Refresh(); });
+                filterTabs[i] = RusticHudTheme.Button(bag, "Filtro" + i, Top, new Vector2(20 + i * 139, -66), new Vector2(133, 34), FilterNames[i], () => { filter = pick; page = 0; Refresh(); });
                 filterTabs[i].GetComponentInChildren<Text>().fontSize = 12;
             }
             // The grid grows with the bag capacity; extra rows scroll.
             int rows = Mathf.Max(Rows, Mathf.CeilToInt(inventory.Catalog.inventoryCapacity / (float)Columns));
-            var viewport = RusticHudTheme.Rect(bag, "Visor", Top, new Vector2(29, -112), new Vector2(Columns * 76, Rows * 76));
+            var viewport = RusticHudTheme.Rect(bag, "Visor", Top, new Vector2((590 - Columns * Cell) * .5f + (Cell - CellArt) * .5f, -112), new Vector2(Columns * Cell, Rows * Cell));
             viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             viewport.gameObject.AddComponent<RectMask2D>();
-            var grid = RusticHudTheme.Rect(viewport, "Grade", Top, Vector2.zero, new Vector2(Columns * 76, rows * 76));
+            var grid = RusticHudTheme.Rect(viewport, "Grade", Top, Vector2.zero, new Vector2(Columns * Cell, rows * Cell));
             var scroll = viewport.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = viewport; scroll.content = grid; scroll.horizontal = false; scroll.vertical = rows > Rows;
             scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 30;
+            // A thin bar at the side shows there is more bag below (and can be dragged).
+            if (rows > Rows)
+            {
+                var barRect = RusticHudTheme.Rect(bag, "Rolagem", Top, new Vector2(viewport.anchoredPosition.x + Columns * Cell + 2, -112), new Vector2(8, Rows * Cell - 8));
+                barRect.gameObject.AddComponent<Image>().color = new Color(.05f, .1f, .12f, .9f);
+                var handle = RusticHudTheme.Rect(barRect, "Alca", Top, Vector2.zero, new Vector2(8, 40));
+                handle.anchorMin = Vector2.zero; handle.anchorMax = Vector2.one; handle.offsetMin = handle.offsetMax = Vector2.zero;
+                var handleImage = handle.gameObject.AddComponent<Image>(); handleImage.color = new Color(.86f, .66f, .32f, .8f);
+                var bar = barRect.gameObject.AddComponent<Scrollbar>();
+                bar.handleRect = handle; bar.targetGraphic = handleImage; bar.direction = Scrollbar.Direction.BottomToTop;
+                scroll.verticalScrollbar = bar; scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            }
             for (int row = 0; row < rows; row++)
                 for (int column = 0; column < Columns; column++)
                 {
-                    var slot = Slot(grid, "Item" + bagSlots.Count, column * 76, -row * 76, 68, null);
+                    var slot = Slot(grid, "Item" + bagSlots.Count, column * Cell, -row * Cell, CellArt, null);
                     slot.fromBag = true;
                     slot.clicked = BagClicked;
                     slot.dropped = (source, target) => { if (!source.fromBag) Unequip((string)source.content); };
@@ -231,9 +262,10 @@ namespace ForjaDasMares.Networking
             var box = Box(statusPage, "Quadro", 0, 80, 1180, 640, 22);
             Label(box, "VISÃO GERAL DO PERSONAGEM", 26, 14, 600, 32, 22, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
             Label(box, "Valores atuais com equipamento, talentos e nível.", 28, 44, 600, 20, 14, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
-            HudSymbol[] icons = { HudSymbol.Heart, HudSymbol.Sword, HudSymbol.SpellBurst, HudSymbol.Target, HudSymbol.Hourglass, HudSymbol.Shield, HudSymbol.Dodge, HudSymbol.Compass, HudSymbol.SpellBolt, HudSymbol.Fury, HudSymbol.Artifact, HudSymbol.Hero };
-            string[] names = { "Vida máxima", "Dano por golpe", "Dano crítico", "Chance de crítico", "Ataques por segundo", "Defesa", "Velocidade", "Recarga de habilidades", "Dano elemental", "Recuperação", "Bloqueio frontal", "Forja da arma" };
-            string[] notes = { "Quanto dano você aguenta.", "Golpe normal da arma equipada.", "Dano quando o golpe é crítico.", "Chance de cada golpe ser crítico.", "Velocidade dos ataques básicos.", "Dano recebido que é reduzido.", "Velocidade de movimento.", "Habilidades voltam mais rápido.", "Bônus de dano mágico.", "Vida recuperada com o tempo.", "Reduz golpes vindos de frente.", "Nível da arma na Forja do Téo." };
+            // With the attribute system (30/11/2026): each line says in one short line where it comes from.
+            HudSymbol[] icons = { HudSymbol.Heart, HudSymbol.Sword, HudSymbol.Fury, HudSymbol.Shield, HudSymbol.Armor, HudSymbol.Dodge, HudSymbol.SpellBurst, HudSymbol.Target, HudSymbol.SpellBolt, HudSymbol.Hourglass, HudSymbol.Compass, HudSymbol.Hero };
+            string[] names = { "Vida máxima", "Dano por golpe", "Ataque", "Defesa", "Armadura", "Agilidade", "Sorte", "Chance de crítico", "Dano crítico", "Ataques por segundo", "Velocidade", "Recarga de habilidades" };
+            string[] notes = new string[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
                 int column = i % 2, row = i / 2;
@@ -241,7 +273,8 @@ namespace ForjaDasMares.Networking
                 var back = RusticHudTheme.Panel(line, new Color(.04f, .08f, .095f, 1), 14); back.borderColor = new Color(.86f, .66f, .32f, .3f); back.border = 1;
                 RusticHudTheme.Icon(line, icons[i], new Vector2(0, .5f), new Vector2(16, 0), 38);
                 Label(line, names[i], 70, 10, 300, 28, 19, TextAnchor.MiddleLeft);
-                Label(line, notes[i], 70, 40, 320, 24, 13, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
+                var note = Label(line, notes[i] ?? "", 70, 40, 320, 24, 13, TextAnchor.MiddleLeft); note.color = RusticHudTheme.Muted;
+                statNotes.Add(note);
                 var value = Label(line, "", 380, 0, 164, 78, 24, TextAnchor.MiddleRight);
                 value.color = Cyan; value.fontStyle = FontStyle.Bold;
                 statValues.Add(value);
@@ -405,130 +438,72 @@ namespace ForjaDasMares.Networking
 
         // ---------- Runas ----------
 
-        static readonly string[] RuneEffects =
-        {
-            "Nível 1 · recolhe o ouro ao passar por cima.",
-            "Nível 2 · atrai o ouro em até 2,5 m.",
-            "Nível 3 · atrai o ouro em até 4,5 m."
-        };
-
         void BuildRunePage()
         {
+            // Runes are rare items: set one in a socket and it works at once (Fabricio, 30/11/2026). 4 sockets.
             runePage = Area(window, "Runas");
-            var sockets = Box(runePage, "Encaixes", 0, 80, 580, 640, 22);
-            Label(sockets, "RUNAS", 26, 14, 400, 32, 22, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
-            Label(sockets, "Arraste uma runa da coleção para o encaixe.", 28, 44, 520, 20, 14, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
+            var box = Box(runePage, "Runas", 0, 80, 1180, 640, 22);
+            Label(box, "RUNAS", 26, 14, 400, 32, 22, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
+            Label(box, "Toque numa runa da coleção para encaixar; toque no encaixe para tirar. Passe por cima para ver o efeito.", 28, 44, 1100, 20, 14, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
 
-            Label(sockets, "ENCAIXES ATIVOS", 26, 86, 400, 26, 17, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
-            runeSocket = RuneSlot(sockets, "Encaixe1", 26, -124, "Encaixe 1", out runeSocketIcon);
-            runeSocket.dropped = (source, target) => { if (source == runeStored) ToggleRune(); };
-            for (int i = 1; i < 4; i++)
+            Label(box, "ENCAIXES ATIVOS", 26, 86, 400, 26, 17, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
+            for (int i = 0; i < ProfileService.EncaixesDeRuna; i++)
             {
-                var locked = ForgeSlot.Create(sockets, "Encaixe" + (i + 1), new Vector2(26 + i * 136, -124), 110, "Em breve");
-                locked.SetEmpty(LockedBorder);
-                DrawLock(locked.Rect);
+                var socket = RuneSlot(box, "Encaixe" + (i + 1), 26 + i * 150, -124, 120, "Encaixe " + (i + 1));
+                socket.dropped = (source, target) => { if (source.content is string id && source.fromBag) RuneItem(id); };
+                itemRuneSockets.Add(socket);
             }
 
-            Label(sockets, "COLEÇÃO", 26, 300, 400, 26, 17, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
-            runeStored = RuneSlot(sockets, "Colecao", 26, -338, "Guardada", out runeStoredIcon);
-            runeStored.fromBag = true;
-            runeStored.dropped = (source, target) => { if (source == runeSocket) ToggleRune(); };
-            for (int i = 1; i < 4; i++)
+            Label(box, "COLEÇÃO", 26, 300, 400, 26, 17, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
+            // The rune items in the bag (10 per row, 2 rows).
+            for (int i = 0; i < 20; i++)
             {
-                var empty = ForgeSlot.Create(sockets, "Colecao" + (i + 1), new Vector2(26 + i * 136, -338), 110, null);
-                empty.SetEmpty(EmptyBorder);
+                var slot = RuneSlot(box, "Colecao" + (i + 1), 26 + (i % 10) * 112, -338 - (i / 10) * 112, 100, null);
+                slot.fromBag = true;
+                itemRuneStore.Add(slot);
             }
-            Label(sockets, "Novas runas aparecem nas cartas das instâncias.", 26, 510, 530, 22, 14, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
-
-            var details = Box(runePage, "Detalhes", 590, 80, 590, 640, 22);
-            var tile = RusticHudTheme.Rect(details, "Runa", Top, new Vector2(26, -26), new Vector2(130, 130));
-            var tileBack = tile.gameObject.AddComponent<RoundedHudGraphic>();
-            tileBack.radius = 22; tileBack.border = 3; tileBack.gradient = true;
-            tileBack.color = new Color(.04f, .1f, .12f, 1); tileBack.topColor = new Color(.1f, .2f, .2f, 1); tileBack.borderColor = GoldBorder; tileBack.raycastTarget = false;
-            runeBigIcon = RusticHudTheme.Icon(tile, HudSymbol.Rune, Vector2.one * .5f, Vector2.zero, 86);
-            runeTitle = Label(details, "Runa de Coleta", 176, 30, 390, 36, 26, TextAnchor.MiddleLeft); runeTitle.color = RusticHudTheme.Gold;
-            runeLevel = Label(details, "", 178, 70, 390, 26, 17, TextAnchor.MiddleLeft); runeLevel.color = Cyan;
-            for (int i = 0; i < 3; i++)
-            {
-                var pip = RusticHudTheme.Rect(details, "Nivel" + i, Top, new Vector2(178 + i * 64, -112), new Vector2(56, 14));
-                var g = pip.gameObject.AddComponent<RoundedHudGraphic>(); g.radius = 7; g.border = 1; g.raycastTarget = false;
-                runePips[i] = g;
-            }
-            Label(details, "EFEITO POR NÍVEL", 26, 190, 400, 26, 17, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
-            for (int i = 0; i < 3; i++)
-            {
-                var line = RusticHudTheme.Rect(details, "Efeito" + i, Top, new Vector2(26, -226 - i * 62), new Vector2(538, 54));
-                var back = RusticHudTheme.Panel(line, new Color(.04f, .08f, .095f, 1), 12); back.border = 1; back.borderColor = new Color(.86f, .66f, .32f, .3f);
-                runeLevelLines[i] = Label(line, RuneEffects[i], 16, 0, 510, 54, 16, TextAnchor.MiddleLeft);
-            }
-            runeEquip = ActionButtonAt(details, "EquiparRuna", 26, -440, 538, HudSymbol.Rune, ToggleRune, out runeEquipLabel);
-            runeImprove = ActionButtonAt(details, "MelhorarRuna", 26, -496, 538, HudSymbol.Coin, UpgradeRune, out runeImproveLabel);
-            runeFeedback = Label(details, "", 26, 556, 538, 50, 15, TextAnchor.MiddleCenter);
+            runeFeedback = Label(box, "", 26, 584, 1128, 40, 16, TextAnchor.MiddleCenter);
             runeFeedback.color = RusticHudTheme.Muted;
         }
 
-        ForgeSlot RuneSlot(RectTransform parent, string name, float x, float y, string caption, out HudIcon icon)
+        ForgeSlot RuneSlot(RectTransform parent, string name, float x, float y, float size, string caption)
         {
-            var slot = ForgeSlot.Create(parent, name, new Vector2(x, y), 110, caption);
+            var slot = ForgeSlot.Create(parent, name, new Vector2(x, y), size, caption);
             slot.dragLayer = full;
-            icon = RusticHudTheme.Icon(slot.Rect, HudSymbol.Rune, Vector2.one * .5f, Vector2.zero, 64);
+            slot.clicked = s => { if (s.content is string id) RuneItem(id); };
+            slot.hovered = ShowDetails;
+            slot.unhovered = _ => tooltip.gameObject.SetActive(false);
             return slot;
         }
 
-        static Button ActionButtonAt(RectTransform parent, string name, float x, float y, float width, HudSymbol symbol, UnityEngine.Events.UnityAction action, out Text label)
+        readonly List<ForgeSlot> itemRuneSockets = new List<ForgeSlot>(), itemRuneStore = new List<ForgeSlot>();
+        // A rune item: into a free socket, or back to the collection if it is already set.
+        void RuneItem(string id)
         {
-            var button = RusticHudTheme.Button(parent, name, Top, new Vector2(x, y), new Vector2(width, 46), "", action);
-            label = button.GetComponentInChildren<Text>();
-            label.fontSize = 17;
-            RusticHudTheme.Icon(button.transform, symbol, new Vector2(0, .5f), new Vector2(16, 0), 24);
-            button.GetComponent<RoundedHudGraphic>().borderColor = GoldBorder;
-            return button;
+            if (!inventory.CanManage) { inventory.SetNotice(inventory.BlockReason); return; }
+            inventory.Service.EquiparRuna(id);
+            runeFeedback.text = inventory.Service.Message;
+            Refresh();
         }
-
-        void RefreshRunes(PlayerProfile profile)
+        void RefreshItemRunes(PlayerProfile profile, ProgressionCatalog catalog)
         {
-            var service = inventory.Service;
-            int level = service.CollectionRuneLevel;
-            bool equipped = service.CollectionRuneEquipped;
-            bool stored = level > 0 && !equipped;
-            Color runeColor = new Color(.95f, .78f, .4f);
-            if (equipped) runeSocket.Show("runa", null, ForgeSlot.FullUv, GoldBorder, "", "Nv" + level); else runeSocket.SetEmpty(EmptyBorder);
-            if (stored) runeStored.Show("runa", null, ForgeSlot.FullUv, GoldBorder, "", "Nv" + level); else runeStored.SetEmpty(EmptyBorder);
-            runeSocketIcon.gameObject.SetActive(equipped); runeSocketIcon.color = runeColor;
-            runeStoredIcon.gameObject.SetActive(stored); runeStoredIcon.color = runeColor;
-            runeBigIcon.color = level > 0 ? runeColor : new Color(.45f, .45f, .45f, .6f);
-            runeLevel.text = level == 0 ? "Ainda não obtida" : "Nível " + level + " de 3 · " + (equipped ? "equipada" : "guardada");
-            for (int i = 0; i < 3; i++)
+            var set = profile.runas ?? new List<string>();
+            for (int i = 0; i < itemRuneSockets.Count; i++)
             {
-                bool on = i < level;
-                runePips[i].color = on ? runeColor : new Color(.06f, .1f, .12f, 1);
-                runePips[i].borderColor = on ? Color.white * .9f : new Color(.4f, .45f, .45f, .5f);
-                runePips[i].SetVerticesDirty();
-                runeLevelLines[i].color = i == level - 1 ? RusticHudTheme.Gold : i < level ? RusticHudTheme.Parchment : RusticHudTheme.Muted;
-                runeLevelLines[i].fontStyle = i == level - 1 ? FontStyle.Bold : FontStyle.Normal;
+                var item = i < set.Count ? profile.Item(set[i]) : null;
+                if (item == null) { itemRuneSockets[i].SetEmpty(EmptyBorder); continue; }
+                var texture = ItemTexture(item, out Rect uv);
+                itemRuneSockets[i].Show(item.instanceId, texture, uv, RarityColor(item));
             }
-            runeEquip.interactable = level > 0;
-            runeEquipLabel.text = level == 0 ? "RUNA NÃO OBTIDA" : equipped ? "DESEQUIPAR" : "EQUIPAR";
-            runeImprove.interactable = level > 0 && level < 3 && profile.coins >= service.CollectionRuneUpgradeCost;
-            runeImproveLabel.text = level == 0 ? "RUNA BLOQUEADA" : level >= 3 ? "NÍVEL MÁXIMO" : "MELHORAR · " + service.CollectionRuneUpgradeCost + " OURO";
-            if (string.IsNullOrEmpty(runeFeedback.text) || level == 0)
-                runeFeedback.text = level == 0 ? "A Runa de Coleta pode aparecer nas cartas das Catacumbas." : "";
-        }
-
-        void ToggleRune()
-        {
-            if (!inventory.CanManage) { inventory.SetNotice(inventory.BlockReason); return; }
-            bool saved = inventory.Service.ToggleCollectionRune();
-            runeFeedback.text = saved ? inventory.Service.Message : "Não foi possível mudar a runa agora.";
-            Refresh();
-        }
-
-        void UpgradeRune()
-        {
-            if (!inventory.CanManage) { inventory.SetNotice(inventory.BlockReason); return; }
-            bool saved = inventory.Service.UpgradeCollectionRune();
-            runeFeedback.text = saved ? inventory.Service.Message : "Ouro insuficiente para melhorar.";
-            Refresh();
+            int n = 0;
+            foreach (var item in profile.inventory)
+            {
+                var d = catalog.Find(item.definitionId);
+                if (d == null || !d.rune || set.Contains(item.instanceId) || n >= itemRuneStore.Count) continue;
+                var texture = ItemTexture(item, out Rect uv);
+                itemRuneStore[n++].Show(item.instanceId, texture, uv, RarityColor(item));
+            }
+            for (; n < itemRuneStore.Count; n++) itemRuneStore[n].SetEmpty(EmptyBorder);
         }
 
         // ---------- Small builders ----------
@@ -559,7 +534,8 @@ namespace ForjaDasMares.Networking
             var slot = ForgeSlot.Create(parent, name, new Vector2(x, y), size, label);
             slot.dragLayer = full;
             slot.hovered = ShowDetails;
-            slot.unhovered = _ => { if (selected == null) tooltip.gameObject.SetActive(false); else ShowSelectedDetails(); };
+            // PC: the details close when the mouse leaves the item. Phone: a tap keeps the selected item's details open.
+            slot.unhovered = _ => { if (selected == null || !UnityEngine.Device.Application.isMobilePlatform) tooltip.gameObject.SetActive(false); else ShowSelectedDetails(); };
             return slot;
         }
 
@@ -597,8 +573,9 @@ namespace ForjaDasMares.Networking
         {
             if (inventory == null || inventory.Service == null) return;
             transform.SetAsLastSibling();
+            if (!gameObject.activeSelf) SonsDoJogo.Tocar("UI_Mochila", .45f);
             gameObject.SetActive(true);
-            window.localScale = Vector3.one * UiWindowScale.For(full, WindowSize);
+            window.localScale = Vector3.one * UiWindowScale.For(full, WindowSize, 1.1f);
             blockInput?.Invoke(true);
             selected = pendingDiscard = null;
             lastNotice = inventory.Notice;
@@ -666,7 +643,7 @@ namespace ForjaDasMares.Networking
             if (page == 0) RefreshEquipment(profile, catalog, hero, stats);
             else if (page == 1) RefreshStatus(profile, catalog, stats);
             else if (page == 2) RefreshTalents(profile, catalog);
-            else if (page == 3) RefreshRunes(profile);
+            else if (page == 3) RefreshItemRunes(profile, catalog);
             else if (page == 4) RefreshResources(profile);
         }
 
@@ -675,19 +652,19 @@ namespace ForjaDasMares.Networking
             string name = CampaignHome.CharacterName;
             nameText.text = string.IsNullOrEmpty(name) ? (hero != null ? hero.displayName : "Herói") : name;
             int level = ProgressionStats.Level(profile.experience, catalog.maximumLevel);
-            levelText.text = "Nível " + level;
+            levelText.text = level.ToString();
+            powerText.text = "<color=#F9C775>PC</color>  " + ProgressionStats.Poder(stats).ToString("N0");
             int inLevel = ProgressionStats.ExperienceInLevel(profile.experience, catalog.maximumLevel);
             int needed = ProgressionStats.RequiredExperience(level);
             bool max = level >= catalog.maximumLevel;
             xpText.text = max ? "Nível máximo" : "XP " + inLevel + " / " + needed;
             xpFill.sizeDelta = new Vector2(532 * (max ? 1 : Mathf.Clamp01((float)inLevel / needed)), 8);
 
-            chipValues[0].text = stats.maximumHealth.ToString();
-            chipValues[1].text = stats.damage.ToString();
-            chipValues[2].text = Mathf.RoundToInt(Mathf.Clamp(stats.defense, 0, .75f) * 100) + "%";
-            chipValues[3].text = Mathf.RoundToInt(stats.criticalChance * 100) + "%";
-            chipValues[4].text = stats.attacksPerSecond.ToString("0.00");
-            chipValues[5].text = stats.speed.ToString("0.0");
+            chipValues[0].text = stats.maximumHealth.ToString("N0");
+            chipValues[1].text = stats.damage.ToString("N0");
+            chipValues[2].text = stats.ataque.ToString("N0");
+            chipValues[3].text = stats.armadura.ToString("N0");
+            chipValues[4].text = stats.defesa.ToString("N0");
 
             var set = profile.Loadout(HeroId);
             for (int i = 0; i < Spaces.Length; i++)
@@ -695,7 +672,8 @@ namespace ForjaDasMares.Networking
                 var slot = equipSlots[i];
                 var hint = slot.Rect.Find("Dica");
                 if (Spaces[i].slot == null) { slot.SetEmpty(LockedBorder); continue; }
-                var item = set != null ? profile.Item(set.items[(int)Spaces[i].slot.Value]) : null;
+                int at = (int)Spaces[i].slot.Value;
+                var item = set != null && at < set.items.Length ? profile.Item(set.items[at]) : null;
                 if (item == null) { slot.SetEmpty(EmptyBorder); if (hint != null) hint.gameObject.SetActive(true); continue; }
                 if (hint != null) hint.gameObject.SetActive(false);
                 var texture = ItemTexture(item, out Rect uv);
@@ -708,7 +686,7 @@ namespace ForjaDasMares.Networking
                 if (InventoryRules.Equipped(profile, item.instanceId)) continue;
                 var definition = catalog.Find(item.definitionId);
                 if (definition == null) continue;
-                if (FilterSlots[filter] != null && definition.slot != FilterSlots[filter].Value) continue;
+                if (!Matches(definition)) continue;
                 shown.Add(item);
             }
             shown.Sort(Compare);
@@ -742,24 +720,38 @@ namespace ForjaDasMares.Networking
 
         void RefreshStatus(PlayerProfile profile, ProgressionCatalog catalog, StatSnapshot stats)
         {
-            var set = profile.Loadout(HeroId);
-            var weapon = set != null ? profile.Item(set.items[0]) : null;
+            int Pct(float v) => Mathf.RoundToInt(v * 100);
             string[] values =
             {
-                stats.maximumHealth.ToString(),
-                stats.damage.ToString(),
-                stats.criticalDamage.ToString(),
-                Mathf.RoundToInt(stats.criticalChance * 100) + "%",
+                stats.maximumHealth.ToString("N0"),
+                stats.damage.ToString("N0"),
+                stats.ataque.ToString("N0"),
+                stats.defesa.ToString("N0"),
+                stats.armadura.ToString("N0"),
+                stats.agilidade.ToString("N0"),
+                stats.sorte.ToString("N0"),
+                Pct(stats.criticalChance) + "%",
+                stats.criticalDamage.ToString("N0"),
                 stats.attacksPerSecond.ToString("0.00"),
-                Mathf.RoundToInt(Mathf.Clamp(stats.defense, 0, .75f) * 100) + "%",
                 stats.speed.ToString("0.0") + " m/s",
-                "-" + Mathf.RoundToInt((1 - stats.cooldownMultiplier) * 100) + "%",
-                "+" + Mathf.RoundToInt(stats.elementalDamage * 100) + "%",
-                stats.recovery.ToString("0.0") + "/s",
-                Mathf.RoundToInt(stats.block * 100) + "%",
-                weapon != null ? "+" + weapon.forgeLevel : "—",
+                "-" + Pct(1 - stats.cooldownMultiplier) + "%",
             };
-            for (int i = 0; i < statValues.Count; i++) statValues[i].text = values[i];
+            string[] notes =
+            {
+                "Vem do nível e das calças.",
+                "Arma e Forja, aumentado pelo Ataque.",
+                "Aumenta o dano em " + Pct(Atributos.Copo(Atributos.TetoDano, stats.ataque)) + "%.",
+                "Aumenta a armadura em " + Pct(Atributos.Copo(Atributos.TetoArmadura, stats.defesa)) + "%.",
+                "Reduz " + Pct(stats.defense) + "% do dano recebido.",
+                "Velocidade +" + Pct(Atributos.Copo(Atributos.TetoVelocidade, stats.agilidade)) + "%.",
+                "Chance de crítico +" + Pct(Atributos.Copo(Atributos.TetoCritico, stats.sorte)) + "%.",
+                "5% base, mais a Sorte e o colar.",
+                "Golpe crítico (×" + stats.criticalMultiplier.ToString("0.0#") + ").",
+                "Vem da arma e das luvas.",
+                "Vem da Agilidade e das botas.",
+                "Vem dos talentos.",
+            };
+            for (int i = 0; i < statValues.Count; i++) { statValues[i].text = values[i]; statNotes[i].text = notes[i]; }
         }
 
         void RefreshResources(PlayerProfile profile)
@@ -800,7 +792,7 @@ namespace ForjaDasMares.Networking
         Texture ItemTexture(ItemInstance item, out Rect uv)
         {
             var definition = inventory.Catalog.Find(item.definitionId);
-            uv = ForgeSlot.SpriteUv(definition != null ? definition.icon : null);
+            uv = ForgeSlot.ItemUv(definition);
             return definition != null && definition.icon != null ? definition.icon.texture : null;
         }
 
@@ -824,6 +816,15 @@ namespace ForjaDasMares.Networking
             Select(id, false);
         }
 
+        // An equipped item: one click shows it, two clicks send it back to the backpack (Fabricio, 27/11).
+        void EquippedClicked(string id)
+        {
+            bool doubleClick = id == lastClickId && Time.unscaledTime - lastClickTime < .35f;
+            lastClickId = id; lastClickTime = Time.unscaledTime;
+            if (doubleClick) { selected = id; Unequip(id); return; }
+            Select(id, true);
+        }
+
         void Select(string id, bool fromEquipment)
         {
             selected = id; pendingDiscard = null;
@@ -838,7 +839,28 @@ namespace ForjaDasMares.Networking
             if (InventoryRules.Equipped(Profile, item.instanceId)) { Unequip(item.instanceId); return; }
             var definition = inventory.Catalog.Find(item.definitionId);
             if (definition == null) return;
-            inventory.Request(CoopInventoryAction.Equip, item.instanceId, definition.slot, false, 0);
+            inventory.Request(CoopInventoryAction.Equip, item.instanceId, Destino(definition), false, 0);
+        }
+        // Where the EQUIP button puts an item: a ring goes to the free ring slot (the first one if both are taken).
+        EquipmentSlot Destino(EquipmentDefinition definition)
+        {
+            if (definition.slot != EquipmentSlot.Accessory) return definition.slot;
+            var set = Profile.Loadout(HeroId);
+            bool first = set != null && Profile.Item(set.items[(int)EquipmentSlot.Accessory]) != null;
+            bool second = set != null && set.items.Length > (int)EquipmentSlot.Ring2 && Profile.Item(set.items[(int)EquipmentSlot.Ring2]) != null;
+            if (!first) return EquipmentSlot.Accessory;
+            if (!second) return EquipmentSlot.Ring2;
+            // Both rings taken: the new one replaces the weaker (Fabricio, 30/11).
+            return Forca(Profile.Item(set.items[(int)EquipmentSlot.Ring2])) < Forca(Profile.Item(set.items[(int)EquipmentSlot.Accessory])) ? EquipmentSlot.Ring2 : EquipmentSlot.Accessory;
+        }
+        // How strong a worn item is, to pick the weaker ring: its main bonus plus its 4 attributes.
+        float Forca(ItemInstance item)
+        {
+            var d = item != null ? inventory.Catalog.Find(item.definitionId) : null;
+            if (d == null) return 0;
+            float sum = Atributos.ValorDoBonus(d, item) * 3;
+            for (int i = 0; i < Atributos.Quantos; i++) sum += Atributos.DoItem(d, item, (Atributos.Tipo)i);
+            return sum;
         }
 
         void EquipFromBag(string id, int space)
@@ -846,10 +868,25 @@ namespace ForjaDasMares.Networking
             var item = Profile.Item(id);
             var definition = item != null ? inventory.Catalog.Find(item.definitionId) : null;
             if (definition == null) return;
-            if (Spaces[space].slot == null) { inventory.SetNotice(Spaces[space].label + ": espaço ainda bloqueado. Chega em uma atualização futura."); return; }
-            if (Spaces[space].slot.Value != definition.slot) { inventory.SetNotice("Este item não vai no espaço " + Spaces[space].label + "."); return; }
+            if (Spaces[space].slot == null) { SonsDoJogo.Tocar("UI_Erro", .4f); inventory.SetNotice(Spaces[space].label + ": espaço ainda bloqueado. Chega em uma atualização futura."); return; }
+            if (!EquipmentSlots.Fits(definition.slot, Spaces[space].slot.Value)) { SonsDoJogo.Tocar("UI_Erro", .4f); inventory.SetNotice("Este item não vai no espaço " + Spaces[space].label + "."); return; }
             selected = id;
-            inventory.Request(CoopInventoryAction.Equip, id, definition.slot, false, 0);
+            inventory.Request(CoopInventoryAction.Equip, id, Spaces[space].slot.Value, false, 0);
+        }
+
+        // How much stronger or weaker the hero gets by wearing this bag item (Combat Power). The arrow never lies: it is
+        // the same calculation as the hero's real numbers.
+        string PowerChange(ItemInstance item, bool fromBag)
+        {
+            var hero = inventory.World != null ? inventory.World.Hero.Current : null;
+            var definition = inventory.Catalog.Find(item.definitionId);
+            if (!fromBag || hero == null || definition == null || definition.rune) return "";
+            if (!ProgressionStats.CanEquip(Profile, inventory.Catalog, HeroId, item, Destino(definition), out _)) return "";
+            int before = ProgressionStats.Poder(ProgressionStats.Calculate(hero, Profile, inventory.Catalog));
+            int after = ProgressionStats.Poder(ProgressionStats.Calculate(hero, Profile, inventory.Catalog, item.instanceId, Destino(definition), true));
+            int delta = after - before;
+            if (delta == 0) return "\n<b>Poder de combate</b>  sem mudança";
+            return "\n<b>Poder de combate</b>  <b><color=" + (delta > 0 ? "#7be07b>▲ +" : "#ff7a6e>▼ −") + Mathf.Abs(delta).ToString("N0") + "</color></b>";
         }
 
         void Unequip(string id)
@@ -888,17 +925,17 @@ namespace ForjaDasMares.Networking
 
         void ShowItem(ItemInstance item, bool fromBag)
         {
-            if (page != 0) return;
+            if (page != 0 && page != 3) return;
             ItemInstance compare = null;
-            if (fromBag)
+            var definition = inventory.Catalog.Find(item.definitionId);
+            if (fromBag && page == 0 && definition != null && !definition.rune)
             {
-                var definition = inventory.Catalog.Find(item.definitionId);
                 var set = Profile.Loadout(HeroId);
-                if (definition != null && set != null) compare = Profile.Item(set.items[(int)definition.slot]);
+                if (set != null) compare = Profile.Item(set.items[(int)definition.slot]);
             }
-            tooltipText.text = ItemDescriptions.Describe(inventory.Catalog, item, compare);
+            tooltipText.text = ItemDescriptions.Describe(inventory.Catalog, item, compare) + PowerChange(item, fromBag);
             // Bag item: details over the character side. Equipped item: details over the bag side.
-            tooltip.anchoredPosition = fromBag ? new Vector2(236, -100) : new Vector2(614, -100);
+            tooltip.anchoredPosition = page == 3 ? new Vector2(830, -100) : fromBag ? new Vector2(236, -100) : new Vector2(614, -100);
             tooltip.gameObject.SetActive(true);
             tooltip.SetAsLastSibling();
         }

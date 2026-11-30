@@ -122,6 +122,7 @@ namespace ForjaDasMares.Networking
         public static void Abrir(RegionalWorld world, bool estacao)
         {
             if (open != null) return;
+            SonsDoJogo.Tocar("UI_Mapa", .5f);
             var go = new GameObject("MapaDoMundo");
             open = go.AddComponent<MapaDoMundo>();
             open.world = world;

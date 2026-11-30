@@ -19,7 +19,7 @@ MonoBehaviour:
   weaknesses: Movimento lento e alcance curto
   maximumHealth: 130
   armor: 0.18
-  speed: 4.7
+  speed: 6
   acceleration: 40
   deceleration: 50
   dodge:

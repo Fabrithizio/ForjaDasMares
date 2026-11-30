@@ -30,6 +30,17 @@ namespace ForjaDasMares
                     if (envelope.version == 1) ProfileSerialization.NormalizeLegacyNulls(profile);
                     else { if (!envelope.hasExpedition) profile.expedition = null; if (!envelope.hasLastResult) profile.lastResult = null; }
                     if (profile.version == 1) { profile.version = 2; profile.deliveries ??= new List<ItemInstance>(); profile.completedRuns ??= new List<string>(); profile.options ??= new LocalOptions(); }
+                    foreach(var set in profile.loadouts??new List<HeroLoadout>())if(set!=null&&set.items!=null&&set.items.Length<EquipmentSlots.Count){var grown=set.items;Array.Resize(ref grown,EquipmentSlots.Count);set.items=grown;}
+                    int retired = RemoveRetired(profile, catalog);
+                    RollAttributes(profile, catalog);
+                    // Rune sockets: only runes that are still in the bag, at most the number of sockets.
+                    profile.runas ??= new List<string>();
+                    profile.runas.RemoveAll(id => { var item = profile.Item(id); var d = item != null ? catalog.Find(item.definitionId) : null; return d == null || !d.rune; });
+                    if (profile.runas.Count > ProfileService.EncaixesDeRuna) profile.runas.RemoveRange(ProfileService.EncaixesDeRuna, profile.runas.Count - ProfileService.EncaixesDeRuna);
+                    // Old saves: whatever is already equipped or socketed counts as used, so it's Vinculada.
+                    foreach (var id in profile.runas) { var item = profile.Item(id); if (item != null) item.vinculada = true; }
+                    foreach (var set in profile.loadouts ?? new List<HeroLoadout>()) if (set?.items != null) foreach (var id in set.items) { var item = profile.Item(id); if (item != null) item.vinculada = true; }
+                    if (retired > 0) notice = retired + (retired == 1 ? " item antigo saiu do jogo e foi retirado da mochila." : " itens antigos saíram do jogo e foram retirados da mochila.");
                     if(catalog.normalizeLegacyLoadouts&&NormalizeLoadouts(profile,catalog))notice="Equipamento antigo incompatível foi desequipado; os itens continuam na mochila.";
                     Validate(profile, catalog);
                     if (path != Path) notice = "Salvamento recuperado do backup.";
@@ -49,13 +60,78 @@ namespace ForjaDasMares
             using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None)) { stream.Write(bytes, 0, bytes.Length); stream.Flush(true); }
             if (File.Exists(Path)) File.Replace(temporary, Path, Path + ".bak"); else File.Move(temporary, Path);
         }
+        // Items whose definition left the game (old placeholder items removed with Fabricio, 29/11/2026) are taken out
+        // of the bag, the deliveries, the expedition and the equipped slots, so an old save still loads.
+        // Removed items that became another one: the save keeps the item (same instance, new definition).
+        static readonly Dictionary<string, string> Substitutos = new Dictionary<string, string> { { "initiation-rune-knight", "initiation-warrior" } };
+        static int RemoveRetired(PlayerProfile profile, ProgressionCatalog catalog)
+        {
+            void Swap(List<ItemInstance> list)
+            {
+                if (list == null) return;
+                foreach (var item in list)
+                    if (item != null && catalog.Find(item.definitionId) == null && Substitutos.TryGetValue(item.definitionId ?? "", out var other) && catalog.Find(other) != null) item.definitionId = other;
+            }
+            Swap(profile.inventory); Swap(profile.deliveries);
+            if (profile.expedition != null) Swap(profile.expedition.items);
+            if (profile.lastResult != null) Swap(profile.lastResult.items);
+            bool Gone(ItemInstance item) => item != null && catalog.Find(item.definitionId) == null;
+            int count = 0;
+            var gone = new HashSet<string>();
+            void Clean(List<ItemInstance> list)
+            {
+                if (list == null) return;
+                foreach (var item in list) if (Gone(item) && !string.IsNullOrEmpty(item.instanceId)) gone.Add(item.instanceId);
+                count += list.RemoveAll(Gone);
+            }
+            Clean(profile.inventory); Clean(profile.deliveries);
+            if (profile.expedition != null) Clean(profile.expedition.items);
+            if (profile.lastResult != null) Clean(profile.lastResult.items);
+            if (profile.loadouts != null)
+                foreach (var set in profile.loadouts)
+                    if (set?.items != null)
+                        for (int i = 0; i < set.items.Length; i++)
+                            if (!string.IsNullOrEmpty(set.items[i]) && gone.Contains(set.items[i])) set.items[i] = null;
+            return count;
+        }
+        // Items from before the attribute system (30/11/2026) get their 4 attributes once. The roll is seeded by the
+        // item's own id, so the same item always gets the same values even before the profile is saved again.
+        static void RollAttributes(PlayerProfile profile, ProgressionCatalog catalog)
+        {
+            void Roll(List<ItemInstance> list)
+            {
+                if (list == null) return;
+                foreach (var item in list)
+                {
+                    if (item == null) continue;
+                    var data = catalog.Find(item.definitionId);
+                    if (!item.atributos)
+                    {
+                        int seed = 17; foreach (char c in item.instanceId ?? "") seed = unchecked(seed * 31 + c);
+                        Atributos.Sortear(item, data, new System.Random(seed));
+                    }
+                    // The old random affixes were replaced by the attributes; a ceiling lowered in a balance never
+                    // makes a save invalid (the value comes down to it).
+                    item.modifiers?.Clear();
+                    if (data != null)
+                        for (int i = 0; i < Atributos.Quantos; i++)
+                            Atributos.Definir(item, (Atributos.Tipo)i, Mathf.Clamp(Atributos.Valor(item, (Atributos.Tipo)i), 0, Atributos.Teto(data.slot, item.rarity, (Atributos.Tipo)i)));
+                }
+            }
+            Roll(profile.inventory); Roll(profile.deliveries);
+            if (profile.expedition != null) Roll(profile.expedition.items);
+            if (profile.lastResult != null) Roll(profile.lastResult.items);
+        }
         static bool NormalizeLoadouts(PlayerProfile profile,ProgressionCatalog catalog)
         {
             if(profile.inventory==null||profile.loadouts==null)return false;bool changed=false;
             foreach(var set in profile.loadouts)
             {
-                if(set==null||set.items==null||set.items.Length!=5||catalog.Hero(set.heroId)==null)continue;
-                for(int slot=0;slot<5;slot++)
+                if(set==null||set.items==null||catalog.Hero(set.heroId)==null)continue;
+                // Saves from before the new slots (head, cloak, hands, feet) have 5: they get the new empty ones.
+                if(set.items.Length<EquipmentSlots.Count){var grown=set.items;Array.Resize(ref grown,EquipmentSlots.Count);set.items=grown;changed=true;}
+                if(set.items.Length!=EquipmentSlots.Count)continue;
+                for(int slot=0;slot<EquipmentSlots.Count;slot++)
                 {
                     var item=profile.Item(set.items[slot]);if(item==null||catalog.Find(item.definitionId)==null)continue;
                     if(!ProgressionStats.CanEquip(profile,catalog,set.heroId,item,(EquipmentSlot)slot,out _)){set.items[slot]=null;changed=true;}
@@ -77,8 +153,8 @@ namespace ForjaDasMares
             var heroIds = new HashSet<string>();
             foreach (var set in profile.loadouts)
             {
-                if (set == null || !heroIds.Add(set.heroId) || catalog.Hero(set.heroId) == null || set.items == null || set.items.Length != 5) throw new InvalidDataException("Equipamentos inválidos.");
-                for (int slot = 0; slot < 5; slot++) if (!string.IsNullOrEmpty(set.items[slot]) && !ProgressionStats.CanEquip(profile, catalog, set.heroId, profile.Item(set.items[slot]), (EquipmentSlot)slot, out _)) throw new InvalidDataException("Equipamento incompatível no salvamento.");
+                if (set == null || !heroIds.Add(set.heroId) || catalog.Hero(set.heroId) == null || set.items == null || set.items.Length != EquipmentSlots.Count) throw new InvalidDataException("Equipamentos inválidos.");
+                for (int slot = 0; slot < EquipmentSlots.Count; slot++) if (!string.IsNullOrEmpty(set.items[slot]) && !ProgressionStats.CanEquip(profile, catalog, set.heroId, profile.Item(set.items[slot]), (EquipmentSlot)slot, out _)) throw new InvalidDataException("Equipamento incompatível no salvamento.");
             }
             if (profile.expedition != null)
             {
@@ -104,9 +180,15 @@ namespace ForjaDasMares
         static void Item(ItemInstance item, ProgressionCatalog catalog, HashSet<string> ids)
         {
             if (item != null && (item.forgeLevel < 0 || item.forgeLevel > ForgeRules.MaxLevel)) throw new InvalidDataException("Nível de Forja inválido.");
-            if (item == null || string.IsNullOrWhiteSpace(item.instanceId) || item.instanceId.Length > 64 || !ids.Add(item.instanceId) || catalog.Find(item.definitionId) == null || !Enum.IsDefined(typeof(ItemRarity), item.rarity) || item.modifiers == null || item.modifiers.Count != catalog.Rarity(item.rarity).affixCount) throw new InvalidDataException("Item inválido ou duplicado.");
-            var stats = new HashSet<ItemStat>();
-            foreach (var bonus in item.modifiers) if (!Enum.IsDefined(typeof(ItemStat), bonus.stat) || !stats.Add(bonus.stat) || float.IsNaN(bonus.value) || bonus.value < 0 || bonus.value > ProgressionStats.ModifierLimit(bonus.stat)) throw new InvalidDataException("Modificador fora dos limites.");
+            if (item != null && (item.sorteDaForja < 0 || item.sorteDaForja > ForgeRules.MaxStoredLuck)) throw new InvalidDataException("Sorte da Forja inválida.");
+            if (item == null || string.IsNullOrWhiteSpace(item.instanceId) || item.instanceId.Length > 64 || !ids.Add(item.instanceId) || catalog.Find(item.definitionId) == null || !Enum.IsDefined(typeof(ItemRarity), item.rarity) || item.modifiers == null || item.modifiers.Count != 0) throw new InvalidDataException("Item inválido ou duplicado.");
+            // The 4 attributes (30/11/2026): never above the piece's ceiling for its rarity.
+            var data = catalog.Find(item.definitionId);
+            for (int i = 0; i < Atributos.Quantos; i++)
+            {
+                int value = Atributos.Valor(item, (Atributos.Tipo)i);
+                if (value < 0 || value > Atributos.Teto(data.slot, item.rarity, (Atributos.Tipo)i)) throw new InvalidDataException("Atributo fora dos limites.");
+            }
         }
     }
 }

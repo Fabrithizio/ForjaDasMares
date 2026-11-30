@@ -18,16 +18,13 @@ namespace ForjaDasMares.Networking
         int activeArea=1,statCategory;RawImage areaPortrait;
         public int ProfileArea=>activeArea;
         void LateUpdate(){if(areaNavigation!=null&&IsOpen&&!results&&activeArea==3&&!sheet.IsOpen)NavigateProfile(0);}
-        static readonly string[] AreaLabels={"PERSONAGEM","MOCHILA","STATUS","TALENTOS","RECURSOS","RUNAS"};
-        GameObject runeArea;
-        Text runeDetails, runeFeedback, equipmentTooltip, equipmentTitle, equipmentMeta;
+        static readonly string[] AreaLabels={"PERSONAGEM","MOCHILA","STATUS","TALENTOS","RECURSOS"};
+        Text equipmentTooltip, equipmentTitle, equipmentMeta;
         HudIcon equipmentTooltipIcon;
-        Button runeEquip, runeImprove;
-        Text runeStorageCount, runeSlotCount, runeStoredLabel, runeSlotLabel;
-        HudIcon runeStoredIcon, runeSlotIcon;
         float equipmentPress;
-        int NavigationCount => view.IsRegional ? 5 : 4;
-        int NavigationArea(int index) => index == 4 ? 5 : index;
+        // The runes live in the Mochila window now (Runas tab); this older screen has no rune area.
+        const int NavigationCount = 4;
+        static int NavigationArea(int index) => index;
 
         void BuildProfileAreas()
         {
@@ -88,7 +85,6 @@ namespace ForjaDasMares.Networking
             InventoryText(resourceArea.transform,"Scope",32,330,1160,92,"O perfil deste aparelho e o perfil de uma sala podem ter saldos diferentes.\nAqui aparecem somente os recursos já existentes no perfil selecionado.\nItens equipados não ocupam espaço na mochila.",18);
             RusticHudTheme.Button(resourceArea.transform,"OpenDeliveries",InventoryTop,new Vector2(32,-450),new Vector2(550,52),"ABRIR ENTREGAS",()=>{NavigateProfile(1);SelectSource(2);});
             RusticHudTheme.Button(resourceArea.transform,"OpenBag",InventoryTop,new Vector2(610,-450),new Vector2(550,52),"ORGANIZAR MOCHILA",()=>NavigateProfile(1));
-            if (view.IsRegional) BuildRuneArea();
             areaNavigation=InventoryPanel(overlay.transform,"ProfileBottomNavigation",18,646,1242,48,new Color(.025f,.055f,.045f,1));
             float tabWidth = 1228f / NavigationCount;
             for (int i = 0; i < NavigationCount; i++)
@@ -98,90 +94,14 @@ namespace ForjaDasMares.Networking
                     new Vector2(8+i*tabWidth,-5),new Vector2(tabWidth-8,38),AreaLabels[area],() => NavigateProfile(area));
             }
             HudSymbol[] symbols={HudSymbol.Hero,HudSymbol.Bag,HudSymbol.Shield,HudSymbol.Rune,HudSymbol.Artifact};
-            for(int i=0;i<NavigationCount;i++){RusticHudTheme.Icon(areaButtons[i].transform,i==4?HudSymbol.Rune:symbols[i],InventoryTop,new Vector2(14,-8),22);var label=areaButtons[i].GetComponentInChildren<Text>();label.rectTransform.anchoredPosition=new Vector2(16,0);label.rectTransform.sizeDelta=new Vector2(190,36);label.fontSize=15;}
+            for(int i=0;i<NavigationCount;i++){RusticHudTheme.Icon(areaButtons[i].transform,symbols[i],InventoryTop,new Vector2(14,-8),22);var label=areaButtons[i].GetComponentInChildren<Text>();label.rectTransform.anchoredPosition=new Vector2(16,0);label.rectTransform.sizeDelta=new Vector2(190,36);label.fontSize=15;}
             BuildReferenceLayout();
             characterArea.SetActive(false);statusArea.SetActive(false);resourceArea.SetActive(false);
         }
         public void OpenRunes()
         {
-            if (view?.IsRegional != true) return;
-            if (mochila != null && !legacyRoute) { OpenInventory(); mochila.OpenPage(3); return; }
-            OpenInventory();
-            if (touchLayout) OpenTouchRunes();
-            else NavigateProfile(5);
-        }
-
-        void BuildRuneArea()
-        {
-            var panel = InventoryPanel(overlay.transform,"RunesPage",18,82,1242,554,new Color(.025f,.055f,.045f,.98f));
-            runeArea = panel.gameObject;
-            if (panel.TryGetComponent<Graphic>(out var background)) background.raycastTarget = true;
-            InventoryText(panel,"Title",42,28,750,50,"RUNAS",27).color = RusticHudTheme.Gold;
-
-            var storage = InventoryPanel(panel,"RuneStorage",42,98,290,326,new Color(.04f,.09f,.09f,1));
-            InventoryText(storage,"Title",20,18,250,32,"COLEÇÃO",20).color = RusticHudTheme.Gold;
-            runeStorageCount = InventoryText(storage,"Capacity",20,54,250,30,"",16);
-            var storedTile = InventoryPanel(storage,"StoredRune",65,97,160,144,new Color(.07f,.17f,.18f,1));
-            runeStoredIcon = BuildCollectionRuneIcon(storedTile);
-            runeStoredLabel = InventoryText(storage,"State",20,255,250,48,"",17);
-            runeStoredLabel.alignment = TextAnchor.MiddleCenter;
-
-            var socket = InventoryPanel(panel,"RuneSocket",352,98,290,326,new Color(.04f,.09f,.09f,1));
-            InventoryText(socket,"Title",20,18,250,32,"ENCAIXE ATIVO",20).color = RusticHudTheme.Gold;
-            runeSlotCount = InventoryText(socket,"Capacity",20,54,250,30,"",16);
-            var slotTile = InventoryPanel(socket,"EquippedRune",65,97,160,144,new Color(.07f,.17f,.18f,1));
-            runeSlotIcon = BuildCollectionRuneIcon(slotTile);
-            runeSlotLabel = InventoryText(socket,"State",20,255,250,48,"",17);
-            runeSlotLabel.alignment = TextAnchor.MiddleCenter;
-
-            var details = InventoryPanel(panel,"RuneInfo",662,98,538,326,new Color(.04f,.09f,.09f,1));
-            InventoryText(details,"Title",22,17,494,42,"RUNA DE COLETA",24).color = RusticHudTheme.Gold;
-            runeDetails = InventoryText(details,"RuneDetails",22,68,494,120,"",21);
-            runeDetails.alignment = TextAnchor.UpperLeft;
-            runeEquip = RusticHudTheme.Button(details,"EquipRune",InventoryTop,new Vector2(22,-204),new Vector2(494,46),"",() => ChangeRune(false));
-            runeImprove = RusticHudTheme.Button(details,"ImproveRune",InventoryTop,new Vector2(22,-262),new Vector2(494,46),"",() => ChangeRune(true));
-            runeFeedback = InventoryText(panel,"RuneFeedback",42,446,1158,52,"",18);
-            runeArea.SetActive(false);
-            if (touchLayout) RusticHudTheme.Button(panel,"CloseRunes",InventoryTop,new Vector2(960,-28),new Vector2(230,48),"VOLTAR À MOCHILA",() => runeArea.SetActive(false));
-        }
-
-        static HudIcon BuildCollectionRuneIcon(RectTransform tile)
-        {
-            RusticHudTheme.Icon(tile,HudSymbol.Artifact,InventoryTop,new Vector2(31,-23),98);
-            return RusticHudTheme.Icon(tile,HudSymbol.Coin,InventoryTop,new Vector2(60,-52),40);
-        }
-
-        void ChangeRune(bool upgrade)
-        {
-            var service = regional?.Service;
-            if (service == null) return;
-            bool saved = upgrade ? service.UpgradeCollectionRune() : service.ToggleCollectionRune();
-            runeFeedback.text = saved ? service.Message : "A mudança não foi aplicada. Confira seu saldo e tente novamente.";
-            RefreshRunes();
-        }
-
-        void RefreshRunes()
-        {
-            var service = regional?.Service;
-            int level = service?.CollectionRuneLevel ?? 0;
-            bool equipped = service?.CollectionRuneEquipped == true;
-            bool stored = level > 0 && !equipped;
-            runeStorageCount.text = (stored ? "1" : "0") + " / 1 guardada";
-            runeSlotCount.text = (equipped ? "1" : "0") + " / 1 equipada";
-            runeStoredIcon.gameObject.SetActive(stored);
-            runeSlotIcon.gameObject.SetActive(equipped);
-            runeStoredLabel.text = stored ? "Coleta · Nv. " + level : "Espaço livre";
-            runeSlotLabel.text = equipped ? "Coleta · Nv. " + level : "Encaixe vazio";
-            string effect = level == 1 ? "Recolhe ouro ao passar sobre a pilha." :
-                level == 2 ? "Atrai ouro em até 2,5 m." : "Atrai ouro em até 4,5 m.";
-            runeDetails.text = level == 0 ? "Runa de Coleta · ainda não obtida\nPode aparecer nas cartas das Catacumbas." :
-                "Runa de Coleta · nível " + level + (equipped ? " · equipada" : " · guardada") + "\n" + effect +
-                "\nSaldo: " + service.Profile.coins + " ouro";
-            runeEquip.interactable = level > 0;
-            runeEquip.GetComponentInChildren<Text>().text = equipped ? "DESEQUIPAR" : "EQUIPAR";
-            runeImprove.interactable = level > 0 && level < 3 && service.Profile.coins >= service.CollectionRuneUpgradeCost;
-            runeImprove.GetComponentInChildren<Text>().text = level == 0 ? "RUNA BLOQUEADA" : level == 3 ?
-                "NÍVEL MÁXIMO" : "MELHORAR · " + service.CollectionRuneUpgradeCost + " OURO";
+            if (view?.IsRegional != true || mochila == null) return;
+            OpenInventory(); mochila.OpenPage(3);
         }
 
         void BuildEquipmentTooltip(Transform parent)
@@ -294,7 +214,7 @@ namespace ForjaDasMares.Networking
         }
         public void NavigateProfile(int area)
         {
-            if(areaNavigation==null)return;activeArea=Mathf.Clamp(area,0,view.IsRegional?5:4);if(equipmentTooltip!=null)equipmentTooltip.transform.parent.gameObject.SetActive(false);sheet.Hide();itemPopup.SetActive(false);
+            if(areaNavigation==null)return;activeArea=Mathf.Clamp(area,0,4);if(equipmentTooltip!=null)equipmentTooltip.transform.parent.gameObject.SetActive(false);sheet.Hide();itemPopup.SetActive(false);
             Refresh();if(activeArea==3){sheet.OpenTalents();var talents=overlay.transform.Find("CharacterTalents");talents.localScale=Vector3.one*.84f;((RectTransform)talents).anchoredPosition=new Vector2(0,18);}
         }
         void RefreshProfileAreas()
@@ -309,13 +229,12 @@ namespace ForjaDasMares.Networking
                 if(!bag)node.SetActive(false);
             }
             areaNavigation.gameObject.SetActive(normal);areaHeading.gameObject.SetActive(normal);
-            if(!normal){characterArea.SetActive(false);statusArea.SetActive(false);resourceArea.SetActive(false);if(runeArea!=null)runeArea.SetActive(false);return;}
+            if(!normal){characterArea.SetActive(false);statusArea.SetActive(false);resourceArea.SetActive(false);return;}
             foreach(string name in new[]{"Brand","CharacterColumn","HeroName","HeroPreview","LevelBadge","GoldWallet","ExperienceTrack","ExperienceValue","InventoryNavigation"}){var n=overlay.transform.Find(name);if(n!=null)n.gameObject.SetActive(name=="Brand");}
             profileSource.gameObject.SetActive(false);
             heroChoice.gameObject.SetActive(false);foreach(var slot in equipmentSlots)slot.gameObject.SetActive(false);sheet.SetSummaryVisible(false);
             areaHeading.text=AreaLabels[activeArea]+(activeArea==1?" · ITENS E EQUIPAMENTOS":activeArea==2?" · FICHA DETALHADA":"");
             characterArea.SetActive(activeArea==0);statusArea.SetActive(activeArea==2);resourceArea.SetActive(activeArea==4);
-            if(runeArea!=null){runeArea.SetActive(activeArea==5);if(activeArea==5)RefreshRunes();}
             for(int i=0;i<NavigationCount;i++){var frame=areaButtons[i].GetComponent<RoundedHudGraphic>();frame.borderColor=NavigationArea(i)==activeArea?RusticHudTheme.Gold:RusticHudTheme.Copper;frame.border=NavigationArea(i)==activeArea?3:1;frame.SetVerticesDirty();}
             if(bag)
             {

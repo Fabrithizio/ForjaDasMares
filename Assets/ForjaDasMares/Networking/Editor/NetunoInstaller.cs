@@ -120,7 +120,7 @@ namespace ForjaDasMares.Networking.Editor
             return Save(a, Folder + name + ".asset");
         }
 
-        static string Vivid(string source, string target)
+        internal static string Vivid(string source, string target)
         {
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false); texture.LoadImage(File.ReadAllBytes(source));
             var pixels = texture.GetPixels();
@@ -158,7 +158,7 @@ namespace ForjaDasMares.Networking.Editor
         }
 
         // The model in one mesh, centred, thin side on Z, longest side = size (same layout as the other weapons).
-        static Mesh BakeMesh(string fbx, float size, string name)
+        internal static Mesh BakeMesh(string fbx, float size, string name)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
             var go = (GameObject)Object.Instantiate(prefab);
@@ -195,16 +195,26 @@ namespace ForjaDasMares.Networking.Editor
             return mesh;
         }
 
-        // Inventory icon: the painted model seen from the front, on a deep-sea backdrop with a cyan glow.
-        static Sprite WriteIcon(Mesh mesh, string texturePath, string iconPath)
+        // Inventory icon: the painted model seen from the front, on a deep-sea backdrop with a cyan glow
+        // (other weapons pass their own backdrop and glow).
+        static readonly Color SeaBackdrop = new Color(.04f, .18f, .35f, .55f), SeaGlow = new Color(.25f, .8f, 1f, .9f);
+        internal static Sprite WriteIcon(Mesh mesh, string texturePath, string iconPath) => WriteIcon(mesh, texturePath, iconPath, SeaBackdrop, SeaGlow);
+        // diagonal: long, thin weapons (sword, staff, bow) lie from corner to corner and fill the square
+        // (29/11, Fabricio: the starting weapons looked tiny in the bag).
+        internal static Sprite WriteIcon(Mesh mesh, string texturePath, string iconPath, Color backdrop, Color halo, bool diagonal = false)
         {
             const int Big = 512, Size = 256;
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(File.ReadAllBytes(texturePath));
             var color = new Color[Big * Big]; var depth = new float[Big * Big];
             for (int i = 0; i < depth.Length; i++) depth[i] = float.MaxValue;
             var vertices = mesh.vertices; var uv = mesh.uv; var tris = mesh.triangles; var b = mesh.bounds;
-            float fit = Big * .86f / Mathf.Max(b.size.x, b.size.y);
-            Vector2 Screen(Vector3 p) => new Vector2(Big * .5f + (p.x - b.center.x) * fit, Big * .5f + (p.y - b.center.y) * fit);
+            float angle = diagonal ? -45f * Mathf.Deg2Rad : 0, ca = Mathf.Cos(angle), sa = Mathf.Sin(angle);
+            Vector2 Turn(Vector3 p) { float x = p.x - b.center.x, y = p.y - b.center.y; return new Vector2(x * ca - y * sa, x * sa + y * ca); }
+            Vector2 low = new Vector2(float.MaxValue, float.MaxValue), high = new Vector2(float.MinValue, float.MinValue);
+            foreach (var v in vertices) { var q = Turn(v); low = Vector2.Min(low, q); high = Vector2.Max(high, q); }
+            Vector2 mid = (low + high) * .5f;
+            float fit = Big * (diagonal ? .92f : .86f) / Mathf.Max(.0001f, Mathf.Max(high.x - low.x, high.y - low.y));
+            Vector2 Screen(Vector3 p) { var q = Turn(p) - mid; return new Vector2(Big * .5f + q.x * fit, Big * .5f + q.y * fit); }
             var light = new Vector3(-.45f, .6f, -.66f).normalized;
             for (int t = 0; t < tris.Length; t += 3)
             {
@@ -247,8 +257,8 @@ namespace ForjaDasMares.Networking.Editor
                 {
                     int i = y * Size + x;
                     float dx = (x - Size * .5f) / (Size * .5f), dy = (y - Size * .5f) / (Size * .5f), r = Mathf.Sqrt(dx * dx + dy * dy);
-                    Color pixel = new Color(.04f, .18f, .35f, .55f * Mathf.Clamp01((.95f - r) / .3f));
-                    pixel = Over(pixel, new Color(.25f, .8f, 1f, Mathf.Clamp01(glow[i] * 2.2f) * .9f));
+                    Color pixel = new Color(backdrop.r, backdrop.g, backdrop.b, backdrop.a * Mathf.Clamp01((.95f - r) / .3f));
+                    pixel = Over(pixel, new Color(halo.r, halo.g, halo.b, Mathf.Clamp01(glow[i] * 2.2f) * halo.a));
                     pixel = Over(pixel, new Color(.02f, .06f, .12f, Mathf.Clamp01(outline[i] * 1.5f) * .9f));
                     pixel = Over(pixel, modelPx[i]);
                     result[i] = pixel;
@@ -277,7 +287,7 @@ namespace ForjaDasMares.Networking.Editor
             return o;
         }
 
-        static T Save<T>(T asset, string path) where T : Object
+        internal static T Save<T>(T asset, string path) where T : Object
         {
             var saved = AssetDatabase.LoadAssetAtPath<T>(path);
             if (saved == null) { AssetDatabase.CreateAsset(asset, path); return asset; }

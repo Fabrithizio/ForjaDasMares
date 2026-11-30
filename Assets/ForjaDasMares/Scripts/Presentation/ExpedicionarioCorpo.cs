@@ -5,14 +5,13 @@ using UnityEngine.SceneManagement;
 namespace ForjaDasMares
 {
     // The hero's body is the starting character chosen at creation (Expedicionário / Expedicionária).
-    // It sits inside the hero's current visual, takes over the animation and the hand sockets, and the old
-    // test bodies stay hidden. Weapons, effects and combat keep working through HeroModelView.
+    // Every hero slot has one empty "Corpo" (HeroModelView); the body is placed inside it and gives it the animator
+    // and the hand/back sockets. There is no other body under the hero. Weapons, effects and combat work through HeroModelView.
     public sealed class ExpedicionarioCorpo : MonoBehaviour
     {
         HeroPresentation hero;
         Transform swappedFor;
         GameObject body;
-        readonly List<Renderer> hidden = new List<Renderer>();
         int refreshIn;
         Transform backSocket, chestBone;
         Animator bodyAnimator; HeroModelView bodyView; HeroCombat combat;
@@ -59,11 +58,6 @@ namespace ForjaDasMares
         void Awake()
         {
             hero = GetComponent<HeroPresentation>();
-            // The old test bodies never draw, not even for one frame (weapons and effects keep drawing).
-            foreach (var oldBody in GetComponentsInChildren<HeroModelView>(true))
-                foreach (var r in oldBody.GetComponentsInChildren<Renderer>(true))
-                    if (r.GetComponentInParent<EquipmentMeshView>() == null && r is not ParticleSystemRenderer && r is not TrailRenderer)
-                        r.forceRenderingOff = true;
         }
 
         void LateUpdate()
@@ -73,17 +67,27 @@ namespace ForjaDasMares
             if (visible == null) return;
             if (visible != swappedFor) Swap(visible);
             if (refreshIn > 0 && --refreshIn == 0) RefreshEquipment();
-            // Other systems may switch the old body back on: keep it hidden.
-            foreach (var r in hidden) if (r != null && !r.forceRenderingOff) r.forceRenderingOff = true;
-            ShowNewWeapons();
             PoseWeapon();
+            SuperSpeed();
+        }
+        // During a Super the body can play slower (the bow's flips in slow motion); only this hero's animation.
+        void SuperSpeed()
+        {
+            if (bodyAnimator == null) return;
+#if UNITY_EDITOR
+            if (paused) return;
+#endif
+            var m = combat != null && combat.IsSuper ? combat.Mecanica : null;
+            bodyAnimator.speed = m != null ? Mathf.Clamp(m.SuperRitmo, .2f, 2f) : 1;
         }
 
         // Each kind of weapon is carried its own way (decided with Fabricio):
         // sword, axe, hammer and staff stay in the right hand; the others (boomerang, bow, daggers...) rest on the back
         // and go to the hand while attacking, then back after a few seconds without fighting.
         const float DrawnSeconds = 3f;
-        static bool AlwaysInHand(WeaponCategory c) => c == WeaponCategory.Sword || c == WeaponCategory.Axe || c == WeaponCategory.Hammer || c == WeaponCategory.Staff;
+        static bool AlwaysInHand(WeaponCategory c) => c == WeaponCategory.Sword || c == WeaponCategory.Axe || c == WeaponCategory.Hammer || c == WeaponCategory.Staff || c == WeaponCategory.Bow;
+        // The bow is held in the left hand (the Mixamo longbow moves draw the string with the right).
+        static bool LeftHanded(WeaponCategory c) => c == WeaponCategory.Bow;
         // Where the weapon in the hand is this frame (after the animation), for the slashes (CortesDaEspada).
         public bool ArmaNaMao { get; private set; }
         public Vector3 PontaDaArma { get; private set; }
@@ -140,7 +144,7 @@ namespace ForjaDasMares
         Vector3? PoseHandWeapon(WeaponCategory category)
         {
             if (backSocket == null || bodyAnimator == null || body == null) return null;
-            var hand = bodyAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+            var hand = bodyAnimator.GetBoneTransform(LeftHanded(category) ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
             if (hand == null) { PoseBackWeapon(); return null; }
             float height = Height();
             Vector3? tip = null;
@@ -153,7 +157,7 @@ namespace ForjaDasMares
                 int along = extent.x >= extent.y && extent.x >= extent.z ? 0 : extent.y >= extent.z ? 1 : 2;
                 int thin = extent.x <= extent.y && extent.x <= extent.z ? 0 : extent.y <= extent.z ? 1 : 2;
                 if (thin == along) thin = (along + 1) % 3;
-                var shape = Shape(mesh, along, HasGuard(category));
+                var shape = Shape(mesh, along, HasGuard(category), hero != null ? hero.EquippedWeapon : null);
                 float sign = shape.handleAtMin ? 1 : -1;
                 string key = category + "/" + mesh.name;
                 var grip = Grip(key, category, hand, height, shape);
@@ -190,8 +194,9 @@ namespace ForjaDasMares
         }
         Pegada Default(string key, WeaponCategory category, Transform hand, float height, Forma shape)
         {
-            var middle = bodyAnimator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
-            var thumb = bodyAnimator.GetBoneTransform(HumanBodyBones.RightThumbProximal);
+            bool left = LeftHanded(category);
+            var middle = bodyAnimator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+            var thumb = bodyAnimator.GetBoneTransform(left ? HumanBodyBones.LeftThumbProximal : HumanBodyBones.RightThumbProximal);
             var back = Quaternion.Inverse(hand.rotation);
             Vector3 fingers = middle != null ? back * (middle.position - hand.position).normalized : Vector3.up;
             Vector3 up = thumb != null ? back * (thumb.position - hand.position) : back * body.transform.up;
@@ -206,9 +211,9 @@ namespace ForjaDasMares
                 key = key, saved = false,
                 pos = grip / height,
                 rot = Quaternion.LookRotation(fingers, blade.normalized).eulerAngles,
-                length = own && weapon.gripLength > 0 ? weapon.gripLength : category == WeaponCategory.Staff ? .85f : category == WeaponCategory.Sword ? .55f : category == WeaponCategory.Axe ? .48f : category == WeaponCategory.Hammer ? .52f : .38f,
+                length = own && weapon.gripLength > 0 ? weapon.gripLength : category == WeaponCategory.Staff ? .70f : category == WeaponCategory.Bow ? .62f : category == WeaponCategory.Sword ? .55f : category == WeaponCategory.Axe ? .48f : category == WeaponCategory.Hammer ? .52f : .38f,
                 // A sword is held in the middle of its handle, between the pommel and the guard (found on the model).
-                hold = own && weapon.gripHold > 0 ? weapon.gripHold : HasGuard(category) && shape.guard > 0 ? Mathf.Clamp(shape.guard * .55f, .06f, .3f) : category == WeaponCategory.Staff ? .38f : category == WeaponCategory.Sword || category == WeaponCategory.Axe || category == WeaponCategory.Hammer ? .1f : .3f,
+                hold = own && weapon.gripHold > 0 ? weapon.gripHold : HasGuard(category) && shape.guard > 0 ? Mathf.Clamp(shape.guard * .55f, .06f, .3f) : category == WeaponCategory.Staff ? .38f : category == WeaponCategory.Bow ? .5f : category == WeaponCategory.Sword || category == WeaponCategory.Axe || category == WeaponCategory.Hammer ? .1f : .3f,
             };
         }
 
@@ -281,7 +286,7 @@ namespace ForjaDasMares
             if (GUILayout.Button("SALVAR PEGADA", GUILayout.Height(34))) SaveGrip(grip);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Voltar ao salvo")) { var copy = SavedCopy(editingKey); if (copy != null) { copy.saved = true; Pegadas[editingKey] = copy; editing = copy; } }
-            if (GUILayout.Button("Padrão")) { var hand = bodyAnimator.GetBoneTransform(HumanBodyBones.RightHand); if (hand != null) { var d = Default(editingKey, bodyView.CurrentWeaponCategory, hand, h, default); Pegadas[editingKey] = d; editing = d; } }
+            if (GUILayout.Button("Padrão")) { var hand = bodyAnimator.GetBoneTransform(LeftHanded(bodyView.CurrentWeaponCategory) ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand); if (hand != null) { var d = Default(editingKey, bodyView.CurrentWeaponCategory, hand, h, default); Pegadas[editingKey] = d; editing = d; } }
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
@@ -305,11 +310,27 @@ namespace ForjaDasMares
         public struct Forma { public bool handleAtMin; public float guard; }
         static bool HasGuard(WeaponCategory c) => c == WeaponCategory.Sword || c == WeaponCategory.Daggers;
         static readonly Dictionary<(Mesh, bool), Forma> shapes = new Dictionary<(Mesh, bool), Forma>();
-        static Forma Shape(Mesh mesh, int along, bool guard)
+        static Forma Shape(Mesh mesh, int along, bool guard, EquipmentDefinition weapon)
         {
             if (shapes.TryGetValue((mesh, guard), out var known)) return known;
+            Forma result;
+            if (mesh.isReadable) result = Medir(mesh, along, guard);
+            else if (weapon != null && weapon.visualMesh == mesh && weapon.gripHandleEnd != 0)
+                result = new Forma { handleAtMin = weapon.gripHandleEnd == 1, guard = weapon.gripGuard };
+            else
+            {
+                result = new Forma { handleAtMin = true, guard = 0 };
+                Debug.LogWarning("Arma sem forma medida (" + mesh.name + "): rode Forja/Personagem/Medir formas das armas.");
+            }
+            shapes[(mesh, guard)] = result;
+            return result;
+        }
+
+        // Reads the model's width along its length (needs a readable mesh: in the editor FormaDasArmas makes it readable
+        // for a moment and stores the answer in the item).
+        public static Forma Medir(Mesh mesh, int along, bool guard)
+        {
             var result = new Forma { handleAtMin = true, guard = 0 };
-            if (mesh.isReadable)
             {
                 const int Bins = 20;
                 var vertices = mesh.vertices; var b = mesh.bounds; float min = b.min[along], span = Mathf.Max(.0001f, b.size[along]);
@@ -341,7 +362,6 @@ namespace ForjaDasMares
                     if (nLow > 0 && nHigh > 0) result.handleAtMin = low / nLow <= high / nHigh;
                 }
             }
-            shapes[(mesh, guard)] = result;
             return result;
         }
         static Vector2 Flat(Vector3 v, int along) => along == 0 ? new Vector2(v.y, v.z) : along == 1 ? new Vector2(v.x, v.z) : new Vector2(v.x, v.y);
@@ -387,15 +407,7 @@ namespace ForjaDasMares
             if (view == null || prefab == null) { swappedFor = visible; return; }
 
             if (body != null) Destroy(body);
-            foreach (var r in hidden) if (r != null) r.forceRenderingOff = false;
-            hidden.Clear();
-
-            // Hide the old body (not the equipped weapons, which carry an EquipmentMeshView).
-            foreach (var r in visible.GetComponentsInChildren<Renderer>(true))
-                if (r.GetComponentInParent<EquipmentMeshView>() == null && r is not ParticleSystemRenderer && r is not TrailRenderer) { r.forceRenderingOff = true; hidden.Add(r); }
-            if (view.Animator != null) view.Animator.enabled = false;
-
-            body = Instantiate(prefab, visible);
+            body = Instantiate(prefab, view.transform);
             body.name = "Expedicionario";
             body.transform.localPosition = Vector3.zero; body.transform.localRotation = Quaternion.identity;
             foreach (var t in body.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = visible.gameObject.layer;
@@ -405,7 +417,7 @@ namespace ForjaDasMares
             Transform back = Back(animator, body.transform), left = Socket(animator, HumanBodyBones.LeftHand, "MaoEsquerda");
             backSocket = back;
             chestBone = animator.GetBoneTransform(HumanBodyBones.UpperChest) ?? animator.GetBoneTransform(HumanBodyBones.Chest) ?? animator.GetBoneTransform(HumanBodyBones.Spine);
-            view.Configure(animator, back, left, null, true);
+            view.Configure(animator, back, left, true);
             bodyHeight = 0;
             bodyAnimator = animator; bodyView = view;
             view.ConfigureEquipmentFit(true);
@@ -417,18 +429,6 @@ namespace ForjaDasMares
             // Weapons move to the new body (now and again two frames later, after the equipment has loaded).
             RefreshEquipment(); refreshIn = 3;
             Version++;
-        }
-
-        // A weapon received in the middle of the game (Téo) uses a holder that was hidden with the old body when it was
-        // still empty. Once it carries a weapon (EquipmentMeshView) it must draw again, without changing scene.
-        float weaponCheck;
-        void ShowNewWeapons()
-        {
-            if (Time.unscaledTime < weaponCheck) return;
-            weaponCheck = Time.unscaledTime + .25f;
-            foreach (var mesh in GetComponentsInChildren<EquipmentMeshView>(true))
-                foreach (var r in mesh.GetComponentsInChildren<Renderer>(true))
-                    if (r.forceRenderingOff) { r.forceRenderingOff = false; hidden.Remove(r); }
         }
 
         void RefreshEquipment()

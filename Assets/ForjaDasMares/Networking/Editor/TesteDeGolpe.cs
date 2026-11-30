@@ -47,6 +47,22 @@ namespace ForjaDasMares.Networking.Editor
         }
         [MenuItem("Forja/Teste/Ganhar e equipar Perdição de Netuno", true)] static bool CanNetuno() => Application.isPlaying;
 
+        // Puts one item of each new space in the backpack (head, cloak, hands, feet, off-hand...), to try them.
+        [MenuItem("Forja/Teste/Ganhar itens novos (um de cada espaço)")]
+        static void ItensNovos()
+        {
+            var inventory = Object.FindFirstObjectByType<RegionalInventory>();
+            if (inventory == null || inventory.Service == null) { Debug.LogWarning("TESTE_ITENS: entre no jogo primeiro"); return; }
+            int ok = 0;
+            foreach (var id in ItensDaLista.Teste)
+            {
+                var item = inventory.Catalog != null ? inventory.Catalog.Find(id) : null;
+                if (item != null && inventory.Service.GrantTestEquipment(id, item.minimumDropRarity)) ok++;
+            }
+            Debug.Log("TESTE_ITENS: " + ok + " itens na mochila (" + inventory.Service.Message + ")");
+        }
+        [MenuItem("Forja/Teste/Ganhar itens novos (um de cada espaço)", true)] static bool CanItens() => Application.isPlaying;
+
         static void Start(float after, float hold)
         {
             input = Object.FindFirstObjectByType<ArenaInput>();

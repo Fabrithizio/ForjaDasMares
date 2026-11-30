@@ -20,7 +20,6 @@ namespace ForjaDasMares
         public Band[] bands;
         [Tooltip("% extra do Amuleto da Sorte.")] public float luckBonus = 5f;
         [Tooltip("A partir deste nível a falha faz a arma cair 1 nível.")] public int dropFromLevel = 7;
-        [Tooltip("Dano extra por nível de Forja (0,05 = 5%).")] public float damagePerLevel = .05f;
         [Tooltip("Pedras iguais para fazer 1 do nível seguinte.")] public int fusionCost = 4;
     }
 }

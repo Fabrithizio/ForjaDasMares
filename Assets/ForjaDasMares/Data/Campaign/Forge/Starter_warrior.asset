@@ -13,21 +13,35 @@ MonoBehaviour:
   m_Name: Starter_warrior
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: initiation-warrior
-  displayName: Espada de Aprendiz
-  icon: {fileID: 21300000, guid: 10f12e78fd1de8e4693548480550dee2, type: 3}
-  visualMesh: {fileID: 4300000, guid: e957fd6761eea4f419fce7433180e5d4, type: 2}
+  displayName: Espada do Aprendiz
+  icon: {fileID: 21300000, guid: e71730d46131e294ca6ea42e4b9f9de0, type: 3}
+  customGrip: 0
+  socketPosition: {x: 0, y: 0, z: 0}
+  socketEuler: {x: 0, y: 0, z: 0}
+  visualMesh: {fileID: 4300000, guid: 0326486fe8dcc1445a6c5ceeb55935d5, type: 2}
   visualMaterials:
-  - {fileID: 2100000, guid: 0b6427bf383087541bd3b3ac565b05e2, type: 2}
-  - {fileID: 2100000, guid: d00e78e40f63a94479ee3ba05e735ac9, type: 2}
-  - {fileID: 2100000, guid: b3f143626b015b94a86fe24258befc63, type: 2}
-  - {fileID: 2100000, guid: 3080fcf51212ed2438258e08171b4075, type: 2}
-  authoredScale: {x: 0.8, y: 0.8, z: 0.8}
+  - {fileID: 2100000, guid: 3aa3ce8a4f025fa4bac13d1e80b1c993, type: 2}
+  authoredScale: {x: 1, y: 1, z: 1}
+  heldLength: 0
+  gripLength: 0
+  gripHold: 0
+  gripHandleEnd: 1
+  gripGuard: 0.3
+  iconCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0
+  passiveAttack: {fileID: 0}
+  superAttack: {fileID: 0}
   description: Arma comum inicial. Ataque concentrado em um alvo, sem efeitos extras.
     Encontre armas para definir sua build.
   slot: 0
   category: 0
   compatibleHeroes: 1
   minimumLevel: 1
+  minimumDropRarity: 0
   starter: 1
   perk: 0
   synergy: 0
@@ -43,3 +57,6 @@ MonoBehaviour:
   frontalBlock: 0
   color: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   visualScale: {x: 0.1, y: 0.7, z: 0.12}
+  evolvesInto: {fileID: 0}
+  evolveAtForge: 0
+  heldFx: {fileID: 0}

@@ -23,10 +23,12 @@ namespace ForjaDasMares
         public AnimationClip baseParado, baseParadoOlhando, baseAndar, baseAndarFeminino, baseCorrer;
         public AnimationClip baseAtaque1, baseAtaque2, baseAtaque3, baseForte, baseSuper, baseHabilidade, baseDano;
         // pesada = two-handed heavy weapons (axes, hammers): Mixamo "Great Sword Pack".
-        public Jeito espada, cajado, pesada;
+        // arco = Mixamo "Pro Longbow Pack" (bow in the left hand).
+        public Jeito espada, cajado, pesada, arco;
 
         public Jeito Para(WeaponCategory category) =>
             category == WeaponCategory.Staff ? Valid(cajado) :
+            category == WeaponCategory.Bow ? Valid(arco) :
             category == WeaponCategory.Axe || category == WeaponCategory.Hammer ? Valid(pesada) ?? Valid(espada) :
             category == WeaponCategory.Sword ? Valid(espada) : null;
         static Jeito Valid(Jeito j) => j != null && j.parado != null && j.andar != null && j.correr != null ? j : null;

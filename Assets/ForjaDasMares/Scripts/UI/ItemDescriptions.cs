@@ -151,19 +151,60 @@ namespace ForjaDasMares
             if(shown==0)text.AppendLine("Sem diferença nos bônus passivos. Ataques e efeitos podem ser diferentes.");
             return text.ToString();
         }
+        // Item sheet with the attribute system (30/11/2026): name and Forge level, rarity, the piece's main bonus, the 4
+        // attributes against their ceilings, the Super, and how it grows. No degrees, cones or "global limits".
         public static string Describe(ProgressionCatalog catalog,ItemInstance item,ItemInstance compare=null)
         {
-            if(item==null)return "Nenhum item neste slot.";var d=catalog.Find(item.definitionId);if(d==null)return "Item não encontrado no catálogo.";var text=new StringBuilder();
-            text.AppendLine(d.displayName+ForgeTag(item)+" · "+RusticHudTheme.RarityName(item.rarity));text.AppendLine(RusticHudTheme.SlotName(d.slot)+" · nível "+d.minimumLevel);text.AppendLine("Classes: "+RusticHudTheme.ClassNames(d.compatibleHeroes));text.AppendLine(RoleSummary(d));text.AppendLine();
-            var a=Bonuses(catalog,item);var b=Bonuses(catalog,compare);bool any=false;
-            for(int i=0;i<10;i++)if(a[i]!=0||b[i]!=0){any=true;var stat=(ItemStat)i;text.Append(Name(stat)+": +"+Amount(stat,a[i]));if(compare!=null){float delta=a[i]-b[i];text.Append("  ("+(delta>=0?"+":"−")+Amount(stat,Mathf.Abs(delta))+")");}text.AppendLine();}
-            if(!any)text.AppendLine("Sem bônus passivos. Usa o padrão de ataque abaixo.");
-            if(d.frontalBlock>0)text.AppendLine("Bloqueio frontal: "+(Mathf.Min(.5f,d.frontalBlock*catalog.Rarity(item.rarity).power)*100).ToString("0")+"%");
-            if(d.attacks!=null&&d.attacks.Length>0){text.AppendLine();text.AppendLine("SEQUÊNCIA DE ATAQUES");foreach(var attack in d.attacks)text.AppendLine(Mathf.RoundToInt(attack.damage*catalog.Rarity(item.rarity).power)+" dano da arma (base "+attack.damage+") · alcance "+attack.range.ToString("0.#")+" m · ciclo "+(attack.windup+attack.recovery).ToString("0.##")+" s · "+Pattern(attack));}
-            if(d.ability!=null)text.AppendLine("Habilidade: "+d.ability.displayName+" · recarga "+d.ability.cooldown.ToString("0.#")+"s");
-            if(d.perk!=WeaponPerk.None)text.AppendLine("EFEITO DA ARMA: "+CombatPerkDescriptions.Perk(d.perk));if(d.synergy!=BuildSynergy.None)text.AppendLine("SINERGIA: "+CombatPerkDescriptions.Synergy(d.synergy));
-            text.AppendLine();text.AppendLine(d.description);text.AppendLine("Reciclagem: "+InventoryRules.SellValue(catalog,item)+" ouro");
-            text.AppendLine("Bônus sujeitos aos limites globais da ficha.");return text.ToString();
+            if(item==null)return "Nenhum item neste espaço.";var d=catalog.Find(item.definitionId);if(d==null)return "Item não encontrado.";
+            var text=new StringBuilder();
+            text.Append("<size=17><b>"+d.displayName+"</b></size>");
+            if(item.forgeLevel>0)text.Append("  <b><color="+ForgeColor(item.forgeLevel)+">+"+item.forgeLevel+(item.forgeLevel>=ForgeRules.MaxLevel?"  FORJA MÁXIMA":"")+"</color></b>");
+            text.AppendLine();
+            text.AppendLine("<color="+RarityColor(d,item)+">"+(d.unique?"Única":RusticHudTheme.RarityName(item.rarity))+"</color> · "+PieceName(d)+"  "+BindTag(item));
+            text.AppendLine();
+            if(d.rune){text.AppendLine(!string.IsNullOrEmpty(d.description)?"<color=#e8d9b0>"+d.description+"</color>":"<color=#9fb3b8>Runa: o efeito dela chega numa atualização.</color>");text.AppendLine("<color=#9fb3b8>Encaixe na aba Runas para usar.</color>");text.AppendLine("<color=#7d9095>Reciclagem: "+InventoryRules.SellValue(catalog,item)+" ouro</color>");return text.ToString();}
+            var other=compare!=null?catalog.Find(compare.definitionId):null;
+            float main=Atributos.ValorDoBonus(d,item), mainOther=other!=null?Atributos.ValorDoBonus(other,compare):0;
+            var bonus=Atributos.BonusDe(d.slot);
+            if(bonus!=Atributos.Bonus.Nenhum)
+            {
+                text.Append("<b>"+BonusName(bonus)+"  "+BonusValue(bonus,main)+"</b>");
+                if(bonus==Atributos.Bonus.Dano&&d.slot==EquipmentSlot.MainHand&&item.forgeLevel>0){float semForja=main/Atributos.Forja(item.forgeLevel);text.Append("  <color=#9fb3b8>("+Mathf.RoundToInt(semForja)+" + "+Mathf.RoundToInt(main-semForja)+" da Forja)</color>");}
+                if(other!=null)text.Append(Delta(main-mainOther,bonus==Atributos.Bonus.Dano||bonus==Atributos.Bonus.Armadura||bonus==Atributos.Bonus.Vida?"0":"0.#",bonus==Atributos.Bonus.Dano||bonus==Atributos.Bonus.Armadura||bonus==Atributos.Bonus.Vida?1:100));
+                text.AppendLine();
+                text.AppendLine();
+            }
+            text.AppendLine("<color=#9fb3b8>Atributos · qualidade "+Mathf.RoundToInt(Atributos.Qualidade(d,item)*100)+"%</color>");
+            for(int i=0;i<Atributos.Quantos;i++)
+            {
+                var tipo=(Atributos.Tipo)i;int v=Atributos.DoItem(d,item,tipo);
+                int teto=d.unique&&d.uniqueAttributes!=null&&d.uniqueAttributes.Length>i?d.uniqueAttributes[i]:Atributos.Teto(d.slot,item.rarity,tipo);
+                text.Append(AttributeName(tipo)+"  <b>"+v+"</b><color=#7d9095> / "+teto+"</color>");
+                if(other!=null)text.Append(Delta(v-Atributos.DoItem(other,compare,tipo),"0",1));
+                text.AppendLine();
+            }
+            string super=MecanicasDeArma.NomeDaSuper(d);
+            if(!string.IsNullOrEmpty(super)){text.AppendLine();text.AppendLine("<b><color=#e8b04a>Super · "+super+"</color></b>");}
+            text.AppendLine();
+            if(d.unique)text.AppendLine("<color=#9fb3b8>Única: os atributos sobem com a Forja, até o máximo no +12.</color>");
+            else text.AppendLine("<color=#9fb3b8>Funda com outro "+d.displayName+" "+RusticHudTheme.RarityName(item.rarity).ToLowerInvariant()+" para subir os atributos.</color>");
+            text.AppendLine("<color=#7d9095>Reciclagem: "+InventoryRules.SellValue(catalog,item)+" ouro</color>");
+            return text.ToString();
         }
+        // Negociável = can still be sold to other players; Vinculada = equipped once, stays with you.
+        public static string BindTag(ItemInstance item)=>item.vinculada?"<color=#e08a5a>Vinculada</color>":"<color=#72D7A0>Negociável</color>";
+        public static string AttributeName(Atributos.Tipo tipo)=>tipo==Atributos.Tipo.Ataque?"Ataque":tipo==Atributos.Tipo.Defesa?"Defesa":tipo==Atributos.Tipo.Agilidade?"Agilidade":"Sorte";
+        static string BonusName(Atributos.Bonus b)=>b==Atributos.Bonus.Dano?"Dano":b==Atributos.Bonus.Armadura?"Armadura":b==Atributos.Bonus.Vida?"Vida":b==Atributos.Bonus.VelocidadeDeAtaque?"Velocidade de ataque":b==Atributos.Bonus.VelocidadeDeMovimento?"Velocidade de movimento":"Chance de crítico";
+        static string BonusValue(Atributos.Bonus b,float v)=>b==Atributos.Bonus.Dano||b==Atributos.Bonus.Armadura||b==Atributos.Bonus.Vida?Mathf.RoundToInt(v).ToString():"+"+(v*100).ToString("0.#")+"%";
+        static string Delta(float delta,string format,float scale)
+        {
+            float shown=delta*scale;if(Mathf.Abs(shown)<.05f)return "";
+            return "  <color="+(shown>0?"#7be07b":"#ff7a6e")+">("+(shown>0?"+":"−")+Mathf.Abs(shown).ToString(format)+(scale==100?"%":"")+")</color>";
+        }
+        // Piece names of today's slots (the Cloak slot is the trousers and the Artifact slot the necklace).
+        public static string PieceName(EquipmentDefinition d)=>d.slot==EquipmentSlot.MainHand?"Arma · "+Category(d):d.slot==EquipmentSlot.Head?"Cabeça":d.slot==EquipmentSlot.Armor?"Armadura":d.rune?"Runa":d.slot==EquipmentSlot.Cloak?"Manto":d.slot==EquipmentSlot.Legs?"Calças":d.slot==EquipmentSlot.Hands?"Luvas":d.slot==EquipmentSlot.Feet?"Botas":d.slot==EquipmentSlot.Accessory||d.slot==EquipmentSlot.Ring2?"Anel":d.slot==EquipmentSlot.Artifact?"Colar":"Mão secundária";
+        // Colour of the Forge level by band: iron, green, blue, purple, gold.
+        public static string ForgeColor(int level)=>level>=12?"#ffcc4d":level>=10?"#b58cff":level>=7?"#62b6ff":level>=4?"#7be07b":"#c9c9c9";
+        static string RarityColor(EquipmentDefinition d,ItemInstance item)=>d.unique?"#ff9a3c":item.rarity==ItemRarity.Legendary?"#ffb347":item.rarity==ItemRarity.Epic?"#c58cff":item.rarity==ItemRarity.Rare?"#62b6ff":item.rarity==ItemRarity.Uncommon?"#7be07b":"#e6e6e6";
     }
 }

@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ecbef15d127412841b7f88cdada6e702, type: 3}
-  m_Name: (Clone)
+  m_Name: Arma
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: coracao-v2
-  displayName: "Bumerangue do Cora\xE7\xE3o \xB7 Desperto"
+  displayName: "Bumerangue do Cora\xE7\xE3o Nv 2 \xB7 Desperto"
   icon: {fileID: 21300000, guid: af3751f82bd785c4299aa289566182ba, type: 3}
   customGrip: 0
   socketPosition: {x: 0, y: 0, z: 0}
@@ -23,6 +23,18 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 9e023c7e0deb7ce428d25f187dad80aa, type: 2}
   authoredScale: {x: 0.65, y: 0.65, z: 0.65}
   heldLength: 0.56
+  gripLength: 0
+  gripHold: 0
+  gripHandleEnd: 2
+  gripGuard: 0
+  iconCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0
+  passiveAttack: {fileID: 0}
+  superAttack: {fileID: 0}
   description: "As l\xE2minas viraram duas luas de prata e o cora\xE7\xE3o despertou.
     O arremesso deixa um rastro de cora\xE7\xF5es."
   slot: 0
@@ -43,6 +55,9 @@ MonoBehaviour:
   frontalBlock: 0
   color: {r: 1, g: 0.5, b: 0.8, a: 1}
   visualScale: {x: 0.15, y: 1, z: 0.2}
+  unique: 1
+  rune: 0
+  uniqueAttributes: c8000000c8000000c800000096000000
   evolvesInto: {fileID: 11400000, guid: 9e100263c51510c458ee8e6d5353bf8f, type: 2}
   evolveAtForge: 12
   heldFx: {fileID: 0}

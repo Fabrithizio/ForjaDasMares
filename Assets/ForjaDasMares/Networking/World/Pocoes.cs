@@ -37,10 +37,12 @@ namespace ForjaDasMares.Networking
             var hp = world.Hero.Health;
             if (!hp.IsAlive || hp.Current >= hp.Maximum) return;
             var s = Recursos.Servico; if (s == null || !s.GastarRecurso(Recursos.PocaoCura, 1, "Poção de cura usada.")) return;
-            hp.Heal(Cura); readyAt = Time.time + Espera;
+            int cura = Atributos.Cura(hp, Cura); // 40 of the old 200 of life = 20% of today's life
+            hp.Heal(cura); readyAt = Time.time + Espera;
+            SonsDoJogo.Tocar("Pocao_Beber", .55f);
             Descobertas.Marcar(Descobertas.PocaoBebida);
             EfeitosDeHabilidade.Coluna(world.Hero.transform.position, .9f, new Color(1f, .4f, .45f));
-            TextoFlutuante.Mostrar(world.Hero.transform.position + Vector3.up * 2, "+" + Cura, new Color(.5f, 1f, .5f));
+            TextoFlutuante.Mostrar(world.Hero.transform.position + Vector3.up * 2, "+" + cura, new Color(.5f, 1f, .5f));
         }
 
         // A small pocket of its own, with the potion icon and how many you carry.

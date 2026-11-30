@@ -61,7 +61,7 @@ namespace ForjaDasMares.Networking
             if (mount == null) BuildMount();
             mountedAction = travelCombat.ActionVersion;
             mount.SetActive(true);
-            travelMotor.TravelSpeedMultiplier = 1.8f;
+            travelMotor.MountSpeed = MontariaLobo.Velocidade;
         }
         static System.Collections.IEnumerator Apagar(Light l)
         {
@@ -90,7 +90,7 @@ namespace ForjaDasMares.Networking
             if (mount == null) BuildMount();
             mountedAction = travelCombat.ActionVersion;
             mount.SetActive(true);
-            travelMotor.TravelSpeedMultiplier = 1.8f;
+            travelMotor.MountSpeed = MontariaLobo.Velocidade;
         }
 
         public void Dismount()
@@ -101,7 +101,7 @@ namespace ForjaDasMares.Networking
                 EfeitosDeHabilidade.Explosao(hero.transform.position + Vector3.up * .6f, 1.4f, LuzDoLobo, 30);
                 mount.SetActive(false);
             }
-            if (travelMotor != null) travelMotor.TravelSpeedMultiplier = 1f;
+            if (travelMotor != null) travelMotor.MountSpeed = 0;
         }
 
         void BuildMount()
@@ -158,7 +158,7 @@ namespace ForjaDasMares.Networking
         public bool CardsFinalized { get; private set; }
         public string CardRewardLabel(int card) => CardsFinalized ? RewardLabel(cardOrder[card]) : "";
         public int VisibleCardReward(int card) => CardsFinalized ? cardOrder[card] : 0;
-        static string RewardLabel(int reward) => reward == RuneCard ? "Runa de Coleta" :
+        static string RewardLabel(int reward) => reward == RuneCard ? "Cinto do Aventureiro" :
             reward == StoneCard ? "Pedra de Têmpera" : reward + " ouro";
         RegionDefinition testRoom;
         Material testRoomWallMaterial;
@@ -325,6 +325,7 @@ namespace ForjaDasMares.Networking
                 return;
             }
             goldPiles[slot].gameObject.SetActive(false);
+            SonsDoJogo.Tocar("Moedas", .5f);
             GoldNotice = "+" + amount + " OURO";
             goldNoticeUntil = Time.unscaledTime + 1.6f;
         }
@@ -403,22 +404,23 @@ namespace ForjaDasMares.Networking
         void UpdateCollectionRune()
         {
             var service = regionalInventory?.Service;
-            int level = service?.CollectionRuneEquipped == true ? service.CollectionRuneLevel : 0;
-            float radius = level == 1 ? .65f : level == 2 ? 2.5f : 4.5f;
+            // The belt in a rune socket pulls the gold that dropped near you (Fabricio, 30/11/2026).
+            bool active = service != null && service.RunaEncaixada(ProfileService.CintoDeColeta);
+            float radius = ProfileService.AlcanceDaColeta;
             for (int i = 0; i < GoldCapacity; i++)
             {
                 var pile = goldPiles[i];
                 if (pile == null || !pile.isActiveAndEnabled) continue;
                 Vector3 destination = hero.transform.position;
                 Vector3 delta = destination - goldOrigins[i];
-                bool canCollect = level > 0 && delta.sqrMagnitude <= radius * radius &&
+                bool canCollect = active && delta.sqrMagnitude <= radius * radius &&
                     !Physics.Linecast(goldOrigins[i]+Vector3.up*.25f,destination+Vector3.up*.25f,1<<9,QueryTriggerInteraction.Ignore);
                 if (!canCollect)
                 {
                     pile.transform.position = goldOrigins[i];
                     continue;
                 }
-                if (level == 1 || (pile.transform.position-destination).sqrMagnitude <= .22f)
+                if ((pile.transform.position-destination).sqrMagnitude <= .22f)
                     CollectGold(i,hero.transform);
                 else pile.transform.position = Vector3.MoveTowards(pile.transform.position,destination,12f*Time.deltaTime);
             }
@@ -710,7 +712,7 @@ namespace ForjaDasMares.Networking
 
             int first = Array.IndexOf(revealedCards,true);
             int second = Array.IndexOf(revealedCards,true,first+1);
-            bool duplicateRune = service.CollectionRuneLevel > 0;
+            bool duplicateRune = service.TemCinto;
             claimingCard = true;
             bool saved = service.ClaimCatacombCards(cardOrder[first],cardOrder[second]);
             claimingCard = false;

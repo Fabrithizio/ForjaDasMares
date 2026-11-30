@@ -19,7 +19,7 @@ MonoBehaviour:
   weaknesses: Precisa aproximar-se
   maximumHealth: 100
   armor: 0.05
-  speed: 5.8
+  speed: 6
   acceleration: 40
   deceleration: 50
   dodge:

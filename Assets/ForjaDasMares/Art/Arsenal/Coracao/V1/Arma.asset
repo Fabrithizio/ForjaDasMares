@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ecbef15d127412841b7f88cdada6e702, type: 3}
-  m_Name: (Clone)
+  m_Name: Arma
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: coracao-v1
-  displayName: "Bumerangue do Cora\xE7\xE3o \xB7 Broto"
+  displayName: "Bumerangue do Cora\xE7\xE3o Nv 1 \xB7 Broto"
   icon: {fileID: 21300000, guid: ae28af2a43ba4024abfa8c84fffc3b4d, type: 3}
   customGrip: 0
   socketPosition: {x: 0, y: 0, z: 0}
@@ -23,6 +23,18 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 83d1a085726d5b14380b8d9053071325, type: 2}
   authoredScale: {x: 0.65, y: 0.65, z: 0.65}
   heldLength: 0.5
+  gripLength: 0
+  gripHold: 0
+  gripHandleEnd: 1
+  gripGuard: 0
+  iconCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0
+  passiveAttack: {fileID: 0}
+  superAttack: {fileID: 0}
   description: "Madeira clara, bordas de a\xE7o e um pequeno cora\xE7\xE3o rosa.
     A primeira forma da rel\xEDquia: vai at\xE9 o inimigo e volta \xE0 m\xE3o."
   slot: 0
@@ -43,6 +55,9 @@ MonoBehaviour:
   frontalBlock: 0
   color: {r: 0.2, g: 0.55, b: 1, a: 1}
   visualScale: {x: 0.15, y: 1, z: 0.2}
+  unique: 1
+  rune: 0
+  uniqueAttributes: c8000000c8000000c800000096000000
   evolvesInto: {fileID: 11400000, guid: 381b186ab42b2954a8d2bb82609390ae, type: 2}
   evolveAtForge: 8
   heldFx: {fileID: 0}

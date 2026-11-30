@@ -9,8 +9,8 @@ namespace ForjaDasMares
         [SerializeField] PlayerMotor motor;
         [SerializeField] HeroCombat combat;
         [SerializeField] Health health;
-        [SerializeField] Animator animator;
-        public bool HasCastingView{get;private set;}
+        // Caster look (spell bursts instead of blade trails) comes from the weapon in hand, not from the body.
+        public bool HasCastingView=>EquippedWeapon!=null&&(EquippedWeapon.category==WeaponCategory.Staff||EquippedWeapon.category==WeaponCategory.Grimoire||EquippedWeapon.category==WeaponCategory.MagicWeapon);
         Transform visible;
         HeroModelView visibleView;
         float hitTime, victoryTime;
@@ -28,7 +28,8 @@ namespace ForjaDasMares
         float replicaFury;
         public float FuryRemaining=>ReplicaMode?replicaFury:combat.FuryRemaining;
         public void ApplyReplicaFury(float duration){replicaFury=Mathf.Clamp(duration,0,12);}
-        WeaponCategory DefaultWeaponCategory=>HasCastingView?WeaponCategory.Staff:WeaponCategory.Sword;
+        // No weapon in hand = no weapon stance (the body stands and walks normally).
+        WeaponCategory DefaultWeaponCategory=>WeaponCategory.None;
         public void SetWeapon(EquipmentDefinition value){EquippedWeapon=value;if(visibleView!=null)visibleView.SetWeaponCategory(value!=null?value.category:DefaultWeaponCategory);}
         public HeroState State { get; private set; }
         public Transform Visible => visible;
@@ -47,45 +48,26 @@ namespace ForjaDasMares
         {
             var feedback=GetComponent<ActorImpactFeedback>();if(feedback!=null){feedback.ResetVisual();feedback.Configure(health,GetComponent<HeroRoster>().Current.feedback,this);}
             for (int i = 0; i < models.Length; i++) models[i].gameObject.SetActive(i == slot);
-            visible = models[Mathf.Clamp(slot, 0, models.Length - 1)];HasCastingView=visible.GetComponentInChildren<PrismaCastingView>(true)!=null; visibleView = visible.GetComponentInChildren<HeroModelView>(true); ResetPose();hasPosition=false;
+            // Each hero slot holds one "Corpo" (HeroModelView); ExpedicionarioCorpo puts the chosen body inside it.
+            visible = models[Mathf.Clamp(slot, 0, models.Length - 1)]; visibleView = visible.GetComponentInChildren<HeroModelView>(true); ResetPose();hasPosition=false;
+            if(visibleView==null)Debug.LogError("Herói sem Corpo (HeroModelView) em "+visible.name+": rode Forja/Personagem/Limpar bonecos antigos.");
             EnsureEnergy();
-            if(visibleView != null)
-            {
-                foreach(var view in visible.GetComponentsInChildren<HeroModelView>(true))if(view!=visibleView)view.gameObject.SetActive(false);
-                // Legacy referenced parts stay serialized but must never draw over the skin.
-                foreach(string name in new[]{"Body_Placeholder","Head_Placeholder","FacingMarker","GreatSword","Staff","Focus","Bow","RuneBlade","Shield"})
-                { var part=visible.Find(name);if(part!=null)part.gameObject.SetActive(false); }
-            }
         }
         public void ShowVictory() { if (health.IsAlive) victoryTime = 2; }
         public void ResetPose() { hitTime = victoryTime = 0; if (visible != null) { visible.localPosition = Vector3.zero; visible.localRotation = Quaternion.identity; } }
-        // Authored Animator parameters must be set before Unity evaluates animation.
-        // Existing geometric/replica presentation retains its late update timing.
-        void Update(){if(visibleView!=null)Present();}
-        void LateUpdate(){if(visibleView==null)Present();}
-        void Present()
+        // Animator parameters must be set before Unity evaluates animation.
+        void Update()
         {
             if(ReplicaMode)replicaFury=Mathf.Max(0,replicaFury-Time.deltaTime);
-            if (visible == null) return;
+            if (visible == null || visibleView == null) return;
             Vector3 delta=transform.position-previousPosition;delta.y=0;
             float actualSpeed=hasPosition&&Time.deltaTime>0&&delta.sqrMagnitude<4?delta.magnitude/Time.deltaTime:0;
             previousPosition=transform.position;hasPosition=true;
             hitTime = Mathf.Max(0, hitTime - Time.deltaTime); victoryTime = Mathf.Max(0, victoryTime - Time.deltaTime);
             if (!ReplicaMode) State = !health.IsAlive ? HeroState.Dead : hitTime > 0 ? HeroState.Hit : motor.IsDodging ? HeroState.Dodge : combat.IsUsingSpecial ? HeroState.Skill : combat.IsAttacking ? HeroState.Attack : victoryTime > 0 ? HeroState.Victory : motor.PlanarVelocity.sqrMagnitude > 0.1f ? HeroState.Walk : HeroState.Idle;
-            if (visibleView != null)
-            {
-                visibleView.SetWeaponCategory(EquippedWeapon!=null?EquippedWeapon.category:DefaultWeaponCategory);
-                visible.localPosition = Vector3.zero; visible.localRotation = Quaternion.identity;
-                float time=ActionProgress;
-                visibleView.Animate(State, time, actualSpeed, health.IsAlive, ReplicaMode?replicaVariant:combat.AnimationVariant, ReplicaMode?replicaVersion:combat.ActionVersion, ReplicaMode?replicaImpact:combat.ImpactTime);
-                return;
-            }
-            float bob = State == HeroState.Walk ? Mathf.Sin(Time.time * 16) * 0.05f : State == HeroState.Victory ? Mathf.Abs(Mathf.Sin(Time.time * 8)) * 0.25f : 0;
-            float lean = State == HeroState.Dodge ? 35 : State == HeroState.Hit ? -18 : State == HeroState.Dead ? 85 : 0;
-            float swing = State == HeroState.Attack || State == HeroState.Skill ? Mathf.Sin((ReplicaMode ? replicaAnimation : combat.NormalizedTime) * Mathf.PI * 2) * 45 : 0;
-            visible.localPosition = Vector3.up * bob; visible.localRotation = Quaternion.Euler(lean, swing, 0);
-            if (animator != null && animator.runtimeAnimatorController != null)
-            { animator.SetFloat("Speed", motor.PlanarVelocity.magnitude); animator.SetInteger("State", (int)State); animator.SetBool("Alive", health.IsAlive); }
+            visibleView.SetWeaponCategory(EquippedWeapon!=null?EquippedWeapon.category:DefaultWeaponCategory);
+            visible.localPosition = Vector3.zero; visible.localRotation = Quaternion.identity;
+            visibleView.Animate(State, ActionProgress, actualSpeed, health.IsAlive, ReplicaMode?replicaVariant:combat.AnimationVariant, ReplicaMode?replicaVersion:combat.ActionVersion, ReplicaMode?replicaImpact:combat.ImpactTime);
         }
     }
 }

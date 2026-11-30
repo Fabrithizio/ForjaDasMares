@@ -6,6 +6,8 @@ namespace ForjaDasMares
     public enum AttackShape { Arc, Projectile }
     public enum PrismaticEffect { None, Imprison, Shatter, Pulse }
     public enum ControlEffect { None, Slow, Root }
+    // How a shot looks in flight. The hero picks it from the weapon in hand (bow = arrow, staff = meteor); enemies use Ball.
+    public enum ProjectileLook { Ball, Arrow, Meteor }
     [CreateAssetMenu(menuName = "Forja/Attack")]
     public sealed class AttackDefinition : ScriptableObject
     {

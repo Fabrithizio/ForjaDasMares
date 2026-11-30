@@ -29,12 +29,16 @@ namespace ForjaDasMares
         Health health;
         float invulnerableStart, invulnerableEnd, facingLock;
         bool charge,perfectUsed;
-        public bool ConfirmPerfectDodge(){if(!IsInvulnerable||perfectUsed||dodgeDuration-dodgeRemaining>invulnerableStart+.065f)return false;perfectUsed=true;GetComponent<HeroCombat>()?.AddSuper(HeroCombat.SuperPerfectDodge);var build=GetComponent<CombatBuildEffects>();if(build!=null)build.GrantCounter();var feel=GetComponent<HeroRoster>()?.Current.feedback;CombatAudioPool.Play(feel!=null?feel.perfect:null,.3f);return true;}
+        public bool ConfirmPerfectDodge(){if(!IsInvulnerable||perfectUsed||dodgeDuration-dodgeRemaining>invulnerableStart+.065f)return false;perfectUsed=true;GetComponent<HeroCombat>()?.AddSuper(HeroCombat.SuperPerfectDodge);var build=GetComponent<CombatBuildEffects>();if(build!=null)build.GrantCounter();var feel=GetComponent<HeroRoster>()?.Current.feedback;SonsDoJogo.Tocar("Esquiva_Perfeita",.5f,feel!=null?feel.perfect:null);return true;}
         float baseDodgeCooldown;
 
         public int FallRecoveries { get; private set; }
         public float Speed => speed;
-        public float TravelSpeedMultiplier { get; set; } = 1f;
+        // Riding: the mount has its own fixed speed (0 = on foot). It always stays clearly faster than the hero,
+        // even when items make the hero fast (MountLead).
+        public float MountSpeed { get; set; }
+        public const float MountLead = 1.35f;
+        float TravelSpeed => MountSpeed > 0 ? Mathf.Max(MountSpeed, speed * MountLead) : speed;
         // Slower inside water (rivers): set by the place the hero is in, on foot or mounted.
         public float WaterMultiplier { get; set; } = 1f;
         public bool IsDodging => dodgeRemaining > 0f && !charge;
@@ -112,7 +116,7 @@ namespace ForjaDasMares
             cooldownRemaining = Mathf.Max(0f, cooldownRemaining - deltaTime);
             facingLock = Mathf.Max(0, facingLock - deltaTime);
             if (health != null && !health.IsAlive) { move = Vector2.zero; velocity = Vector3.zero; dodgeRemaining = 0; }
-            Vector3 desired = WorldDirection(Vector2.ClampMagnitude(move, 1f)) * (speed * TravelSpeedMultiplier * WaterMultiplier) * (health != null ? health.ControlMultiplier : 1f);
+            Vector3 desired = WorldDirection(Vector2.ClampMagnitude(move, 1f)) * (TravelSpeed * WaterMultiplier) * (health != null ? health.ControlMultiplier : 1f);
             float rate = move.sqrMagnitude > 0.0001f ? acceleration : deceleration;
             velocity = Vector3.MoveTowards(velocity, desired, rate * deltaTime);
             float dashTime = Mathf.Min(deltaTime, dodgeRemaining);

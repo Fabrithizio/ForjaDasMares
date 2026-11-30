@@ -12,38 +12,50 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0e7b36d6f680c0f4bbf499e9f45f9581, type: 3}
   m_Name: Catalog
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.ProgressionCatalog
-  inventoryCapacity: 36
+  inventoryCapacity: 72
   expeditionCapacity: 32
-  maximumLevel: 20
+  maximumLevel: 30
   equipment:
-  - {fileID: 11400000, guid: 6991e13e185bae048ad8d77371cce7fe, type: 2}
-  - {fileID: 11400000, guid: 3abf7763c44f20041b27d2838f55bab6, type: 2}
-  - {fileID: 11400000, guid: 811a35da4955c9548a07137567581de0, type: 2}
-  - {fileID: 11400000, guid: 023b887a7746d114a8945b02ba2aab7d, type: 2}
-  - {fileID: 11400000, guid: 44d91d9189fa0c947a4ef7fa62e11505, type: 2}
-  - {fileID: 11400000, guid: ec198106eef88bb4eb03cc2b1594b275, type: 2}
-  - {fileID: 11400000, guid: aaecb34178071184f9b38ae23dbfb17b, type: 2}
-  - {fileID: 11400000, guid: 384b69d23023a7d498a6a05bf9422742, type: 2}
-  - {fileID: 11400000, guid: ae29e4b9612c6414497df08c163f1211, type: 2}
-  - {fileID: 11400000, guid: 0895f767d230f6f4ea4227c87a81f812, type: 2}
-  - {fileID: 11400000, guid: 892eaf36bed839642b73fc939d367be9, type: 2}
-  - {fileID: 11400000, guid: a8ec3eed1edf23140a3ec09d9fda6821, type: 2}
-  - {fileID: 11400000, guid: 1d74cadb25769da4fa7f4d8948ecb975, type: 2}
-  - {fileID: 11400000, guid: 205f9d6b3f3272f488d8511eae8c6e2b, type: 2}
-  - {fileID: 11400000, guid: 05df7df1ed942e642a56ba08750709e5, type: 2}
-  - {fileID: 11400000, guid: 7a05014733d3f924fb5ab4c5799d5395, type: 2}
-  - {fileID: 11400000, guid: 25921ff7d59779548883af1ec70e53c8, type: 2}
-  - {fileID: 11400000, guid: 1e1626c10de107945b23c7cdf0b1e2ed, type: 2}
-  - {fileID: 11400000, guid: 98e9a6ae2ffec83429136df2f3a65f80, type: 2}
   - {fileID: 11400000, guid: 563e1bed949b98f49ba27c4649cafec5, type: 2}
   - {fileID: 11400000, guid: c57b8ebdf86837f40b7917ae6a6bbd71, type: 2}
   - {fileID: 11400000, guid: 880ac46a4184e504697fb47ebd29b4dd, type: 2}
-  - {fileID: 11400000, guid: d316b942529797642b4f01b39715e7fa, type: 2}
-  - {fileID: 11400000, guid: 933b329ed2e6d1f498b498cb0222e354, type: 2}
   - {fileID: 11400000, guid: c90bfd2b91d3c384b9765a42dcba7af9, type: 2}
   - {fileID: 11400000, guid: 381b186ab42b2954a8d2bb82609390ae, type: 2}
   - {fileID: 11400000, guid: 9e100263c51510c458ee8e6d5353bf8f, type: 2}
   - {fileID: 11400000, guid: a3eec6b2c82eefc42abd37e09ae9a10e, type: 2}
+  - {fileID: 11400000, guid: 7aa139644a329b344a2b9b43685f31bb, type: 2}
+  - {fileID: 11400000, guid: ff077dac59c649a4fb9e1b1089dfd224, type: 2}
+  - {fileID: 11400000, guid: 441a4acee3adaa542b16a47f2c38ba48, type: 2}
+  - {fileID: 11400000, guid: 462fc6521e54a4c4f908420e55353415, type: 2}
+  - {fileID: 11400000, guid: b2e4bba864468d9408c7a114936664f6, type: 2}
+  - {fileID: 11400000, guid: 8cce93710ec45d541910cb2737663452, type: 2}
+  - {fileID: 11400000, guid: 427780594d2febb4fb43289486b15e82, type: 2}
+  - {fileID: 11400000, guid: c5fe1928a72b64b47a18adf4d086aa5c, type: 2}
+  - {fileID: 11400000, guid: cc7b9fcd64248244285a8d5298fc812a, type: 2}
+  - {fileID: 11400000, guid: e2a30cd96ba5e0449a6fb42c61eca960, type: 2}
+  - {fileID: 11400000, guid: b7cd78be916658e4191b59ca369a2fec, type: 2}
+  - {fileID: 11400000, guid: de86cbb09d971c940b7aaedaddc50b1f, type: 2}
+  - {fileID: 11400000, guid: 32da53cc7afdcaa44ae0350c31ef104d, type: 2}
+  - {fileID: 11400000, guid: a427f573cc7750d43ad445aa1371ab41, type: 2}
+  - {fileID: 11400000, guid: 167531522de88174494a37d6b02be92e, type: 2}
+  - {fileID: 11400000, guid: 55e02884103cfed449d7256825c91055, type: 2}
+  - {fileID: 11400000, guid: 220922d8675cc454b8d35cb020b32ab4, type: 2}
+  - {fileID: 11400000, guid: 5f304f3e0ffd836439936bdb3ea202f2, type: 2}
+  - {fileID: 11400000, guid: f841da97baa1dbf4782bcf1e70241ed9, type: 2}
+  - {fileID: 11400000, guid: fffba79ed809b614797c52fd89859ea3, type: 2}
+  - {fileID: 11400000, guid: cfa15c61862417640b67b026c6295b21, type: 2}
+  - {fileID: 11400000, guid: 125bc092cdaf2e2488f4d36d04294aaa, type: 2}
+  - {fileID: 11400000, guid: 516f4e9cbbd123547a385f5d945aef98, type: 2}
+  - {fileID: 11400000, guid: 8515e35a87adddb49a31c2717e6e7e7f, type: 2}
+  - {fileID: 11400000, guid: bf2f7d8cd0e712947bd863c60f9eaceb, type: 2}
+  - {fileID: 11400000, guid: 03d1d769bb5c5b84a8f7a161fce2afa3, type: 2}
+  - {fileID: 11400000, guid: 6cc79e7b36f3b8d45a55b20fb1a1475f, type: 2}
+  - {fileID: 11400000, guid: 12d5d88f389d27f43a7747c548794911, type: 2}
+  - {fileID: 11400000, guid: 54b890a58a0f50a49a725fbbb35f17ba, type: 2}
+  - {fileID: 11400000, guid: 078954e46e6670e4cb3dba925f43732f, type: 2}
+  - {fileID: 11400000, guid: c078108b616afe449890f4624c71cd0b, type: 2}
+  - {fileID: 11400000, guid: 92cb4803bb653c14c844d907147a3c4e, type: 2}
+  - {fileID: 11400000, guid: e0aa3b875167ff04bb8721f3e23768aa, type: 2}
   baseCriticalMultiplier: 1.5
   maximumDefensePoints: 75
   talents:
@@ -140,7 +152,7 @@ MonoBehaviour:
   - heroId: arcanist
     itemId: initiation-arcanist
   - heroId: rune-knight
-    itemId: initiation-rune-knight
+    itemId: initiation-warrior
   rarities:
   - rarity: 0
     weight: 55
@@ -291,7 +303,7 @@ MonoBehaviour:
     minimumRarity: 0
   minibossThemes:
   - rewardId: Malho
-    preferredItem: basalto-hammer
+    preferredItem: 
     preferredChance: 0.35
     weaponsOnly: 0
     fixedRarity: 0
@@ -303,7 +315,7 @@ MonoBehaviour:
     itemChance: 0
     minimumRarity: 1
   - rewardId: "Ra\xEDzes"
-    preferredItem: retorno-seal
+    preferredItem: 
     preferredChance: 0.35
     weaponsOnly: 0
     fixedRarity: 0
@@ -315,7 +327,7 @@ MonoBehaviour:
     itemChance: 0
     minimumRarity: 1
   - rewardId: Cinza
-    preferredItem: fenda-axe
+    preferredItem: 
     preferredChance: 0.35
     weaponsOnly: 0
     fixedRarity: 0

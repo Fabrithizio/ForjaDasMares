@@ -13,20 +13,35 @@ MonoBehaviour:
   m_Name: Starter_ranger
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: initiation-ranger
-  displayName: Arco de Aprendiz
-  icon: {fileID: 21300000, guid: 58c96715110f39844b6f897e9d2cd0c9, type: 3}
-  visualMesh: {fileID: 4300000, guid: 4fe6e63b62518ac4080261dfd3fd956f, type: 2}
+  displayName: Arco do Explorador
+  icon: {fileID: 21300000, guid: 3ca1a5e8d2a82004a875cdb2097c3f90, type: 3}
+  customGrip: 0
+  socketPosition: {x: 0, y: 0, z: 0}
+  socketEuler: {x: 0, y: 0, z: 0}
+  visualMesh: {fileID: 4300000, guid: c2412b5c3a032a444b5c0eee20b3406d, type: 2}
   visualMaterials:
-  - {fileID: 2100000, guid: 0b6427bf383087541bd3b3ac565b05e2, type: 2}
-  - {fileID: 2100000, guid: 07457c5a57724be4db66cbdbf2087a8f, type: 2}
-  - {fileID: 2100000, guid: d00e78e40f63a94479ee3ba05e735ac9, type: 2}
-  authoredScale: {x: 0.8, y: 0.8, z: 0.8}
+  - {fileID: 2100000, guid: 371f4cc980df0cf47b465beae18603f6, type: 2}
+  authoredScale: {x: 1, y: 1, z: 1}
+  heldLength: 0
+  gripLength: 0
+  gripHold: 0
+  gripHandleEnd: 2
+  gripGuard: 0
+  iconCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0
+  passiveAttack: {fileID: 0}
+  superAttack: {fileID: 0}
   description: Arma comum inicial. Ataque concentrado em um alvo, sem efeitos extras.
     Encontre armas para definir sua build.
   slot: 0
   category: 3
   compatibleHeroes: 2
   minimumLevel: 1
+  minimumDropRarity: 0
   starter: 1
   perk: 0
   synergy: 0
@@ -42,3 +57,6 @@ MonoBehaviour:
   frontalBlock: 0
   color: {r: 0, g: 1, b: 0, a: 1}
   visualScale: {x: 0.12, y: 0.8, z: 0.15}
+  evolvesInto: {fileID: 0}
+  evolveAtForge: 0
+  heldFx: {fileID: 0}

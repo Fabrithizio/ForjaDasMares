@@ -24,7 +24,14 @@ namespace ForjaDasMares.Networking
         internal static string Who => string.IsNullOrEmpty(CampaignHome.CharacterName) ? "padrao" : CampaignHome.CharacterName;
         static string Key(string step) => "ForjaHistoria_" + Who + "_" + step;
         public static bool Feito(string step) => PlayerPrefs.GetInt(Key(step), 0) == 1;
-        public static void Marcar(string step) { PlayerPrefs.SetInt(Key(step), 1); PlayerPrefs.Save(); }
+        public static void Marcar(string step)
+        {
+            bool nova = !Feito(step);
+            PlayerPrefs.SetInt(Key(step), 1); PlayerPrefs.Save();
+            // A mission taken or delivered sounds (the missions are these steps: m1_aceita, m1_feita...).
+            if (nova && step.EndsWith("_aceita")) SonsDoJogo.Tocar("Missao_Nova", .5f);
+            else if (nova && step.EndsWith("_feita")) SonsDoJogo.Tocar("Missao_Concluida", .6f);
+        }
         public static void Recomecar()
         {
             foreach (var s in Passos) PlayerPrefs.DeleteKey(Key(s));
@@ -620,7 +627,7 @@ namespace ForjaDasMares.Networking
             yield return Say("Téo", "(para de bater o martelo) ...Eu vi a minha casa nela. Vinte anos atrás.");
             yield return Say("Téo", "Não conta pra todo mundo. Ninguém acredita. E quem acredita fica com medo.");
             yield return Say("Téo", "Toma. Fiz com uma lasca da mesma pedra. Pra você não esquecer de onde veio.");
-            Recursos.Servico?.GrantTestEquipment("estrada-charm", ItemRarity.Uncommon);
+            Recursos.Servico?.GrantTestEquipment("item-amuleto-do-fluxo", ItemRarity.Uncommon);
             AvisoNaTela.Mostrar("Missão concluída: A Pedra Gravada · novo amuleto na mochila", 4);
             Historia.Marcar("m7_feita");
             End();
@@ -734,10 +741,10 @@ namespace ForjaDasMares.Networking
             { yield return Say("Téo", "Sem couro, sem peça."); End(); yield break; }
             yield return Say("Téo", "Hm. Couro de bicho tomado. O Breu deixa ele duro feito casca.");
             yield return Say("Téo", "(trabalha em silêncio por um tempo)");
-            s.GrantTestEquipment("brasa-armor", ItemRarity.Common);
-            var item = s.Profile.inventory.FindLast(x => x.definitionId == "brasa-armor");
+            s.GrantTestEquipment("item-gibao-do-explorador", ItemRarity.Common);
+            var item = s.Profile.inventory.FindLast(x => x.definitionId == "item-gibao-do-explorador");
             if (item != null) s.Equip(world.Hero.Current.heroId, item.instanceId, EquipmentSlot.Armor);
-            yield return Say("Téo", "Pronto. Um manto. Não é bonito, mas segura um golpe.");
+            yield return Say("Téo", "Pronto. Um gibão. Não é bonito, mas segura um golpe.");
             yield return Say("Téo", "Viu como funciona? Material lá de fora vira peça aqui dentro. Quanto melhor o material, melhor a peça.");
             yield return Say("Téo", "E mais uma. Fica perto da forja. Sente o calor? Segura ele na arma. Assim.");
             Habilidades.Aprender("brasa");
@@ -882,7 +889,7 @@ namespace ForjaDasMares.Networking
             if (world.Hero.Count > look) world.Hero.Select(look);
             var service = world.GetComponent<RegionalInventory>()?.Service;
             if (service == null) return;
-            string id = sword ? "cais-blade" : "sal-staff";
+            string id = sword ? "initiation-warrior" : "initiation-arcanist"; // the new starter sword and staff
             service.GrantTestEquipment(id, ItemRarity.Common);
             var item = service.Profile.inventory.FindLast(x => x.definitionId == id);
             if (item != null) service.Equip(world.Hero.Current.heroId, item.instanceId, EquipmentSlot.MainHand);

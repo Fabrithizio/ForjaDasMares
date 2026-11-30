@@ -4,6 +4,8 @@ namespace ForjaDasMares
     public struct StatSnapshot
     {
         public int maximumHealth, level, baseDamage, damage, criticalDamage;
+        // The 4 attributes (hero + items) and the final armour (with Defesa). See Atributos.
+        public int ataque, defesa, agilidade, sorte, armadura;
         public float criticalMultiplier, defensePoints, attacksPerSecond;
         public float damageMultiplier, defense, speed, criticalChance, attackSpeed, cooldownMultiplier, elementalDamage, recovery, block;
     }
@@ -12,42 +14,96 @@ namespace ForjaDasMares
         public static StatSnapshot WithSoloBonus(StatSnapshot value)
         {value.maximumHealth=Mathf.RoundToInt(value.maximumHealth*1.1f);value.damageMultiplier*=1.1f;return value;}
         public static float ModifierLimit(ItemStat stat) => StatModifier.Limit(stat);
+        // Combat Power (PC), by the real result (30/11/2026): damage per second (with critical) times how much damage the
+        // hero can take (life through the damage reduction). Speed counts a little. Damage and armour naturally weigh more
+        // than Sorte or Agilidade, because the glasses already limit those.
+        public static int Poder(StatSnapshot s)
+        {
+            float ofensa = s.damage * Mathf.Max(.1f, s.attacksPerSecond) * (1 + s.criticalChance * (s.criticalMultiplier - 1));
+            float vida = s.maximumHealth / Mathf.Max(.25f, 1 - s.defense);
+            float movimento = 1 + .25f * Mathf.Max(0, s.speed / 6f - 1);
+            return Mathf.RoundToInt(Mathf.Sqrt(Mathf.Max(0, ofensa * vida)) * 10 * movimento);
+        }
         public static int MitigatedDamage(int incoming,float defense,float protection=0)=>incoming<=0?0:Mathf.Max(1,Mathf.RoundToInt(incoming*(1-Mathf.Clamp(defense,0,.75f))*(1-Mathf.Clamp(protection,0,.8f))));
         public static int RequiredExperience(int level) => 60 + 35 * (level - 1);
         public static float StrikeMultiplier(float damageMultiplier,float elementalDamage,bool critical,float criticalMultiplier=1.5f)=>damageMultiplier*(1+elementalDamage)*(critical?Mathf.Clamp(criticalMultiplier,1,3):1);
         public static int Level(int total, int maximum = 20) { int level = 1; while (level < maximum && total >= RequiredExperience(level)) { total -= RequiredExperience(level); level++; } return level; }
         public static int ExperienceInLevel(int total, int maximum = 20) { int level = 1; while (level < maximum && total >= RequiredExperience(level)) { total -= RequiredExperience(level); level++; } return total; }
+        // Hero numbers with the attribute system (Atributos; project doc "sistema-de-atributos", 30/11/2026):
+        // hero base by level + the 4 attributes and the bonus of every equipped item, through the "glass" formulas.
+        // damageMultiplier is what multiplies each blow's own damage (AttackDefinition.damage), so the first blow of the
+        // combo hits exactly "damage"; the other blows, the Super and the abilities keep their proportions.
         public static StatSnapshot Calculate(HeroDefinition hero, PlayerProfile profile, ProgressionCatalog catalog, string replaceId = null, EquipmentSlot replaceSlot = EquipmentSlot.MainHand, bool preview = false)
         {
-            var sum = new float[10]; var set = profile.Loadout(hero.heroId); float block = 0;
-            for (int slot = 0; slot < 5; slot++)
-            {
-                if (preview && replaceSlot == EquipmentSlot.MainHand && slot == 1)
-                {
-                    var candidate = profile.Item(replaceId); var main = candidate != null ? catalog.Find(candidate.definitionId) : null;
-                    if (main == null || main.twoHanded || !main.allowsOffHand) continue;
-                }
-                string id = preview && slot == (int)replaceSlot ? replaceId : set != null ? set.items[slot] : null;
-                var instance = profile.Item(id); if (instance == null) continue; var data = catalog.Find(instance.definitionId); if (data == null) continue;
-                var rarity = catalog.Rarity(instance.rarity);
-                foreach (var bonus in data.bonuses) sum[(int)bonus.stat] += Mathf.Clamp(bonus.value, 0, ModifierLimit(bonus.stat)) * rarity.power;
-                foreach (var bonus in instance.modifiers) sum[(int)bonus.stat] += Mathf.Clamp(bonus.value, 0, ModifierLimit(bonus.stat));
-                if (data.category == WeaponCategory.Shield) block = Mathf.Clamp(data.frontalBlock * rarity.power, 0, .5f);
-            }
-            foreach(var talent in catalog.talents)sum[(int)talent.stat]+=HeroTalents.Rank(profile,hero.heroId,talent.id)*talent.perRank;
+            var set = profile.Loadout(hero.heroId);
             int level = Level(profile.experience, catalog.maximumLevel);
-            var weaponInstance=profile.Item(preview&&replaceSlot==EquipmentSlot.MainHand?replaceId:set?.items[0]);var weapon=weaponInstance!=null?catalog.Find(weaponInstance.definitionId):null;
-            int baseHit=weapon!=null?weapon.attacks[0].damage:hero.attacks[0].damage;float power=weaponInstance!=null?catalog.Rarity(weaponInstance.rarity).power:1;
-            float multiplier=1+.025f*(level-1)+Mathf.Min(sum[1],.5f),elemental=Mathf.Min(sum[7],.25f),critical=Mathf.Clamp(catalog.baseCriticalMultiplier+sum[9],1,3);
-            float points=Mathf.Clamp(hero.armor*100+sum[2],0,catalog.maximumDefensePoints);
+            var attr = new float[Atributos.Quantos];
+            for (int i = 0; i < attr.Length; i++) attr[i] = Atributos.Heroi((Atributos.Tipo)i, level);
+            float vida = Atributos.VidaDoHeroi(level), armadura = Atributos.ArmaduraDoHeroi(level);
+            float danoArma = 0, danoExtra = 0, velocidadeDeAtaque = 0, velocidade = 0, critico = 0;
+            EquipmentDefinition weapon = null;
+            for (int slot = 0; slot < EquipmentSlots.Count; slot++)
+            {
+                if (slot == (int)EquipmentSlot.OffHand) continue; // the second hand is locked for now
+                string id = preview && slot == (int)replaceSlot ? replaceId : set != null && slot < set.items.Length ? set.items[slot] : null;
+                var instance = profile.Item(id); if (instance == null) continue;
+                var data = catalog.Find(instance.definitionId); if (data == null) continue;
+                for (int i = 0; i < attr.Length; i++) attr[i] += Atributos.DoItem(data, instance, (Atributos.Tipo)i);
+                float valor = Atributos.ValorDoBonus(data, instance);
+                switch (Atributos.BonusDe(data.slot))
+                {
+                    case Atributos.Bonus.Dano: if (slot == (int)EquipmentSlot.MainHand) { danoArma = valor; weapon = data; } else danoExtra += valor; break;
+                    case Atributos.Bonus.Armadura: armadura += valor; break;
+                    case Atributos.Bonus.Vida: vida += valor; break;
+                    case Atributos.Bonus.VelocidadeDeAtaque: velocidadeDeAtaque += valor; break;
+                    case Atributos.Bonus.VelocidadeDeMovimento: velocidade += valor; break;
+                    case Atributos.Bonus.Critico: critico += valor; break;
+                }
+            }
+            // Talents (written for the old scale: life ×5 and defense ×10 to match the new numbers; the rest are %).
+            float talentoDano = 0, recarga = 0, elemental = 0;
+            foreach (var talent in catalog.talents)
+            {
+                float v = HeroTalents.Rank(profile, hero.heroId, talent.id) * talent.perRank;
+                switch (talent.stat)
+                {
+                    case ItemStat.Health: vida += v * 5; break;
+                    case ItemStat.Damage: talentoDano += v; break;
+                    case ItemStat.Defense: armadura += v * 10; break;
+                    case ItemStat.AttackSpeed: velocidadeDeAtaque += v; break;
+                    case ItemStat.CriticalChance: critico += v; break;
+                    case ItemStat.CooldownReduction: recarga += v; break;
+                    case ItemStat.ElementalDamage: elemental += v; break;
+                    case ItemStat.MoveSpeed: velocidade += v; break;
+                }
+            }
+            var first = weapon != null && weapon.attacks != null && weapon.attacks.Length > 0 ? weapon.attacks[0] : hero.attacks[0];
+            float dano = (weapon != null ? danoArma : Atributos.DanoSemArma) + danoExtra;
+            float multiplicador = 1 + Atributos.Copo(Atributos.TetoDano, attr[(int)Atributos.Tipo.Ataque]) + talentoDano;
+            float golpe = dano * multiplicador;
+            float criticoMult = Mathf.Clamp(catalog.baseCriticalMultiplier, 1, 3);
+            float armaduraFinal = armadura * (1 + Atributos.Copo(Atributos.TetoArmadura, attr[(int)Atributos.Tipo.Defesa]));
+            float cadencia = 1 + Mathf.Min(velocidadeDeAtaque, Atributos.TetoVelocidadeDeAtaque);
             return new StatSnapshot
             {
-                attacksPerSecond=(1+Mathf.Min(sum[5],.45f))/Mathf.Max(.05f,(weapon!=null?weapon.attacks[0]:hero.attacks[0]).windup+(weapon!=null?weapon.attacks[0]:hero.attacks[0]).recovery),baseDamage=baseHit,damage=Mathf.RoundToInt(baseHit*StrikeMultiplier(multiplier*power,elemental,false)),criticalDamage=Mathf.RoundToInt(baseHit*StrikeMultiplier(multiplier*power,elemental,true,critical)),criticalMultiplier=critical,defensePoints=points,
-                level = level, maximumHealth = Mathf.RoundToInt(hero.maximumHealth * (1 + .03f * (level - 1)) + Mathf.Min(sum[0], 160)),
-                damageMultiplier = 1 + .025f * (level - 1) + Mathf.Min(sum[1], .5f),
-                defense = points/100f,
-                speed = hero.speed * (1 + Mathf.Min(sum[3], .25f)), criticalChance = Mathf.Min(sum[4], .3f), attackSpeed = 1 + Mathf.Min(sum[5], .45f),
-                cooldownMultiplier = 1 - Mathf.Min(sum[6], .35f), elementalDamage = Mathf.Min(sum[7], .25f), recovery = Mathf.Min(sum[8], 2), block = block
+                level = level,
+                ataque = Mathf.RoundToInt(attr[0]), defesa = Mathf.RoundToInt(attr[1]), agilidade = Mathf.RoundToInt(attr[2]), sorte = Mathf.RoundToInt(attr[3]),
+                armadura = Mathf.RoundToInt(armaduraFinal),
+                maximumHealth = Mathf.RoundToInt(vida),
+                baseDamage = Mathf.RoundToInt(dano),
+                damage = Mathf.RoundToInt(golpe * (1 + Mathf.Min(elemental, .25f))),
+                criticalDamage = Mathf.RoundToInt(golpe * (1 + Mathf.Min(elemental, .25f)) * criticoMult),
+                criticalMultiplier = criticoMult,
+                damageMultiplier = golpe / Mathf.Max(1, first.damage),
+                defensePoints = armaduraFinal,
+                defense = Atributos.Reducao(armaduraFinal),
+                speed = hero.speed * (1 + Atributos.Copo(Atributos.TetoVelocidade, attr[(int)Atributos.Tipo.Agilidade]) + velocidade),
+                criticalChance = Mathf.Min(.6f, Atributos.CriticoBase + Atributos.Copo(Atributos.TetoCritico, attr[(int)Atributos.Tipo.Sorte]) + critico),
+                attackSpeed = cadencia,
+                attacksPerSecond = cadencia / Mathf.Max(.05f, first.windup + first.recovery),
+                cooldownMultiplier = 1 - Mathf.Min(recarga, .35f),
+                elementalDamage = Mathf.Min(elemental, .25f),
+                recovery = 0, block = 0
             };
         }
         public static bool CanEquip(PlayerProfile profile, ProgressionCatalog catalog, string heroId, ItemInstance item, EquipmentSlot slot, out string reason)
@@ -57,12 +113,13 @@ namespace ForjaDasMares
             var data = catalog.Find(item.definitionId); var hero = catalog.Hero(heroId);
             // No classes in this game: any character can use any weapon or item (no hero affinity check).
             if (data == null || hero == null) { reason = "Item desconhecido."; return false; }
+            if (data.rune) { reason = "Esta é uma runa: vai na aba Runas, que chega numa atualização."; return false; }
             if (Level(profile.experience, catalog.maximumLevel) < data.minimumLevel) { reason = "Requer nível " + data.minimumLevel; return false; }
             var loadout = profile.Loadout(heroId); var main = loadout != null ? profile.Item(loadout.items[0]) : null; var mainData = main != null ? catalog.Find(main.definitionId) : null;
             bool secondary = slot == EquipmentSlot.OffHand && data.slot == EquipmentSlot.MainHand && data.category == WeaponCategory.Daggers && hero.allowSecondaryWeapon;
-            if (slot != data.slot && !secondary) { reason = "Slot incompatível."; return false; }
+            if (!EquipmentSlots.Fits(data.slot, slot) && !secondary) { reason = "Slot incompatível."; return false; }
             if (slot == EquipmentSlot.OffHand && (mainData == null || mainData.twoHanded || !mainData.allowsOffHand)) { reason = "A arma principal não permite secundária."; return false; }
-            if (loadout != null) for (int i = 0; i < 5; i++) if (i != (int)slot && loadout.items[i] == item.instanceId) { reason = "Este item já ocupa outro slot."; return false; }
+            if (loadout != null) for (int i = 0; i < loadout.items.Length; i++) if (i != (int)slot && loadout.items[i] == item.instanceId) { reason = "Este item já ocupa outro slot."; return false; }
             return true;
         }
     }

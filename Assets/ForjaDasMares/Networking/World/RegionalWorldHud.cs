@@ -372,6 +372,17 @@ namespace ForjaDasMares.Networking
             }
         }
 
+        // Level up: a fanfare and a line on the screen (the level comes from the experience; 26/11).
+        int nivelVisto;
+        void NivelSubiu()
+        {
+            var bag = world != null ? world.GetComponent<RegionalInventory>() : null;
+            var profile = bag != null && bag.Service != null ? bag.Service.Profile : null;
+            if (profile == null || bag.Catalog == null) return;
+            int nivel = ProgressionStats.Level(profile.experience, bag.Catalog.maximumLevel);
+            if (nivelVisto > 0 && nivel > nivelVisto) { SonsDoJogo.Tocar("Nivel", .6f); AvisoNaTela.Mostrar("Você subiu para o nível " + nivel + "!", 4); }
+            nivelVisto = nivel;
+        }
         void RefreshArea()
         {
             string name = world.Definition.displayName;
@@ -390,98 +401,33 @@ namespace ForjaDasMares.Networking
             areaName.text = name;
         }
 
-        readonly string[] shopItems={"cais-blade","sal-staff","vento-bow","estrada-charm"};
-        readonly int[] shopPrices={45,45,45,35};
-        GameObject shop;
-        ForgePanel forge;
-        Text shopBalance,shopFeedback;
-        Button[] shopButtons;
-        RegionalInventory shopInventory;
-        public bool ShopOpen=>shop!=null&&shop.activeSelf;
+        // The forge hub of the Refúgio (shop, Forge and Fusion): see BancaDoTeo.
+        BancaDoTeo banca;
+        public bool ShopOpen=>banca!=null&&banca.IsOpen;
         void BuildShop(RectTransform root)
         {
-            shopInventory=world.GetComponent<RegionalInventory>();
-            if(shopInventory==null)return;
-            var full=RusticHudTheme.Rect(root,"TownShop",Vector2.zero,Vector2.zero,Vector2.zero);
-            full.anchorMax=Vector2.one;
-            full.offsetMin=full.offsetMax=Vector2.zero;
-            full.gameObject.AddComponent<Image>().color=new Color(.015f,.025f,.02f,.92f);
-            shop=full.gameObject;
-            var panel=RusticHudTheme.Rect(full,"ShopPanel",Vector2.one*.5f,Vector2.zero,new Vector2(820,600));
-            RusticHudTheme.Panel(panel,RusticHudTheme.Ink,24);
-            Label(panel,"ShopTitle",new Vector2(25,-20),new Vector2(540,42),"BANCA DO TÉO · MESTRE ARTESÃO",28).color=RusticHudTheme.Gold;
-            shopBalance=Label(panel,"ShopBalance",new Vector2(25,-66),new Vector2(750,40),"",19);
-            shopFeedback=Label(panel,"ShopFeedback",new Vector2(25,-445),new Vector2(770,45),"",17);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // Linha de teste: entrega itens novos sem depender de sorte no saque. Não aparece em build final.
-            var testItem=shopInventory.Catalog.Find(TestItemIds[0]);
-            if(testItem!=null)
+            var source=world.GetComponent<RegionalInventory>();
+            if(source==null)return;
+            banca=BancaDoTeo.Build(root,source,blocked=>
             {
-                Label(panel,"TestItem",new Vector2(25,-382),new Vector2(540,47),"TESTE · Coração (3 versões) + Perdição de Netuno",18).color=new Color(1f,.62f,.82f);
-                RusticHudTheme.Button(panel,"TestGift",Top,new Vector2(590,-382),new Vector2(200,45),"PEGAR GRÁTIS",GiveTestItem);
-            }
-#endif
-            shopButtons=new Button[shopItems.Length];
-            for(int i=0;i<shopItems.Length;i++)
-            {
-                int index=i;
-                var item=shopInventory.Catalog.Find(shopItems[i]);
-                if(item==null)continue;
-                float row=118+i*66;
-                Label(panel,"Item"+i,new Vector2(25,-row),new Vector2(540,47),item.displayName+" · Comum · Nível "+item.minimumLevel,18);
-                shopButtons[i]=RusticHudTheme.Button(panel,"Buy"+i,Top,new Vector2(590,-row),new Vector2(200,45),"COMPRAR · "+shopPrices[i]+" OURO",()=>BuyShopItem(index));
-            }
-            RusticHudTheme.Button(panel,"OpenForge",Top,new Vector2(25,-530),new Vector2(300,46),"FORJA E FUSÃO",()=>{if(ShopOpen)forge?.Open();});
-            RusticHudTheme.Button(panel,"CloseShop",Top,new Vector2(565,-530),new Vector2(225,46),"VOLTAR · ESC",CloseShop);
-            forge=ForgePanel.Build(full,shopInventory);
-            shop.SetActive(false);
+                world.Hero.GetComponent<ArenaInput>().BlockCommands(blocked);
+                if(blocked)world.Hero.GetComponent<PlayerMotor>().StopWalking();
+            });
         }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        static readonly string[] TestItemIds={"coracao-v1","coracao-v2","coracao-v3","netuno-v3"};
-        void GiveTestItem()
-        {
-            if(!ShopOpen)return;
-            var service=shopInventory.Service;
-            int given=0;
-            foreach(var id in TestItemIds)if(service.GrantTestEquipment(id,ItemRarity.Legendary))given++;
-            shopFeedback.text=given>0?"Bumerangue do Coração: "+given+" versão(ões) foram para a mochila. Abra com I para equipar.":service.Message;
-            RefreshShop();
-        }
-#endif
         public void OpenShop()
         {
-            if(shop==null||shopInventory.Service==null)return;
+            if(banca==null)return;
             CloseJournal();
-            shop.transform.SetAsLastSibling();
-            if(forge!=null)forge.gameObject.SetActive(false);
-            shop.SetActive(true);
-            world.Hero.GetComponent<ArenaInput>().BlockCommands(true);
-            world.Hero.GetComponent<PlayerMotor>().StopWalking();
-            shopFeedback.text="Equipamentos comuns. Confira a compatibilidade na mochila.";
-            RefreshShop();
+            banca.Open();
         }
+        // ESC closes the Forge first (back to the hub), then the hub.
         public void CloseShop()
         {
-            if(!ShopOpen)return;
-            shop.SetActive(false);
-            world.Hero.GetComponent<ArenaInput>().BlockCommands(false);
+            if(ShopOpen)banca.Close();
         }
-        void BuyShopItem(int index)
+        public void CloseShopAll()
         {
-            if(!ShopOpen||!world.Hero.Health.IsAlive)return;
-            var service=shopInventory.Service;
-            service.BuyCommonEquipment(shopItems[index],shopPrices[index]);
-            shopFeedback.text=service.Message;
-            RefreshShop();
-        }
-        void RefreshShop()
-        {
-            var profile=shopInventory.Service.Profile;
-            int used=InventoryRules.BagCount(profile);
-            int capacity=shopInventory.Catalog.inventoryCapacity;
-            shopBalance.text=profile.coins+" ouro   ·   Mochila "+used+" / "+capacity;
-            for(int i=0;i<shopButtons.Length;i++)
-                if(shopButtons[i]!=null)shopButtons[i].interactable=profile.coins>=shopPrices[i]&&used<capacity&&profile.expedition==null;
+            for(int i=0;i<2&&ShopOpen;i++)banca.Close(); // the Forge first, then the hub (the Forge stays if it is mid-animation)
         }
         public bool IntroOpen { get; private set; }
         const string IntroSeenKey="Forja.WorldIntro.v3";
@@ -791,6 +737,7 @@ namespace ForjaDasMares.Networking
                 }
             }
             poll-=Time.unscaledDeltaTime;if(poll>0)return;poll=.1f;
+            NivelSubiu();
             RefreshArea();
             movementMode.GetComponentInChildren<Text>().text="CONTROLES · AJUDA";
             controlHint.text=UnityEngine.Device.Application.isMobilePlatform?"Joystick: mover · ataque: mira automática\nInteragir: conversar e investigar":"Chão: andar · alvo: atacar sem perseguir\nShift + ataque: disparar parado sem alvo";

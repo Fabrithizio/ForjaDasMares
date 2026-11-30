@@ -60,6 +60,20 @@ namespace ForjaDasMares
         }
     }
 
+    // Sounds of what happens to enemies, heard from one place: a critical hit and a defeat (26/11).
+    static class SonsDoCombate
+    {
+        static float ultimo;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Ligar() { Health.DamageTaken -= Tomou; Health.DamageTaken += Tomou; }
+        static void Tomou(Health alvo, int perdeu, bool critico)
+        {
+            if (alvo == null || alvo.Faction != CombatFaction.Enemy || perdeu <= 0) return;
+            if (!alvo.IsAlive) { SonsDoJogo.Tocar("Inimigo_Morte", .5f); return; }
+            if (critico && Time.unscaledTime - ultimo > .08f) { ultimo = Time.unscaledTime; SonsDoJogo.Tocar("Critico", .45f); }
+        }
+    }
+
     // The music of the game: one track at a time, with a soft crossfade when it changes (entering another place)
     // and when it reaches its end (so the loop has no hard cut). It survives the change of scene, so the same music
     // keeps playing while you walk between areas that share it. The volume follows the settings live.

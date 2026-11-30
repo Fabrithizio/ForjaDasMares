@@ -21,7 +21,7 @@ MonoBehaviour:
     prepara\xE7\xE3o."
   maximumHealth: 72
   armor: 0
-  speed: 5.5
+  speed: 6
   acceleration: 40
   deceleration: 50
   dodge:

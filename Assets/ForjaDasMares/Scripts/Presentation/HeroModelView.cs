@@ -21,7 +21,6 @@ namespace ForjaDasMares
             return length>.0001f?Mathf.Min(1,maximum/length):1;
         }
         [SerializeField] Transform primarySocket, secondarySocket;
-        [SerializeField] GameObject defaultWeapon;
         [SerializeField, Min(.1f)] float walkStride=.9173f, runStride=2.4571f;
         static readonly int Speed=Animator.StringToHash("Speed"), State=Animator.StringToHash("State"), Alive=Animator.StringToHash("Alive");
         static readonly int ActionTime=Animator.StringToHash("ActionTime"), GaitTime=Animator.StringToHash("GaitTime");
@@ -57,12 +56,11 @@ namespace ForjaDasMares
             return animator.HasState(upper?1:0,hash)?hash:skill?(upper?UpperStates[3]:BaseStates[3]):upper?UpperAttacks[Mathf.Clamp(variant,0,4)]:BaseAttacks[Mathf.Clamp(variant,0,4)];
         }
         int lastState=-1,lastUpper=-1,lastVersion=-1;
-        bool running,wantsDefaultWeapon=true;
+        bool running;
         float phase,upperWeight, locomotionWeight;
         public Animator Animator=>animator;
         public Transform PrimarySocket=>primarySocket;
         public Transform SecondarySocket=>secondarySocket;
-        public GameObject DefaultWeapon=>defaultWeapon;
         public float GaitPhase=>phase;
         public float StanceFraction=>running?.28f:.60f;
         public float MovementSpeed {get;private set;}
@@ -70,9 +68,8 @@ namespace ForjaDasMares
         public HeroState CurrentState {get;private set;}
         // A fixed pose that wins over walking/attacking (riding the wolf: "Sentado"; calling it: "Conjurar"). Null = normal.
         public string PoseFixa {get;set;}
-        public void Configure(Animator player,Transform main,Transform offhand,GameObject weapon,bool animationsReady=true)
-        {animator=player;primarySocket=main;secondarySocket=offhand;defaultWeapon=weapon;authoredAnimationsReady=animationsReady;}
-        public void ShowDefaultWeapon(bool visible){wantsDefaultWeapon=visible;if(defaultWeapon!=null)defaultWeapon.SetActive(visible);}
+        public void Configure(Animator player,Transform main,Transform offhand,bool animationsReady=true)
+        {animator=player;primarySocket=main;secondarySocket=offhand;authoredAnimationsReady=animationsReady;}
         void OnEnable(){lastState=lastUpper=lastVersion=-1;phase=upperWeight=locomotionWeight=0;running=false;}
         float pauseUntil,heldActionTime;
         public void PauseImpact(float duration){pauseUntil=Mathf.Max(pauseUntil,Time.unscaledTime+Mathf.Clamp(duration,0,.06f));}
@@ -93,7 +90,6 @@ namespace ForjaDasMares
                 }
             }
             if(Time.unscaledTime<pauseUntil)normalizedAttack=heldActionTime;else heldActionTime=normalizedAttack;
-            if(defaultWeapon!=null)defaultWeapon.SetActive(wantsDefaultWeapon&&alive);
             // A newly integrated skin can expose its sockets/FX while its own clips
             // are being prepared. Never play incompatible clips on another rig.
             if(!authoredAnimationsReady)

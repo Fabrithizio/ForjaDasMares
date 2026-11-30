@@ -26,7 +26,7 @@ namespace ForjaDasMares
         public sealed class MarcaDaMare : MonoBehaviour
         {
             readonly MeshRenderer[] orbe = new MeshRenderer[MareCrescente.Max]; Transform raiz;
-            ParticleSystem gotas, brilho; float relogio, giro, cheia; int ondas = -1, ultimoQuadro;
+            ParticleSystem gotas, brilho; float relogio, giro, cheia; int ondas = -1, ultimoQuadro, gotasAntes = -1;
             public void Atualizar(CortesDaEspada cortes, bool naMao, Vector3 ponta)
             {
                 ultimoQuadro = Time.frameCount;
@@ -55,6 +55,9 @@ namespace ForjaDasMares
                 if (!mostrar) return;
                 // Five drops circling the axe head; the full ones glow, the empty ones are faint.
                 int n = mare.Gotas; bool pronta = n >= MareCrescente.Max;
+                // A drop that fills rings a little higher each time; the fifth is the tide rising.
+                if (gotasAntes >= 0 && n > gotasAntes) SonsDoJogo.Tocar(pronta ? "Netuno_Mare_Cheia" : "Netuno_Gota", pronta ? .55f : .4f, null, pronta ? 1 : .9f + .06f * n);
+                gotasAntes = n;
                 cheia = Mathf.MoveTowards(cheia, pronta ? 1 : 0, Time.deltaTime * 4);
                 giro += Time.deltaTime * (pronta ? 420 : 150);
                 var cam = Camera.main; Quaternion olhar = cam != null ? cam.transform.rotation : Quaternion.identity;

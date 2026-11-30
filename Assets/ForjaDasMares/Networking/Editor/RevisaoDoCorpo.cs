@@ -20,7 +20,7 @@ namespace ForjaDasMares.Networking.Editor
         static readonly string[] Clipes =
         {
             "", // no animation: the body as it was made (T-pose)
-            "Parado", "Andar", "Correr_Rapido", "Ataque_Forte", "Ataque_Area", "Arremessar", "Conjurar",
+            "@Idle", "@Idle2", "@Walk", "@Run", "Ataque_Forte", "Ataque_Area", "Arremessar", "Conjurar",
             "Rolar", "Pular", "Dano", "Coletar", "Espada/Espada_Parado", "Espada/Espada_Correr", "Cajado/Cajado_Parado",
         };
         static readonly float[] Momentos = { .3f, .65f };
@@ -33,7 +33,7 @@ namespace ForjaDasMares.Networking.Editor
         {
             foreach (var genero in new[] { "Masculino", "Feminino" })
             {
-                var caminho = "Assets/ForjaDasMares/Art/Personagens/" + genero + "/Modelo.fbx";
+                var caminho = "Assets/ForjaDasMares/Art/Personagens/" + genero + "/" + ExpedicionarioInstaller.Corpo;
                 if (!(AssetImporter.GetAtPath(caminho) is ModelImporter modelo)) continue;
                 var humano = modelo.humanDescription; humano.feetSpacing = .12f; modelo.humanDescription = humano;
                 modelo.SaveAndReimport();
@@ -42,7 +42,11 @@ namespace ForjaDasMares.Networking.Editor
         }
 
         [MenuItem("Forja/Personagem/Revisar o corpo (fotos)")]
-        public static void Revisar() => Fotografar(Clipes, Momentos, new[] { "Masculino", "Feminino" }, "");
+        public static void Revisar()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("Revisão do corpo: saia do Play para tirar as fotos."); return; }
+            Fotografar(Clipes, Momentos, new[] { "Masculino", "Feminino" }, "");
+        }
 
         // New moves (Animacoes/Espada/Golpes): imported as Humanoid and pictured on the male body, 5 moments each,
         // so we can choose which ones become the combo, the charged blow and the skills.
@@ -141,6 +145,15 @@ namespace ForjaDasMares.Networking.Editor
                 { int px = x + dx, py = y + dy; if (px >= coluna * q && px < (coluna + 1) * q && py >= 0 && py < folha.height) folha.SetPixel(px, py, c); }
         }
 
+        static AnimationClip ClipeDoEstado(Animator animator, string estado)
+        {
+            if (animator == null) return null;
+            var controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>("Assets/ForjaDasMares/Art/Personagens/Expedicionario.controller");
+            var clip = controller == null ? null : controller.layers[0].stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == estado)?.motion as AnimationClip;
+            if (clip != null && animator.runtimeAnimatorController is AnimatorOverrideController over && over[clip] != null) clip = over[clip];
+            return clip;
+        }
+
         static void Fotografar(string[] Clipes, float[] Momentos, string[] generos, string prefixo)
         {
             var pasta = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "RevisaoDoCorpo");
@@ -177,7 +190,14 @@ namespace ForjaDasMares.Networking.Editor
                     for (int l = 0; l < linhas; l++)
                     {
                         AnimationClip clip = null;
-                        if (Clipes[l] != "")
+                        if (Clipes[l].StartsWith("@"))
+                        {
+                            // "@State": the clip this body really plays in that state (the female has her own).
+                            clip = ClipeDoEstado(animator, Clipes[l].Substring(1));
+                            if (clip == null) relatorio.AppendLine("  sem clipe: " + Clipes[l]);
+                            else relatorio.AppendLine("  " + genero + " " + Clipes[l] + " = " + clip.name);
+                        }
+                        else if (Clipes[l] != "")
                         {
                             var caminho = Animacoes + Clipes[l] + ".fbx";
                             clip = AssetDatabase.LoadAllAssetsAtPath(caminho).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));

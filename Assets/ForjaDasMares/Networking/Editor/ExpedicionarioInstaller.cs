@@ -20,6 +20,8 @@ namespace ForjaDasMares.Networking.Editor
         const string ControllerPath = Root + "Expedicionario.controller";
         const string ResourcesFolder = "Assets/ForjaDasMares/Resources/Personagens/";
         public static readonly string[] Genders = { "Masculino", "Feminino" };
+        // Body file of each hero (Mixamo T-pose, re-rigged). The old Meshy A-pose body was "Modelo.fbx".
+        public const string Corpo = "Corpo.fbx";
         static readonly float[] Heights = { 1.75f, 1.65f };
 
         [MenuItem("Forja/Personagem/Instalar personagens iniciais")]
@@ -32,7 +34,7 @@ namespace ForjaDasMares.Networking.Editor
             for (int g = 0; g < Genders.Length; g++)
             {
                 string folder = Root + Genders[g] + "/";
-                string fbx = folder + "Modelo.fbx", png = folder + "Textura.png";
+                string fbx = folder + Corpo, png = folder + "Textura.png";
                 if (!File.Exists(fbx) || !File.Exists(png)) { Debug.LogError("Personagem: faltando " + fbx + " ou " + png); continue; }
                 if (AssetImporter.GetAtPath(png) is TextureImporter texture)
                 {
@@ -51,13 +53,16 @@ namespace ForjaDasMares.Networking.Editor
             // 2. Animations, cut around the moment of each throw, and the walks from the pirate captain's pack.
             var report = new System.Text.StringBuilder("PERSONAGENS_PRONTOS ·");
             var files = ImportAnimations();
+            SemArma(files);
             ImportarCapitao();
             // Walk: our own Mixamo walk if there is one (Andar.fbx or any "Walking"), otherwise the normal run, slowed.
             // Run: the fast run, which matches the hero's real speed (the normal run made the legs spin too fast).
             string ownWalk = files.Keys.FirstOrDefault(k => k == "Andar") ?? files.Keys.FirstOrDefault(k => { var l = k.ToLowerInvariant(); return l.Contains("walk") && !l.Contains("pole") && !l.Contains("turn") && !l.Contains("dying") && !l.Contains("back"); });
             AnimationClip walk = ownWalk != null ? Clip(files[ownWalk]) : Clip(files.TryGetValue("Correr", out var jog) ? jog : null);
             AnimationClip femaleWalk = files.TryGetValue("Andar_Feminino", out var fw) ? Clip(fw) : walk;
-            var maleSource = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Masculino/Modelo.fbx");
+            AnimationClip maleRun = Clip(files.TryGetValue(RunFile(files), out var mr) ? mr : null);
+            AnimationClip femaleRun = files.TryGetValue("Correr_Feminino", out var fr) ? Clip(fr) : maleRun;
+            var maleSource = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Masculino/" + Corpo);
             if (maleSource != null)
             {
                 var rig = Object.Instantiate(maleSource);
@@ -65,13 +70,20 @@ namespace ForjaDasMares.Networking.Editor
                 finally { Object.DestroyImmediate(rig); }
             }
             var controller = BuildController(files, walk);
-            var female = FemaleController(controller, walk, femaleWalk);
+            // The female body: her own standing, looking around, walk and run (Animacoes/SemArma/Feminino).
+            var female = FemaleController(controller, new[]
+            {
+                (Clip(files.TryGetValue("Parado", out var mi) ? mi : null), Clip(files.TryGetValue("Parado_Feminino", out var fi) ? fi : null)),
+                (Clip(files.TryGetValue("Parado_Olhando", out var mo) ? mo : null), Clip(files.TryGetValue("Parado_Olhando_Feminino", out var fo) ? fo : null)),
+                (walk, femaleWalk),
+                (maleRun, femaleRun),
+            });
             report.Append(" | clipes: ").Append(files.Count).Append(ownWalk != null ? " | andar: " + ownWalk : " | andar: Correr devagar (baixe Walking no Mixamo)").Append(" | correr: ").Append(RunFile(files));
             // 3. Ready characters.
             for (int g = 0; g < Genders.Length; g++)
             {
                 string folder = Root + Genders[g] + "/";
-                string fbx = folder + "Modelo.fbx", png = folder + "Textura.png";
+                string fbx = folder + Corpo, png = folder + "Textura.png";
                 if (!File.Exists(fbx) || !File.Exists(png)) continue;
                 // Livelier colours to match the bright, warm city (the Meshy texture came out dark and dull).
                 string vivid = Vivid(png, folder + "TexturaViva.png");
@@ -84,7 +96,7 @@ namespace ForjaDasMares.Networking.Editor
                 {
                     var b = Bounds(rig);
                     float scale = b.size.y > .01f ? Heights[g] / b.size.y : 1;
-                    var runClip = Clip(files.TryGetValue(RunFile(files), out var r) ? r : null);
+                    var runClip = g == 1 ? femaleRun : maleRun;
                     correr = Mathf.Clamp(Stride(rig, runClip, scale, correr), 1.2f, 5f);
                     var walkClip = g == 1 ? femaleWalk : walk;
                     andar = walkClip != null ? Mathf.Clamp(Stride(rig, walkClip, scale, andar), .6f, 2.4f) : correr * .55f;
@@ -146,6 +158,7 @@ namespace ForjaDasMares.Networking.Editor
             set.espada = WeaponMoves("Espada", report);
             set.cajado = WeaponMoves("Cajado", report);
             set.pesada = File.Exists(Animations + "Pesada/Pesada_Parado.fbx") ? WeaponMoves("Pesada", report) : null;
+            set.arco = File.Exists(Animations + "Arco/Arco_Parado.fbx") ? WeaponMoves("Arco", report) : null;
             FightMoves(set, report);
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
@@ -173,9 +186,15 @@ namespace ForjaDasMares.Networking.Editor
             // The 4th entry (charged blow) is no longer used by the game.
             ("Pesada_Golpe_3", .3f), ("Pesada_Golpe_2", .3f), ("Pesada_Investida", .3f), ("Pesada_Investida", .5f), ("Pesada_Poder", .5f), ("Pesada_Poder", .5f), ("Pesada_Dano", 0),
         };
+        // Bow = Mixamo "Pro Longbow Pack" (28/11): the release ("aim recoil") for the combo, the full overdraw for the
+        // charged blow and the Super, drawing an arrow from the quiver for abilities, its own hit reaction.
+        static readonly (string arquivo, float contato)[] GolpesDoArco =
+        {
+            ("Arco_Atirar", .3f), ("Arco_Atirar", .3f), ("Arco_Atirar", .3f), ("Arco_Forte", .5f), ("Arco_Forte", .5f), ("Arco_Puxar", .5f), ("Arco_Dano", 0),
+        };
         static void FightMoves(LocomocaoPorArma set, System.Text.StringBuilder report)
         {
-            var maleSource = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Masculino/Modelo.fbx");
+            var maleSource = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Masculino/" + Corpo);
             if (maleSource == null) return;
             var rig = Object.Instantiate(maleSource);
             try
@@ -214,6 +233,17 @@ namespace ForjaDasMares.Networking.Editor
                     set.pesada.ataque1 = g[0]; set.pesada.ataque2 = g[1]; set.pesada.ataque3 = g[2];
                     set.pesada.forte = g[3]; set.pesada.super = g[4]; set.pesada.habilidade = g[5]; set.pesada.dano = g[6];
                 }
+                if (set.arco != null)
+                {
+                    string golpes = Animations + "Arco/Golpes/";
+                    var g = GolpesDoArco.Select(x => Golpe(golpes, x.arquivo, x.contato)).ToArray();
+                    set.arco.ataque1 = g[0]; set.arco.ataque2 = g[1]; set.arco.ataque3 = g[2];
+                    set.arco.forte = g[3]; set.arco.super = g[4]; set.arco.habilidade = g[5]; set.arco.dano = g[6];
+                    // Super "Cambalhota das Flechas" (29/11): the Mixamo flip (Arco_Cambalhota) if it is in the folder,
+                    // otherwise the base jump.
+                    var salto = File.Exists(golpes + "Arco_Cambalhota.fbx") ? Golpe(golpes, "Arco_Cambalhota", 0) : Clip(Animations + "Pular.fbx");
+                    if (salto != null) set.arco.super = salto;
+                }
                 if (set.cajado != null)
                 {
                     // The base combo starts with a throw (the boomerang's move): the staff casts instead.
@@ -243,7 +273,7 @@ namespace ForjaDasMares.Networking.Editor
             moves.parado = Import("Parado"); moves.andar = Import("Andar"); moves.correr = Import("Correr");
             for (int g = 0; g < Genders.Length; g++)
             {
-                var source = AssetDatabase.LoadAssetAtPath<GameObject>(Root + Genders[g] + "/Modelo.fbx");
+                var source = AssetDatabase.LoadAssetAtPath<GameObject>(Root + Genders[g] + "/" + Corpo);
                 if (source == null) continue;
                 var rig = Object.Instantiate(source);
                 try
@@ -450,7 +480,33 @@ namespace ForjaDasMares.Networking.Editor
         }
 
         // Metres travelled per loop: two steps, each as long as the widest gap between the feet.
-        static string RunFile(Dictionary<string, string> files) => files.ContainsKey("Correr_Rapido") ? "Correr_Rapido" : "Correr";
+        // The calm run of the unarmed set (SemArma) wins; otherwise the old fast run.
+        static string RunFile(Dictionary<string, string> files) =>
+            files.TryGetValue("Correr", out var calm) && calm.Contains("/SemArma/") ? "Correr" : files.ContainsKey("Correr_Rapido") ? "Correr_Rapido" : "Correr";
+
+        // Unarmed set chosen by Fabricio (28/11), one per body: Animacoes/SemArma/Masculino and /Feminino with
+        // Parado, Parado_Olhando, Andar and Correr (Mixamo, Without Skin, In Place). The male ones take the place of
+        // the old clips of the same name; the female ones are kept as "<name>_Feminino". All loop.
+        static void SemArma(Dictionary<string, string> files)
+        {
+            foreach (var (folder, suffix) in new[] { ("Masculino", ""), ("Feminino", "_Feminino") })
+            {
+                string dir = Animations + "SemArma/" + folder;
+                if (!Directory.Exists(dir)) continue;
+                foreach (var path in Directory.GetFiles(dir, "*.fbx").Select(p => p.Replace('\\', '/')).OrderBy(p => p))
+                {
+                    if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) continue;
+                    string name = Path.GetFileNameWithoutExtension(path) + suffix;
+                    importer.animationType = ModelImporterAnimationType.Human;
+                    importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                    importer.importAnimation = true; importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                    importer.importCameras = importer.importLights = false;
+                    importer.SaveAndReimport();
+                    SetClip(importer, name, true, -1, -1);
+                    files[name] = path;
+                }
+            }
+        }
 
         static float Stride(GameObject rig, AnimationClip clip, float scale, float fallback)
         {
@@ -504,17 +560,19 @@ namespace ForjaDasMares.Networking.Editor
             return controller;
         }
 
-        // Female body: same controller, her own walk.
-        static RuntimeAnimatorController FemaleController(AnimatorController controller, AnimationClip walk, AnimationClip femaleWalk)
+        // Female body: same controller, her own clips where she has them (male clip -> female clip).
+        static RuntimeAnimatorController FemaleController(AnimatorController controller, (AnimationClip male, AnimationClip female)[] own)
         {
             string path = Root + "Feminino/Animador.overrideController";
-            if (walk == null || femaleWalk == null || walk == femaleWalk) { AssetDatabase.DeleteAsset(path); return controller; }
+            var swaps = new Dictionary<AnimationClip, AnimationClip>();
+            foreach (var (male, female) in own) if (male != null && female != null && male != female) swaps[male] = female;
+            if (swaps.Count == 0) { AssetDatabase.DeleteAsset(path); return controller; }
             var over = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(path);
             if (over == null) { over = new AnimatorOverrideController(controller); AssetDatabase.CreateAsset(over, path); }
             over.runtimeAnimatorController = controller;
             var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>();
             over.GetOverrides(pairs);
-            for (int i = 0; i < pairs.Count; i++) pairs[i] = new KeyValuePair<AnimationClip, AnimationClip>(pairs[i].Key, pairs[i].Key == walk ? femaleWalk : null);
+            for (int i = 0; i < pairs.Count; i++) pairs[i] = new KeyValuePair<AnimationClip, AnimationClip>(pairs[i].Key, swaps.TryGetValue(pairs[i].Key, out var mine) ? mine : null);
             over.ApplyOverrides(pairs);
             EditorUtility.SetDirty(over);
             return over;
@@ -696,6 +754,7 @@ namespace ForjaDasMares.Networking.Editor
 
         static T Save<T>(T asset, string path) where T : Object
         {
+            asset.name = Path.GetFileNameWithoutExtension(path); // the asset's name must match its file
             var saved = AssetDatabase.LoadAssetAtPath<T>(path);
             if (saved == null) { AssetDatabase.CreateAsset(asset, path); return asset; }
             EditorUtility.CopySerialized(asset, saved);

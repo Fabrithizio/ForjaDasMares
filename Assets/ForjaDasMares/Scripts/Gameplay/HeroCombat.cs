@@ -128,10 +128,14 @@ namespace ForjaDasMares
         // passive, what its Super does). Kept while the same weapon stays in the hand (so the passive's charge is not lost).
         AttackDefinition weaponHeavy, weaponSuper;
         MecanicaDeArma mecanica;
+        ProjectileLook shotLook; // what the weapon in hand shoots: arrow (bow), meteor (staff), ball (others)
         public MecanicaDeArma Mecanica => mecanica;
+        // True while the weapon itself is out of the hand because of its Super (the hand model hides).
+        public bool ArmaLancada => mecanica != null && mecanica.ArmaFora;
         public void ApplyWeaponMoves(EquipmentDefinition weapon)
         {
             weaponSuper = weapon != null ? weapon.superAttack : null;
+            shotLook = weapon == null ? ProjectileLook.Ball : weapon.category == WeaponCategory.Bow ? ProjectileLook.Arrow : weapon.category == WeaponCategory.Staff ? ProjectileLook.Meteor : ProjectileLook.Ball;
             if (mecanica == null || mecanica.Arma != weapon) { mecanica?.Zerar(); mecanica = MecanicasDeArma.Criar(weapon); }
         }
         bool echoResolved;
@@ -197,9 +201,12 @@ namespace ForjaDasMares
         public bool TrySuper()
         {
             if(!CanUseWeapon || !CanStart || !SuperReady) return false;
-            if(weaponSuper!=null)
+            // The weapon's own Super asset, or (common weapons and the boomerang) a Super written in MecanicasDeArma,
+            // which starts from the weapon's basic blow. Without this the R key did nothing on those weapons.
+            var own = weaponSuper != null ? weaponSuper : mecanica != null && mecanica.TemSuper ? BasicAttack : null;
+            if(own!=null)
             {
-                currentAttack = weaponSuper; Begin(true, currentAttack.windup + currentAttack.recovery); ultimate = true; AnimationVariant = 4;
+                currentAttack = own; Begin(true, Mathf.Max(currentAttack.windup + currentAttack.recovery, mecanica != null ? mecanica.SuperTempo : 0)); ultimate = true; AnimationVariant = 4;
                 superCharge = 0; heldTime = superBuffer = 0; motor.LockFacing(currentAttack.windup); return true;
             }
             if(flow.furyDuration>0)
@@ -290,7 +297,7 @@ namespace ForjaDasMares
                 Vector3 start = ShotFrom(facing);
                 if (!Physics.Linecast(origin.position, start, geometry))
                     for (int i = 0; i < Mathf.Clamp(currentAttack.projectileCount, 1, 5); i++)
-                    { float angle = (i - (currentAttack.projectileCount - 1) * .5f) * currentAttack.projectileSpread; pool.Shoot(start, ShotDirection(start, Quaternion.Euler(0, angle, 0) * facing), currentAttack, health, targets, geometry, strikeScale, strikeCritical); }
+                    { float angle = (i - (currentAttack.projectileCount - 1) * .5f) * currentAttack.projectileSpread; pool.Shoot(start, ShotDirection(start, Quaternion.Euler(0, angle, 0) * facing), currentAttack, health, targets, geometry, strikeScale, strikeCritical, shotLook); }
             }
             else
             {
@@ -298,7 +305,7 @@ namespace ForjaDasMares
                 if (!heavy && !secondResolved) mecanica?.GolpeBasico(this, hits, Mathf.Max(0, combo - 1) % 3);
             }
             if(heavy&&!currentAttack.returningProjectile&&currentAttack.maximumTargets!=1) pool.PlaceZone(transform.position + facing, 1.5f,.25f,currentAttack,health,targets,geometry,false);
-            if (legendaryEcho != null && mecanica == null && !currentAttack.returningProjectile && combo % 3 == 0 && !echoResolved)
+            if (legendaryEcho != null && (mecanica == null || !mecanica.TemPassiva) && !currentAttack.returningProjectile && combo % 3 == 0 && !echoResolved)
             { echoResolved = true; resolver.Area(origin.position, legendaryEcho.range, facing, 360, legendaryEcho, health, targets, geometry, true, strikeScale, strikeCritical); }
         }
         void ResolveSuper()
@@ -309,7 +316,7 @@ namespace ForjaDasMares
             if(!own && currentAttack.shape==AttackShape.Projectile)
             {
                 for(int i=0;i<Mathf.Clamp(currentAttack.projectileCount,1,5);i++)
-                {float angle=(i-(currentAttack.projectileCount-1)*.5f)*currentAttack.projectileSpread;var from=ShotFrom(facing);pool.Shoot(from,ShotDirection(from,Quaternion.Euler(0,angle,0)*facing),currentAttack,health,targets,geometry, strikeScale, strikeCritical);}
+                {float angle=(i-(currentAttack.projectileCount-1)*.5f)*currentAttack.projectileSpread;var from=ShotFrom(facing);pool.Shoot(from,ShotDirection(from,Quaternion.Euler(0,angle,0)*facing),currentAttack,health,targets,geometry, strikeScale, strikeCritical, shotLook);}
             }
             else if(!own) resolver.Area(origin.position, currentAttack.range, facing,360,currentAttack,health,targets,geometry,true, strikeScale, strikeCritical);
             if(flow.superProtection>0)
@@ -328,7 +335,7 @@ namespace ForjaDasMares
             if(ability.effect==AbilityEffect.WeaponStrike)
             {
                 if(currentAttack.shape==AttackShape.Projectile)
-                {for(int i=0;i<Mathf.Clamp(currentAttack.projectileCount,1,5);i++){var from=ShotFrom(facing);pool.Shoot(from,ShotDirection(from,Quaternion.Euler(0,(i-(currentAttack.projectileCount-1)*.5f)*currentAttack.projectileSpread,0)*facing),currentAttack,health,targets,geometry, strikeScale, strikeCritical);}}
+                {for(int i=0;i<Mathf.Clamp(currentAttack.projectileCount,1,5);i++){var from=ShotFrom(facing);pool.Shoot(from,ShotDirection(from,Quaternion.Euler(0,(i-(currentAttack.projectileCount-1)*.5f)*currentAttack.projectileSpread,0)*facing),currentAttack,health,targets,geometry, strikeScale, strikeCritical, shotLook);}}
                 else resolver.Area(origin.position,currentAttack.range,facing,currentAttack.arc,currentAttack,health,targets,geometry,true, strikeScale, strikeCritical);
             }
             else if (ability.effect == AbilityEffect.Trap)

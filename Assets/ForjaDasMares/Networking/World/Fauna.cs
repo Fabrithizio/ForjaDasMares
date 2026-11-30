@@ -256,6 +256,8 @@ namespace ForjaDasMares.Networking
             // The agent stays on (moved by hand), so there is no snap/teleport when the charge ends.
             hitThisCharge = false; if (agent.isOnNavMesh) agent.ResetPath(); agent.updateRotation = false;
             Mudar(Estado.Investida, especie == Especie.Javali ? .75f : .35f);
+            // The boar grunts as it charges (only heard near the camera: the sound is not positional).
+            if (especie == Especie.Javali && Camera.main != null && (Camera.main.transform.position - transform.position).sqrMagnitude < 30 * 30) SonsDoJogo.Tocar("Javali", .5f);
             Tocar("Sprint", .05f);
         }
         void Correr(Transform hero, float distance)

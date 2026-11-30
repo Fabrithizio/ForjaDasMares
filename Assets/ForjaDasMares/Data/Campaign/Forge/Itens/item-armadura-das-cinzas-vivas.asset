@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecbef15d127412841b7f88cdada6e702, type: 3}
+  m_Name: item-armadura-das-cinzas-vivas
+  m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
+  itemId: item-armadura-das-cinzas-vivas
+  displayName: Armadura das Cinzas Vivas
+  icon: {fileID: 21300000, guid: ba0d78fbfccac0a4ab7871b1551d524f, type: 3}
+  customGrip: 0
+  socketPosition: {x: 0, y: 0, z: 0}
+  socketEuler: {x: 0, y: 0, z: 0}
+  visualMesh: {fileID: 0}
+  visualMaterials: []
+  authoredScale: {x: 1, y: 1, z: 1}
+  heldLength: 0
+  gripLength: 0
+  gripHold: 0
+  gripHandleEnd: 0
+  gripGuard: 0
+  iconCrop:
+    serializedVersion: 2
+    x: 0.19624999
+    y: 0.19624999
+    width: 0.6075
+    height: 0.6075
+  passiveAttack: {fileID: 0}
+  superAttack: {fileID: 0}
+  description: 'Em breve: Brasa Interior: com menos de 30% de vida, seus golpes queimam
+    por 3 s.'
+  slot: 2
+  category: 9
+  compatibleHeroes: 15
+  minimumLevel: 18
+  minimumDropRarity: 3
+  starter: 0
+  perk: 0
+  synergy: 0
+  twoHanded: 0
+  allowsOffHand: 0
+  twinStrike: 0
+  attacks: []
+  ability: {fileID: 0}
+  bonuses:
+  - stat: 0
+    value: 45
+  - stat: 2
+    value: 18
+  - stat: 1
+    value: 0.06
+  frontalBlock: 0
+  color: {r: 1, g: 1, b: 1, a: 1}
+  visualScale: {x: 0.15, y: 1, z: 0.2}
+  evolvesInto: {fileID: 0}
+  evolveAtForge: 0
+  heldFx: {fileID: 0}

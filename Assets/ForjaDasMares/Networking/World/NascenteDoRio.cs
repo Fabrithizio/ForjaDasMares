@@ -214,7 +214,7 @@ namespace ForjaDasMares.Networking
             queima = .5f;
             // A part of the maximum life, never a fixed number: more life does not let you stay longer.
             int damage = Mathf.Max(1, Mathf.CeilToInt(health.Maximum * NascenteDoRio.QueimaDoBreu * .5f));
-            health.ApplyPeriodicDamage(damage, "BREU");
+            health.ApplyPeriodicDamage(Mathf.RoundToInt(damage * Atributos.DanoDosInimigos), "BREU"); // old-scale number (Atributos)
             EfeitosDeHabilidade.Explosao(world.Hero.transform.position + Vector3.up * .4f, .5f, Breu, 6);
         }
 

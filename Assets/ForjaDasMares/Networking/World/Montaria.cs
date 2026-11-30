@@ -7,6 +7,8 @@ namespace ForjaDasMares.Networking
     // with the wolf's steps, in the middle of the saddle. The wolf appears with a burst of light (RegionalWorld.Chamar).
     public sealed class MontariaLobo : MonoBehaviour
     {
+        // The wolf's own speed (m/s), the same for everyone; PlayerMotor keeps it above the hero's own speed.
+        public const float Velocidade = 10f;
         // Where the saddle is between the hips (0) and the chest (1), and how high the rider's hips sit above that line.
         const float PontoDaSela = -.1f, AlturaDoQuadril = .5f;
         HeroRoster hero; PlayerMotor motor; Animator wolf; Transform body; HeroModelView view;

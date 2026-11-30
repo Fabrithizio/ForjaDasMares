@@ -37,7 +37,7 @@ namespace ForjaDasMares
             foreach(var line in model.GetComponentsInChildren<LineRenderer>(true))line.enabled=false;
             foreach(var effect in model.GetComponentsInChildren<TrailRenderer>(true)){effect.emitting=false;effect.Clear();effect.enabled=false;}
             foreach(var renderer in model.GetComponentsInChildren<Renderer>(true)){renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;}
-            // The hero now wears the starting character: show only it (and the weapons), not the old test body underneath.
+            // Show only the body and the weapons (no trails, auras or other effects that travel with the hero).
             var body=FindChild(model.transform,"Expedicionario");
             if(body!=null)foreach(var renderer in model.GetComponentsInChildren<Renderer>(true))if(!renderer.transform.IsChildOf(body)&&renderer.GetComponentInParent<EquipmentMeshView>()==null)renderer.enabled=false;
             var animator=model.GetComponentInChildren<Animator>();

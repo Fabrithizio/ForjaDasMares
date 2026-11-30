@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ecbef15d127412841b7f88cdada6e702, type: 3}
-  m_Name: (Clone)
+  m_Name: Arma
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: coracao-v3
-  displayName: "Bumerangue do Cora\xE7\xE3o \xB7 Asa do Cora\xE7\xE3o"
+  displayName: "Bumerangue do Cora\xE7\xE3o Nv 3 \xB7 Asa do Cora\xE7\xE3o"
   icon: {fileID: 21300000, guid: 96c139e2ac127b345a35c4b2a69e17ff, type: 3}
   customGrip: 0
   socketPosition: {x: 0, y: 0, z: 0}
@@ -23,6 +23,18 @@ MonoBehaviour:
   - {fileID: 2100000, guid: fb56a036c92225e479576980b5a2ccc1, type: 2}
   authoredScale: {x: 0.65, y: 0.65, z: 0.65}
   heldLength: 0.62
+  gripLength: 0
+  gripHold: 0
+  gripHandleEnd: 2
+  gripGuard: 0
+  iconCrop:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0
+  passiveAttack: {fileID: 0}
+  superAttack: {fileID: 0}
   description: "A forma final: luas douradas, asas de cristal e o cora\xE7\xE3o em
     chamas rosas. Cada arremesso floresce em cora\xE7\xF5es."
   slot: 0
@@ -43,6 +55,9 @@ MonoBehaviour:
   frontalBlock: 0
   color: {r: 0.88, g: 0.06, b: 0.45, a: 1}
   visualScale: {x: 0.15, y: 1, z: 0.2}
+  unique: 1
+  rune: 0
+  uniqueAttributes: c8000000c8000000c800000096000000
   evolvesInto: {fileID: 0}
   evolveAtForge: 0
   heldFx: {fileID: 11400000, guid: b6973777a0b0862499a997489bbf47a2, type: 2}

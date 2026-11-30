@@ -130,6 +130,15 @@ namespace ForjaDasMares.Networking
 
         public static Rect FullUv => new Rect(0, 0, 1, 1);
 
+        // An item's picture without the frame drawn inside it (EquipmentDefinition.iconCrop, measured in the editor),
+        // so the bag's own frame is the only one and the item fills the slot.
+        public static Rect ItemUv(EquipmentDefinition item)
+        {
+            var uv = SpriteUv(item != null ? item.icon : null);
+            if (item == null || item.iconCrop.width <= 0 || item.iconCrop.height <= 0) return uv;
+            var c = item.iconCrop;
+            return new Rect(uv.x + c.x * uv.width, uv.y + c.y * uv.height, c.width * uv.width, c.height * uv.height);
+        }
         public static Rect SpriteUv(Sprite sprite)
         {
             if (sprite == null || sprite.texture == null) return FullUv;

@@ -56,11 +56,11 @@ namespace ForjaDasMares
             item.GetComponent<MeshFilter>().sharedMesh = mesh; item.GetComponent<MeshRenderer>().sharedMaterial = material;
             item.SetActive(false); return item;
         }
-        public bool Shoot(Vector3 origin, Vector3 direction, AttackDefinition data, Health owner, int targets, int geometry, float damageScale = 1, bool critical = false)
+        public bool Shoot(Vector3 origin, Vector3 direction, AttackDefinition data, Health owner, int targets, int geometry, float damageScale = 1, bool critical = false, ProjectileLook look = ProjectileLook.Ball)
         {
             if (projectiles == null) return false;
             foreach (CombatProjectile shot in projectiles)
-                if (!shot.gameObject.activeSelf) { shot.Fire(origin, direction, data, owner, targets, geometry, damageScale, critical); return true; }
+                if (!shot.gameObject.activeSelf) { shot.Fire(origin, direction, data, owner, targets, geometry, damageScale, critical, look); return true; }
             return false;
         }
         public bool PlaceZone(Vector3 origin, float radius, float lifetime, AttackDefinition data, Health owner, int targets, int geometry, bool trap, float damageScale = 1, bool critical = false)

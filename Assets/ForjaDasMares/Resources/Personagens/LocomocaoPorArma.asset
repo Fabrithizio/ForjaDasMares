@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a2fbb59015900d4f8fd45423f145ee0, type: 3}
   m_Name: LocomocaoPorArma
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.LocomocaoPorArma
-  baseParado: {fileID: -203655887218126122, guid: 8f5c7601d444f5748ae6e87b91f2a026, type: 3}
-  baseParadoOlhando: {fileID: -203655887218126122, guid: 4a2f7323bd733aa4fa71eb2b99ed14c0, type: 3}
-  baseAndar: {fileID: -203655887218126122, guid: d79f6e3f25829f94281bf12b1e1d9bcb, type: 3}
-  baseAndarFeminino: {fileID: 0}
-  baseCorrer: {fileID: -203655887218126122, guid: a92ab634b7691cd4c9f52d90bb1dff4e, type: 3}
+  baseParado: {fileID: -203655887218126122, guid: feca1c0d0f261cf47aaef0dad6575543, type: 3}
+  baseParadoOlhando: {fileID: -203655887218126122, guid: 1ddb2fce410972142a730165de7909a2, type: 3}
+  baseAndar: {fileID: -203655887218126122, guid: 6b0a84067105ce148aaf8b12ce099acc, type: 3}
+  baseAndarFeminino: {fileID: -203655887218126122, guid: 8fa02ba2ab047a442af42f8ca5b36ce8, type: 3}
+  baseCorrer: {fileID: -203655887218126122, guid: 6d05870635d229e489e5bd1390b6149f, type: 3}
   baseAtaque1: {fileID: -203655887218126122, guid: e9f16677ef5b3d74d8a7f69484d5b299, type: 3}
   baseAtaque2: {fileID: -203655887218126122, guid: c11c1f9fa1367be40a4397cc58da8ad0, type: 3}
   baseAtaque3: {fileID: -203655887218126122, guid: d5ca23dc258f436499bdcbe829020419, type: 3}
@@ -38,10 +38,10 @@ MonoBehaviour:
     dano: {fileID: -203655887218126122, guid: 55baf5be6ce5ce74fa781a6bf2448330, type: 3}
     passadaAndar:
     - 1.3253804
-    - 1.1514004
+    - 1.2637789
     passadaCorrer:
     - 1.9557798
-    - 1.6990485
+    - 1.8648784
   cajado:
     nome: Cajado
     parado: {fileID: -203655887218126122, guid: f364e9cc240624c449f02d2ccc10dc0a, type: 3}
@@ -56,10 +56,10 @@ MonoBehaviour:
     dano: {fileID: 0}
     passadaAndar:
     - 1.4580613
-    - 1.2666645
+    - 1.3902931
     passadaCorrer:
     - 2.10479
-    - 1.8284985
+    - 2.0069628
   pesada:
     nome: Pesada
     parado: {fileID: -203655887218126122, guid: d5236fcf8b8c03041a4daf1a902a3717, type: 3}
@@ -74,7 +74,25 @@ MonoBehaviour:
     dano: {fileID: -203655887218126122, guid: b51ca123506d74d4eaaf8069a7b6c077, type: 3}
     passadaAndar:
     - 1.1219734
-    - 0.97469425
+    - 1.069826
     passadaCorrer:
     - 1.2
     - 1.2
+  arco:
+    nome: Arco
+    parado: {fileID: -203655887218126122, guid: 205c01cfe68e2a949a350bc214b28fb9, type: 3}
+    andar: {fileID: -203655887218126122, guid: c32f8d78a7d49bf4fa66aa613fb82a7d, type: 3}
+    correr: {fileID: -203655887218126122, guid: 38a018a2b13e4b142a1dd6dc26f278a3, type: 3}
+    ataque1: {fileID: -203655887218126122, guid: 6c24e2f949d62754498a65e781c17d42, type: 3}
+    ataque2: {fileID: -203655887218126122, guid: 6c24e2f949d62754498a65e781c17d42, type: 3}
+    ataque3: {fileID: -203655887218126122, guid: 6c24e2f949d62754498a65e781c17d42, type: 3}
+    forte: {fileID: -203655887218126122, guid: 12adf98345571804caddaf1eab26d672, type: 3}
+    super: {fileID: -203655887218126122, guid: d1bd2af043df94a44b29d79aab6fd592, type: 3}
+    habilidade: {fileID: -203655887218126122, guid: ff79b409159fc694eb4dada9b0a01d48, type: 3}
+    dano: {fileID: -203655887218126122, guid: 356f09656f58b7b4a9dda24fe7f77439, type: 3}
+    passadaAndar:
+    - 1.0626363
+    - 1.0132467
+    passadaCorrer:
+    - 2.053912
+    - 1.9584495

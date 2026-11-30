@@ -59,6 +59,7 @@ namespace ForjaDasMares
                 }
             }
             else if (warnings.Acquire(move.kind == BossAttackKind.Charge ? TelegraphShape.Line : TelegraphShape.Cone, transform.position, direction, radius, move.length + (move.kind == BossAttackKind.Charge ? radius : 0), move.arc, windup, move.warningColor, this) == null) { Cancel(); return false; }
+            SonsDoJogo.Tocar("Aviso_Golpe", .55f); // a big blow coming: time to dodge
             return true;
         }
         public void Simulate(float deltaTime)

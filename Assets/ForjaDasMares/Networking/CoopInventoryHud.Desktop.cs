@@ -163,7 +163,7 @@ namespace ForjaDasMares.Networking
                 secondaryEquip.gameObject.SetActive(dagger);if(dagger){PlaceInventory(secondaryEquip,234,548,204,30,11);PlaceInventory(desktopAdvanced,18,548,204,30,10);}else PlaceInventory(desktopAdvanced,18,548,420,30,12);
             }
         }
-        static HudSymbol SlotSymbol(EquipmentSlot slot)=>slot==EquipmentSlot.MainHand?HudSymbol.Sword:slot==EquipmentSlot.OffHand?HudSymbol.Shield:slot==EquipmentSlot.Armor?HudSymbol.Armor:slot==EquipmentSlot.Accessory?HudSymbol.Accessory:HudSymbol.Artifact;
+        static HudSymbol SlotSymbol(EquipmentSlot slot)=>slot==EquipmentSlot.MainHand?HudSymbol.Sword:slot==EquipmentSlot.OffHand||slot==EquipmentSlot.Hands?HudSymbol.Shield:slot==EquipmentSlot.Armor||slot==EquipmentSlot.Cloak?HudSymbol.Armor:slot==EquipmentSlot.Accessory?HudSymbol.Accessory:slot==EquipmentSlot.Head?HudSymbol.Hero:slot==EquipmentSlot.Feet?HudSymbol.Dodge:HudSymbol.Artifact;
         static void Section(StringBuilder text,string title,string content)
         {text.Append("<color=#E8BD6E><b>").Append(title).AppendLine("</b></color>");text.AppendLine(content);text.AppendLine();}
     }

@@ -2,70 +2,61 @@ using UnityEngine;
 
 namespace ForjaDasMares
 {
-    // Rules of the Forge (weapon strengthening, inspired by DDTank).
-    // The numbers come from Resources/Forge/ForgeSettings (editable in the Inspector); the values below are only a fallback.
+    // Rules of the Forge (inspired by DDTank; decided with Fabricio on 30/11/2026, see claude/sistema-de-atributos.md).
+    // Used by the weapon, head, armour, gloves and boots (Atributos.UsaForja).
     // When there is a server, the roll must happen there; these rules stay the same.
     public static class ForgeRules
     {
         public const int MaxLevel = 12;
         public const int StoneLevels = 5;
         public const int MaxStonesPerTry = 4;
+        // 4 stones of one level make 1 of the next.
+        public const int FusionCost = 4;
+        // From +5 on, a failure drops the item 1 level (unless a protection seal is used).
+        public const int DropFromLevel = 5;
+        // Lucky charm: a bit more chance on one try.
+        public const float LuckBonus = 5f;
+        // The last step (+11 → +12): the total chance never passes this, counting stones, charm and stored luck.
+        public const float MaxChanceAtTop = 10f;
+        // Each failed try at +12 with Nv5 stones stores +1% on the item, up to this.
+        public const int MaxStoredLuck = 10;
 
-        static readonly float[,] FallbackTable =
-        {
-            { 25f, 40f, 70f, 100f, 100f }, // +1 to +3
-            { 10f, 18f, 30f, 50f, 80f },   // +4 to +6
-            { 0f, 7f, 13f, 22f, 35f },     // +7 to +9
-            { 0f, 0f, 4f, 8f, 13f },       // +10 and +11
-            { 0f, 0f, 0f, 2.5f, 5f },      // +12
-        };
-        static readonly int[] FallbackBands = { 3, 6, 9, 11, 12 };
+        // Chance with 4 stones of the right level, for each target level (+1 ... +12).
+        static readonly float[] FullChance = { 100f, 95f, 90f, 75f, 65f, 55f, 40f, 30f, 20f, 12f, 7f, 5f };
 
-        static ForgeSettings settings;
-        static bool loaded;
-        static ForgeSettings Settings
-        {
-            get
-            {
-                if (!loaded) { settings = Resources.Load<ForgeSettings>("Forge/ForgeSettings"); loaded = true; }
-                return settings;
-            }
-        }
+        // The right stone for each target: Nv1 for +1..+3, Nv2 for +4..+6, Nv3 for +7..+9, Nv4 for +10/+11, Nv5 for +12.
+        public static int RightStone(int targetLevel) => targetLevel <= 3 ? 1 : targetLevel <= 6 ? 2 : targetLevel <= 9 ? 3 : targetLevel <= 11 ? 4 : 5;
 
-        public static float LuckBonus => Settings != null ? Mathf.Max(0, Settings.luckBonus) : 5f;
-        public static int DropFromLevel => Settings != null ? Mathf.Clamp(Settings.dropFromLevel, 1, MaxLevel) : 7;
-        public static int FusionCost => Settings != null ? Mathf.Clamp(Settings.fusionCost, 2, 99) : 4;
-        static float DamagePerLevel => Settings != null ? Mathf.Max(0, Settings.damagePerLevel) : .05f;
-
+        // % that ONE stone adds. A higher stone counts as the right one; one level below counts half; lower doesn't work.
         public static float StoneValue(int targetLevel, int stoneLevel)
         {
             if (targetLevel < 1 || targetLevel > MaxLevel || stoneLevel < 1 || stoneLevel > StoneLevels) return 0f;
-            var data = Settings;
-            if (data != null && data.bands != null && data.bands.Length > 0)
-            {
-                foreach (var band in data.bands)
-                    if (band != null && targetLevel <= band.upToLevel)
-                        return band.percentPerStone != null && band.percentPerStone.Length >= stoneLevel ? Mathf.Max(0, band.percentPerStone[stoneLevel - 1]) : 0f;
-                return 0f;
-            }
-            for (int i = 0; i < FallbackBands.Length; i++)
-                if (targetLevel <= FallbackBands[i]) return FallbackTable[i, stoneLevel - 1];
-            return 0f;
+            float perStone = FullChance[targetLevel - 1] / MaxStonesPerTry;
+            int right = RightStone(targetLevel);
+            return stoneLevel >= right ? perStone : stoneLevel == right - 1 ? perStone * .5f : 0f;
         }
 
-        public static float Chance(int currentLevel, int stoneLevel, int stoneCount, bool luck)
+        public static float Chance(int currentLevel, int stoneLevel, int stoneCount, bool luck, int storedLuck = 0)
         {
             if (currentLevel >= MaxLevel || stoneCount < 1) return 0f;
-            float value = StoneValue(currentLevel + 1, stoneLevel);
+            int target = currentLevel + 1;
+            float value = StoneValue(target, stoneLevel);
             if (value <= 0f) return 0f;
-            return Mathf.Min(100f, value * Mathf.Clamp(stoneCount, 1, MaxStonesPerTry) + (luck ? LuckBonus : 0f));
+            float chance = value * Mathf.Clamp(stoneCount, 1, MaxStonesPerTry) + (luck ? LuckBonus : 0f);
+            if (target < MaxLevel) return Mathf.Min(100f, chance);
+            if (StoresLuck(currentLevel, stoneLevel)) chance += Mathf.Clamp(storedLuck, 0, MaxStoredLuck);
+            return Mathf.Min(MaxChanceAtTop, chance);
         }
+
+        // Stored luck only grows on the +11 → +12 try, and only with Nv5 stones.
+        public static bool StoresLuck(int currentLevel, int stoneLevel) => currentLevel == MaxLevel - 1 && stoneLevel == StoneLevels;
 
         public static bool DropsOnFailure(int currentLevel) => currentLevel >= DropFromLevel;
 
-        // Visual version of a legendary: 1 from +0 to +7, 2 from +8 to +11, 3 (final) only at +12.
+        // Visual version of a weapon: 1 from +0 to +7, 2 from +8 to +11, 3 (final) only at +12.
         public static int VisualVersion(int level) => level >= 12 ? 3 : level >= 8 ? 2 : 1;
 
-        public static float DamageMultiplier(int level) => 1f + DamagePerLevel * Mathf.Clamp(level, 0, MaxLevel);
+        // Each level adds 4% of the item's base value (see Atributos.Forja).
+        public static float DamageMultiplier(int level) => Atributos.Forja(level);
     }
 }

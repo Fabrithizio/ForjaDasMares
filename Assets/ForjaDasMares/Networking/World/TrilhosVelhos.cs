@@ -192,7 +192,7 @@ namespace ForjaDasMares.Networking
             if (queima > 0) return;
             queima = .5f;
             int damage = Mathf.Max(1, Mathf.CeilToInt(health.Maximum * NascenteDoRio.QueimaDoBreu * .5f));
-            health.ApplyPeriodicDamage(damage, "BREU");
+            health.ApplyPeriodicDamage(Mathf.RoundToInt(damage * Atributos.DanoDosInimigos), "BREU"); // old-scale number (Atributos)
             EfeitosDeHabilidade.Explosao(world.Hero.transform.position + Vector3.up * .4f, .5f, Breu, 6);
         }
 

@@ -16,7 +16,7 @@ namespace ForjaDasMares
             if((value&HeroAffinity.Arcanist)!=0)result+=(result.Length>0?", ":"")+"Arcanista";
             if((value&HeroAffinity.RuneKnight)!=0)result+=(result.Length>0?", ":"")+"Cavaleiro Rúnico";return result;
         }
-        public static string SlotName(EquipmentSlot value)=>value==EquipmentSlot.MainHand?"Arma principal":value==EquipmentSlot.OffHand?"Mão secundária":value==EquipmentSlot.Armor?"Armadura":value==EquipmentSlot.Accessory?"Acessório":"Artefato";
+        public static string SlotName(EquipmentSlot value)=>value==EquipmentSlot.MainHand?"Arma principal":value==EquipmentSlot.OffHand?"Mão secundária":value==EquipmentSlot.Armor?"Armadura":value==EquipmentSlot.Accessory?"Anel":value==EquipmentSlot.Head?"Cabeça":value==EquipmentSlot.Cloak?"Manto":value==EquipmentSlot.Legs?"Calças":value==EquipmentSlot.Hands?"Luvas":value==EquipmentSlot.Feet?"Botas":value==EquipmentSlot.Ring2?"Anel":"Colar"; // Cloak = trousers, Artifact = necklace (30/11)
         public static RectTransform Rect(Transform parent,string name,Vector2 anchor,Vector2 position,Vector2 size)
         { var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);r.anchorMin=r.anchorMax=r.pivot=anchor;r.anchoredPosition=position;r.sizeDelta=size;return r; }
         public static RoundedHudGraphic Panel(RectTransform rect,Color color,float radius=14)

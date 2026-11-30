@@ -55,6 +55,8 @@ namespace ForjaDasMares
             if (this == null || !enabled || heroes == null || service == null) return;
             var profile = service.Profile; var loadout = profile.Loadout(heroes.Current.heroId);
             string state = heroes.Current.heroId + ":" + HeroTalents.Signature(profile,heroes.Current.heroId) + ":" + ProgressionStats.Level(profile.experience,catalog.maximumLevel) + ":" + (loadout != null ? string.Join(",", loadout.items) : "");
+            // A forged or fused item keeps its id: its level and attributes are part of the state too.
+            if (loadout != null) foreach (var id in loadout.items) { var owned = profile.Item(id); if (owned != null) state += "|" + owned.forgeLevel + "." + owned.ataque + "." + owned.defesa + "." + owned.agilidade + "." + owned.sorte; }
             if (state == signature) return; signature = state;
             var calculated=ProgressionStats.Calculate(heroes.Current, profile, catalog);
             if(campaignSolo)calculated=ProgressionStats.WithSoloBonus(calculated);
@@ -69,7 +71,8 @@ namespace ForjaDasMares
                 Mount(mainVisual,model!=null?model.PrimarySocket:visual,model!=null,mainRestPosition,mainRestRotation,MainWeapon);
                 Mount(secondaryVisual,model!=null?model.SecondarySocket:visual,model!=null,offRestPosition,offRestRotation,secondary);
             }
-            combat.ApplyEquipment(MainWeapon != null ? MainWeapon.attacks : null, Stats, main != null ? catalog.Rarity(main.rarity).power * ForgeRules.DamageMultiplier(main.forgeLevel) : 1, MainWeapon != null && MainWeapon.twinStrike || secondary != null && secondary.category == WeaponCategory.Daggers, main != null && main.rarity == ItemRarity.Legendary ? catalog.legendaryEcho : null,MainWeapon!=null?MainWeapon.ability:null);
+            combat.ApplyEquipment(MainWeapon != null ? MainWeapon.attacks : null, Stats, 1, // rarity and Forge are already in Stats (Atributos)
+                 MainWeapon != null && MainWeapon.twinStrike || secondary != null && secondary.category == WeaponCategory.Daggers, main != null && main.rarity == ItemRarity.Legendary ? catalog.legendaryEcho : null,MainWeapon!=null?MainWeapon.ability:null);
             combat.ApplyWeaponMoves(MainWeapon);
             var effects=GetComponent<CombatBuildEffects>()??gameObject.AddComponent<CombatBuildEffects>();BuildSynergy synergy=BuildSynergy.None;if(loadout!=null)foreach(var id in loadout.items){var owned=profile.Item(id);var item=owned!=null?catalog.Find(owned.definitionId):null;if(item!=null)synergy|=item.synergy;}effects.Configure(MainWeapon!=null?MainWeapon.perk:WeaponPerk.None,synergy);
             Visual(mainVisual, MainWeapon); Visual(secondaryVisual, secondary);
@@ -78,15 +81,6 @@ namespace ForjaDasMares
                 var aura=mainVisual.GetComponent<HeldHeartAura>();var auraStyle=MainWeapon!=null?MainWeapon.heldFx:null;
                 if(auraStyle!=null){if(aura==null)aura=mainVisual.gameObject.AddComponent<HeldHeartAura>();aura.Play(auraStyle);}
                 else if(aura!=null)aura.Stop();
-            }
-            // Keep the original geometric hero body/poses; hide its old weapon only when an item replaces it.
-            foreach (Transform root in heroes.transform) if (root.name.StartsWith("HeroVisual_"))
-            {
-                var model=root.GetComponentInChildren<HeroModelView>(true);
-                if(model!=null){model.ShowDefaultWeapon(!RequireEquippedVisual&&MainWeapon==null);continue;}
-                foreach (Transform part in root)
-                if (part.name == "GreatSword" || part.name == "Bow" || part.name == "Staff" || part.name == "Focus" || part.name == "RuneBlade") part.gameObject.SetActive(!RequireEquippedVisual&&MainWeapon == null);
-                else if (part.name == "Shield") part.gameObject.SetActive(secondary == null);
             }
         }
         static void Mount(MeshRenderer visual,Transform parent,bool socket,Vector3 restPosition,Quaternion restRotation,EquipmentDefinition item)
@@ -100,7 +94,7 @@ namespace ForjaDasMares
         }
         public float DamageMultiplier(Vector3 direction, Health source, AttackDefinition attack)
         { return Stats.block > 0 && Vector3.Dot(-direction.normalized, transform.forward) > .5f ? 1 - Stats.block : 1; }
-        void LateUpdate(){if(heroes==null)return;if(mainVisual!=null)mainVisual.enabled=heroes.Health.IsAlive&&!CombatProjectile.HasReturningInFlight(heroes.Health);if(secondaryVisual!=null)secondaryVisual.enabled=heroes.Health.IsAlive;}
+        void LateUpdate(){if(heroes==null)return;if(mainVisual!=null)mainVisual.enabled=heroes.Health.IsAlive&&!CombatProjectile.HasReturningInFlight(heroes.Health)&&!(combat!=null&&combat.ArmaLancada);if(secondaryVisual!=null)secondaryVisual.enabled=heroes.Health.IsAlive;}
         void Update()
         {
             if (service == null || !heroes.Health.IsAlive || Stats.recovery <= 0) return;

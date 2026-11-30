@@ -30,7 +30,7 @@ namespace ForjaDasMares
             float volume=Mathf.Clamp01(PlayerPrefs.GetFloat("CampaignEffectsVolume",.8f));if(volume<=0)return;
             if(instance==null)instance=new GameObject("MenuAudio_OneVoice").AddComponent<MenuAudioVoice>();
             if(!pressed&&Time.unscaledTime-instance.lastHover<.09f)return;
-            instance.lastHover=Time.unscaledTime;instance.source.Stop();instance.source.clip=pressed?instance.click:instance.hover;instance.source.volume=volume*(pressed?.22f:.10f);instance.source.Play();
+            instance.lastHover=Time.unscaledTime;instance.source.Stop();var proprio=pressed?SonsDoJogo.Um("UI_Clique"):null;instance.source.clip=proprio!=null?proprio:pressed?instance.click:instance.hover;instance.source.volume=volume*(proprio!=null?.35f:pressed?.22f:.10f);instance.source.Play();
         }
         void OnDestroy(){if(instance==this)instance=null;if(hover!=null)Destroy(hover);if(click!=null)Destroy(click);}
     }

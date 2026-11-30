@@ -24,7 +24,7 @@ namespace ForjaDasMares.Networking
         {
             bool agora = pronto != null && pronto();
             float dt = Time.unscaledDeltaTime;
-            if (agora && !estava) { pop = 1; for (int i = 0; i < 14; i++) Soltar(true); proximoTremor = .6f; }
+            if (agora && !estava) { pop = 1; for (int i = 0; i < 14; i++) Soltar(true); proximoTremor = .6f; SonsDoJogo.Tocar("Super_Pronto", .6f); }
             estava = agora;
             pop = Mathf.MoveTowards(pop, 0, dt * 3.5f);
             float escala = 1, giro = 0;
