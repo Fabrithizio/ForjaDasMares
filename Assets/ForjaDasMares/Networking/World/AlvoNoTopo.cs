@@ -84,7 +84,7 @@ namespace ForjaDasMares.Networking
             if (actor != null && actor.Profile != null)
             {
                 var p = actor.Profile;
-                nome.text = p.displayName + (p.level > 0 ? "  <size=13><color=#A3BFCC>Nv " + p.level + "</color></size>" : "");
+                nome.text = p.displayName + (h.Nivel > 0 ? "  <size=13><color=#A3BFCC>Nv " + h.Nivel + "</color></size>" : "");
                 tipo.text = p.kind == EnemyKind.Boss ? "CHEFE" : p.miniboss ? "ELITE" : "";
                 tipo.color = p.kind == EnemyKind.Boss ? new Color(1f, .55f, .35f) : RusticHudTheme.Gold;
                 return;

@@ -127,7 +127,7 @@ namespace ForjaDasMares.Networking
             if (world == null) yield break;
             yield return null;
             Faixa();
-            world.Enemies.Spawned += Surgiu; world.Enemies.Died += Morreu;
+            world.Enemies.Died += Morreu;
             CriarSegredo();
             CriarMissaoDaLiga();
             // The river can be waded (30% slower); the pool of the spring is deep and stays closed.
@@ -137,7 +137,7 @@ namespace ForjaDasMares.Networking
 
         void OnDestroy()
         {
-            if (world != null && world.Enemies != null) { world.Enemies.Spawned -= Surgiu; world.Enemies.Died -= Morreu; }
+            if (world != null && world.Enemies != null) { world.Enemies.Died -= Morreu; }
             if (segredo != null) WorldClickTarget.Extras.Remove(segredo);
             foreach (var c in cristais) WorldClickTarget.Extras.Remove(c);
             foreach (var c in liga) if (c != null) WorldClickTarget.Extras.Remove(c);
@@ -214,7 +214,7 @@ namespace ForjaDasMares.Networking
             queima = .5f;
             // A part of the maximum life, never a fixed number: more life does not let you stay longer.
             int damage = Mathf.Max(1, Mathf.CeilToInt(health.Maximum * NascenteDoRio.QueimaDoBreu * .5f));
-            health.ApplyPeriodicDamage(Mathf.RoundToInt(damage * Atributos.DanoDosInimigos), "BREU"); // old-scale number (Atributos)
+            health.ApplyPeriodicDamage(damage, "BREU");
             EfeitosDeHabilidade.Explosao(world.Hero.transform.position + Vector3.up * .4f, .5f, Breu, 6);
         }
 
@@ -276,13 +276,6 @@ namespace ForjaDasMares.Networking
         }
 
         // ---------- The drowned captain ----------
-        void Surgiu(EnemyActor actor)
-        {
-            if (actor == null || actor.Profile == null || actor.Profile.kind != EnemyKind.Boss) return;
-            // Test size: a long fight, not an endless one.
-            actor.Health.ApplyAttributes(380, 0); actor.Health.Restore();
-        }
-
         void Morreu(EnemyActor actor)
         {
             if (actor == null) return;

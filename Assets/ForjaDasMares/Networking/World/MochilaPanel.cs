@@ -148,14 +148,12 @@ namespace ForjaDasMares.Networking
 
             // Left: the character, framed by the equipment.
             var hero = Box(equipPage, "Heroi", 0, 80, 580, 640, 22);
-            var art = MenuArtwork.Fill(hero, "Fundo", "MenuArt/RoutesBackdrop", new Color(.55f, .62f, .7f, 1));
-            art.rectTransform.offsetMin = new Vector2(6, 106); art.rectTransform.offsetMax = new Vector2(-6, -6);
-            art.transform.SetAsFirstSibling(); hero.Find("RusticSurface")?.SetAsFirstSibling();
-            var portraitRect = RusticHudTheme.Rect(hero, "Personagem", Top, new Vector2(125, -16), new Vector2(330, 460));
-            portrait = portraitRect.gameObject.AddComponent<RawImage>(); portrait.raycastTarget = false;
+            // The studio (30/11/2026): the hero's own stage fills the whole area above the bar; the slots sit on top of it.
+            var portraitRect = RusticHudTheme.Rect(hero, "Personagem", Top, new Vector2(6, -6), new Vector2(568, 522));
+            portrait = portraitRect.gameObject.AddComponent<RawImage>();
             paperDoll = portraitRect.gameObject.AddComponent<EquipmentPaperDoll>();
             paperDoll.Configure(portrait);
-            paperDoll.SetBackdrop(new Color(0, 0, 0, 0));
+            paperDoll.Studio(568, 522);
 
             for (int i = 0; i < Spaces.Length; i++)
             {
@@ -470,10 +468,29 @@ namespace ForjaDasMares.Networking
         {
             var slot = ForgeSlot.Create(parent, name, new Vector2(x, y), size, caption);
             slot.dragLayer = full;
-            slot.clicked = s => { if (s.content is string id) RuneItem(id); };
-            slot.hovered = ShowDetails;
-            slot.unhovered = _ => tooltip.gameObject.SetActive(false);
+            slot.clicked = s => { if (s.content is string id) RuneTapped(id); };
+            // PC: the details open with the mouse over the rune. Phone: there is no mouse, so the first tap shows the
+            // details and a second tap on the same rune sets it (or takes it out).
+            if (!UnityEngine.Device.Application.isMobilePlatform)
+            {
+                slot.hovered = ShowDetails;
+                slot.unhovered = _ => tooltip.gameObject.SetActive(false);
+            }
             return slot;
+        }
+
+        string runeShown;
+        void RuneTapped(string id)
+        {
+            if (UnityEngine.Device.Application.isMobilePlatform && runeShown != id)
+            {
+                var item = Profile.Item(id);
+                if (item != null) { runeShown = id; ShowItem(item, true); runeFeedback.text = "Toque de novo para " + (Profile.runas != null && Profile.runas.Contains(id) ? "tirar." : "encaixar."); }
+                return;
+            }
+            runeShown = null;
+            tooltip.gameObject.SetActive(false);
+            RuneItem(id);
         }
 
         readonly List<ForgeSlot> itemRuneSockets = new List<ForgeSlot>(), itemRuneStore = new List<ForgeSlot>();
@@ -740,11 +757,11 @@ namespace ForjaDasMares.Networking
             {
                 "Vem do nível e das calças.",
                 "Arma e Forja, aumentado pelo Ataque.",
-                "Aumenta o dano em " + Pct(Atributos.Copo(Atributos.TetoDano, stats.ataque)) + "%.",
-                "Aumenta a armadura em " + Pct(Atributos.Copo(Atributos.TetoArmadura, stats.defesa)) + "%.",
+                "Aumenta o dano em " + Pct(Atributos.Copo(Atributos.TetoDano, stats.ataque, stats.level)) + "%.",
+                "Aumenta a armadura em " + Pct(Atributos.Copo(Atributos.TetoArmadura, stats.defesa, stats.level)) + "%.",
                 "Reduz " + Pct(stats.defense) + "% do dano recebido.",
-                "Velocidade +" + Pct(Atributos.Copo(Atributos.TetoVelocidade, stats.agilidade)) + "%.",
-                "Chance de crítico +" + Pct(Atributos.Copo(Atributos.TetoCritico, stats.sorte)) + "%.",
+                "Velocidade +" + Pct(Atributos.Copo(Atributos.TetoVelocidade, stats.agilidade, stats.level)) + "%.",
+                "Chance de crítico +" + Pct(Atributos.Copo(Atributos.TetoCritico, stats.sorte, stats.level)) + "%.",
                 "5% base, mais a Sorte e o colar.",
                 "Golpe crítico (×" + stats.criticalMultiplier.ToString("0.0#") + ").",
                 "Vem da arma e das luvas.",

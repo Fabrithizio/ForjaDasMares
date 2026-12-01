@@ -106,7 +106,7 @@ namespace ForjaDasMares.Networking
             if (world == null) yield break;
             yield return null;
             Faixa();
-            world.Enemies.Spawned += Surgiu; world.Enemies.Died += Morreu;
+            world.Enemies.Died += Morreu;
             CriarPedra();
             CriarDiario();
             foreach (var c in TrilhosVelhos.Cantos) if (c.tipo == NascenteDoRio.Tipo.Breu) CriarZonaDoBreu(c);
@@ -115,7 +115,7 @@ namespace ForjaDasMares.Networking
 
         void OnDestroy()
         {
-            if (world != null && world.Enemies != null) { world.Enemies.Spawned -= Surgiu; world.Enemies.Died -= Morreu; }
+            if (world != null && world.Enemies != null) { world.Enemies.Died -= Morreu; }
             foreach (var a in alvos) if (a != null) WorldClickTarget.Extras.Remove(a);
         }
 
@@ -192,7 +192,7 @@ namespace ForjaDasMares.Networking
             if (queima > 0) return;
             queima = .5f;
             int damage = Mathf.Max(1, Mathf.CeilToInt(health.Maximum * NascenteDoRio.QueimaDoBreu * .5f));
-            health.ApplyPeriodicDamage(Mathf.RoundToInt(damage * Atributos.DanoDosInimigos), "BREU"); // old-scale number (Atributos)
+            health.ApplyPeriodicDamage(damage, "BREU");
             EfeitosDeHabilidade.Explosao(world.Hero.transform.position + Vector3.up * .4f, .5f, Breu, 6);
         }
 
@@ -243,12 +243,6 @@ namespace ForjaDasMares.Networking
         }
 
         // ---------- The Custódio (boss of the shunting yard) ----------
-        void Surgiu(EnemyActor actor)
-        {
-            if (actor == null || actor.Profile == null || actor.Profile.kind != EnemyKind.Boss) return;
-            actor.Health.ApplyAttributes(520, 0); actor.Health.Restore();
-        }
-
         void Morreu(EnemyActor actor)
         {
             if (actor == null) return;

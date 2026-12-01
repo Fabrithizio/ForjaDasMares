@@ -36,7 +36,8 @@ namespace ForjaDasMares
             {
                 EstadosDeCombate.Of(target).Enfraquecer(.2f, 5);
                 var ailments = target.GetComponent<CombatAilments>() ?? target.gameObject.AddComponent<CombatAilments>();
-                ailments.ApplyBurn(source, 3);
+                // 3% of a blow of the caster's level per tick (level ruler, Atributos).
+                ailments.ApplyBurn(source, Mathf.Max(1, Mathf.RoundToInt(.03f * Atributos.GolpeEsperado(source != null ? source.Nivel : 1))));
             };
             EstadosDeCombate.AoAcertar[Hit("brasa")] = burn;
             EstadosDeCombate.AoAcertar[Shot("brasa")] = burn;

@@ -35,7 +35,7 @@ namespace ForjaDasMares.Networking
             {
                 id = "nascente", lugar = "nascente", npc = "Nara", tipo = Tipo.Principal, titulo = "A Nascente do Rio", quem = "Nara · tenda, no Refúgio",
                 descricao = "O rio está escurecendo e os bichos perto dele foram tomados pelo Breu. A Nara acha que vem de cima, da Nascente. Vá até lá e só olhe. Volte inteiro.",
-                recompensa = "Descobrir o que está escurecendo o rio.",
+                recompensa = "Descobrir o que está escurecendo o rio. Da Liga: um elmo e 80 de ouro.",
                 aceita = () => Historia.Feito("m4_aceita"), feita = () => Habilidades.Aprendeu("rajada"),
                 objetivos = () => new List<Objetivo> { Passo("Chegue à Nascente do Rio (saída sul, rio acima)", Historia.Feito("m4_chegou")), Passo("Descubra o que está escurecendo o rio", Historia.Feito("m4_fonte")), Passo("Conte à Nara", Habilidades.Aprendeu("rajada")) },
                 linha = () => Historia.Feito("m4_fonte") ? "Volte ao Refúgio e conte à Nara." : Historia.Feito("m4_chegou") ? "Descubra o que escurece o rio (Poço da Nascente)." : "Vá até a Nascente do Rio (saída sul)."
@@ -53,7 +53,7 @@ namespace ForjaDasMares.Networking
             {
                 id = "carne", npc = "Brás", recurso = Recursos.Carne, tipo = Tipo.Secundaria, titulo = "Carne para o Brás", quem = "Brás · feira do Refúgio",
                 descricao = "Ninguém mais caça perto do rio: os bichos de lá ficaram de olho roxo e atacam quem passa. A cidade está sem carne.",
-                recompensa = "40 de ouro.",
+                recompensa = "60 de ouro.",
                 aceita = () => Historia.Feito("m2_aceita"), feita = () => Historia.Feito("m2_feita"),
                 objetivos = () => { bool f = Historia.Feito("m2_feita"); return new List<Objetivo> { Junta("Cace bichos tomados perto do rio (sul)", Recursos.Carne, Historia.CarnesPedidas, f), Passo("Entregue a carne ao Brás", f) }; },
                 linha = () => { int n = Recursos.Quantos(Recursos.Carne); return n < Historia.CarnesPedidas ? "Carne (bichos do rio): " + n + "/" + Historia.CarnesPedidas : "Leve a carne ao Brás (feira)."; }

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace ForjaDasMares.Networking.Editor
     [InitializeOnLoad]
     static class AtributosInstaller
     {
-        const int Version = 4; // 2: the amulets are necklaces (Colar slot), not rings · 3: relics and the belt become runes, the earring a necklace, bag of 72 · 4: the belt is the collection rune
+        const int Version = 5; // 2: the amulets are necklaces (Colar slot), not rings · 3: relics and the belt become runes, the earring a necklace, bag of 72 · 4: the belt is the collection rune · 5: starter weapons 180/160/150 damage per second
         const string Pref = "Forja.Atributos.Versao";
         const string CatalogPath = "Assets/ForjaDasMares/Data/Campaign/Forge/Catalog.asset";
         // Ataque, Defesa, Agilidade, Sorte at +12 (total 750; half of each at +0).
@@ -23,6 +24,10 @@ namespace ForjaDasMares.Networking.Editor
         };
 
         public const string CintoTexto = "Runa de coleta: o ouro que cai perto de você (até 4,5 m) vem sozinho até você.";
+        // Damage per second of the starter weapons with their 100 of damage (before the hero's Ataque): the sword hits
+        // closest, so it hits the most; staff and bow shoot from afar (decided 30/11/2026). Only the pause after each
+        // blow changes; the wind-up (and the feel of the hit) stays.
+        static readonly (string id, float dps)[] Iniciais = { ("initiation-warrior", 180f), ("initiation-arcanist", 160f), ("initiation-ranger", 150f) };
         static AtributosInstaller() { EditorApplication.update += Tentar; }
         static void Tentar()
         {
@@ -64,6 +69,20 @@ namespace ForjaDasMares.Networking.Editor
             // 4 (30/11): the belt is the collection rune (ProfileService.CintoDeColeta).
             var cinto = catalog.Find(ProfileService.CintoDeColeta);
             if (cinto != null) { cinto.description = CintoTexto; EditorUtility.SetDirty(cinto); log.AppendLine("runa de coleta: " + cinto.displayName); }
+            foreach (var (id, dps) in Iniciais)
+            {
+                var arma = catalog.Find(id);
+                if (arma == null || arma.attacks == null) continue;
+                foreach (var golpe in arma.attacks.Distinct())
+                {
+                    if (golpe == null) continue;
+                    float ciclo = 100f / dps; // the dps targets were set for a blow of 100 (same proportion at any scale)
+                    float pausa = Mathf.Max(.05f, ciclo - golpe.windup);
+                    if (Mathf.Abs(golpe.recovery - pausa) < .001f) continue;
+                    log.AppendLine(arma.displayName + ": golpe a cada " + (golpe.windup + golpe.recovery).ToString("0.000") + " s -> " + (golpe.windup + pausa).ToString("0.000") + " s (" + dps + " de dano por segundo)");
+                    golpe.recovery = pausa; EditorUtility.SetDirty(golpe);
+                }
+            }
             var brinco = catalog.Find("item-brinco-oceanico");
             if (brinco != null && brinco.slot != EquipmentSlot.Artifact) { brinco.slot = EquipmentSlot.Artifact; EditorUtility.SetDirty(brinco); log.AppendLine("colar: " + brinco.displayName); }
             if (catalog.inventoryCapacity < 72) { log.AppendLine("mochila: " + catalog.inventoryCapacity + " -> 72"); catalog.inventoryCapacity = 72; EditorUtility.SetDirty(catalog); }

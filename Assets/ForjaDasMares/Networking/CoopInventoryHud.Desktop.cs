@@ -140,7 +140,7 @@ namespace ForjaDasMares.Networking
                 var text=new StringBuilder();
                 if(d.displayName.Length>40)Section(text,"NOME COMPLETO",d.displayName);
                 Section(text,"COMO FUNCIONA",ItemDescriptions.RoleSummary(d));
-                Section(text,"IDENTIDADE",RusticHudTheme.SlotName(d.slot)+" · "+RusticHudTheme.ClassNames(d.compatibleHeroes)+" · nível "+d.minimumLevel+(d.twoHanded?"\nDuas mãos":d.allowsOffHand?"\nPermite mão secundária":""));
+                Section(text,"IDENTIDADE",RusticHudTheme.SlotName(d.slot)+" · "+RusticHudTheme.ClassNames(d.compatibleHeroes)+" · nível "+Atributos.NivelDoItem(item)+(d.twoHanded?"\nDuas mãos":d.allowsOffHand?"\nPermite mão secundária":""));
                 if(d.attacks!=null&&d.attacks.Length>0){var attack=d.attacks[0];Section(text,"ATAQUE DA ARMA",Mathf.RoundToInt(attack.damage*channel.Catalog.Rarity(item.rarity).power)+" dano sem bônus do herói\nAlcance  "+attack.range.ToString("0.#")+" m · ciclo "+(attack.windup+attack.recovery).ToString("0.##")+" s\n"+ItemDescriptions.Pattern(attack));}
                 var bonuses=ItemDescriptions.Bonuses(channel.Catalog,item);var bonus=new StringBuilder();for(int i=0;i<bonuses.Length;i++)if(bonuses[i]!=0)bonus.AppendLine("+"+ItemDescriptions.Amount((ItemStat)i,bonuses[i])+" "+ItemDescriptions.Name((ItemStat)i));
                 Section(text,"BÔNUS DO ITEM",bonus.Length>0?bonus.ToString().TrimEnd():"Sem bônus passivos.");

@@ -13,6 +13,9 @@ namespace ForjaDasMares
         // (old saves get theirs when they load). Unique weapons ignore these: theirs are fixed (Atributos.Unica).
         public int ataque, defesa, agilidade, sorte;
         public bool atributos;
+        // Item level (30/11/2026): the level of the enemy it came from or of the hero who got it. Its numbers grow
+        // 20% per level (Atributos.Escala) and the hero needs this level to wear it. 0 = save from before the ruler.
+        public int nivel;
         // Negociável until first equipped; then Vinculada for good (can't be sold to other players). Forging doesn't bind.
         public bool vinculada;
         // Luck stored by failed +11 → +12 tries with Nv5 stones (+1% each, up to 10). Stays on the item, even if sold.

@@ -14,9 +14,15 @@ namespace ForjaDasMares.Networking
         static readonly Vector2 WindowSize = new Vector2(1180, 660);
         static readonly Vector2 Top = new Vector2(0, 1);
 
-        // Shop: the three starter weapons and a simple ring.
-        static readonly string[] ShopItems = { "initiation-warrior", "initiation-arcanist", "initiation-ranger", "item-anel-de-cobre-simples" };
-        static readonly int[] ShopPrices = { 45, 45, 45, 35 };
+        // Shop: the starter weapons and the first clothes and rings (Fabricio, 30/11: a way to get stronger at the start).
+        // Everything Common, at the buyer's level (its numbers follow the level ruler).
+        static readonly string[] ShopItems =
+        {
+            "initiation-warrior", "initiation-arcanist", "initiation-ranger",
+            "item-tunica-do-aprendiz", "item-elmo-do-templo", "item-botas-reforcadas",
+            "item-luvas-runicas", "item-anel-de-cobre-simples", "item-anel-da-vitalidade",
+        };
+        static readonly int[] ShopPrices = { 45, 45, 45, 30, 35, 35, 40, 30, 45 };
         static readonly string[] Falas =
         {
             "\"Ferro bom aguenta o martelo. Gente boa também.\"",
@@ -28,7 +34,8 @@ namespace ForjaDasMares.Networking
         RegionalInventory inventory;
         ForgePanel forge;
         RectTransform full, window, home, shopView, embers;
-        Text goldText, bagText, feedback, quote;
+        Text goldText, bagText, feedback, quote, infoText;
+        RectTransform info;
         readonly List<Button> buyButtons = new List<Button>();
         readonly List<RectTransform> sparks = new List<RectTransform>();
         readonly List<float> sparkSpeed = new List<float>();
@@ -68,11 +75,11 @@ namespace ForjaDasMares.Networking
             home = Area(right, "Portas");
             var weapon = inventory.Catalog.Find(ShopItems[0]);
             var ring = inventory.Catalog.Find(ShopItems[3]);
-            Door(home, 0, "LOJA", "Armas de aprendiz e anéis simples para começar a jornada.", ItemArt(weapon, out Rect uvA), uvA, null, OpenShopView);
+            Door(home, 0, "LOJA", "Armas, roupas e anéis para começar a jornada.", ItemArt(weapon, out Rect uvA), uvA, OpenShopView);
             Door(home, 1, "FORJA", "Fortaleça arma, cabeça, armadura, luvas e botas até o +12. Junte pedras para subir de nível.",
-                Resources.Load<Texture2D>("Forge/pedra_nv5"), ForgeSlot.FullUv, null, () => OpenForge(ForgePanel.Fortalecer));
+                Resources.Load<Texture2D>("Forge/pedra_nv5"), ForgeSlot.FullUv, () => OpenForge(ForgePanel.Fortalecer));
             Door(home, 2, "FUSÃO", "Junte dois itens iguais: o seu ganha 20% dos atributos do outro. Nunca falha.",
-                ItemArt(ring, out Rect uvB), uvB, ItemArt(ring, out _), () => OpenForge(ForgePanel.Fusao));
+                ItemArt(ring, out Rect uvB), uvB, () => OpenForge(ForgePanel.Fusao));
 
             BuildShopView(right);
             feedback = Label(right, "", 28, 548, 690, 40, 16, TextAnchor.MiddleCenter); feedback.color = RusticHudTheme.Parchment;
@@ -87,14 +94,11 @@ namespace ForjaDasMares.Networking
             bool hasArt = Resources.Load<Texture2D>("MenuArt/ForjaDoTeo") != null;
             var art = MenuArtwork.Fill(banner, "Arte", hasArt ? "MenuArt/ForjaDoTeo" : "MenuArt/RoutesBackdrop", hasArt ? Color.white : new Color(1f, .62f, .38f, 1));
             art.rectTransform.offsetMin = new Vector2(6, 6); art.rectTransform.offsetMax = new Vector2(-6, -6);
-            // A warm glow from the furnace and a dark fade at the bottom for the text.
-            var glow = RusticHudTheme.Rect(banner, "Fornalha", new Vector2(.5f, 0), new Vector2(0, 230), new Vector2(380, 380));
-            var glowGraphic = glow.gameObject.AddComponent<RoundedHudGraphic>(); glowGraphic.radius = 190; glowGraphic.border = 0; glowGraphic.raycastTarget = false;
-            glowGraphic.color = new Color(1f, .45f, .12f, hasArt ? .08f : .18f);
-            var fade = RusticHudTheme.Rect(banner, "Sombra", Vector2.zero, Vector2.zero, Vector2.zero);
-            fade.anchorMax = new Vector2(1, .5f); fade.offsetMin = new Vector2(6, 6); fade.offsetMax = new Vector2(-6, 0);
-            var fadeGraphic = fade.gameObject.AddComponent<RoundedHudGraphic>(); fadeGraphic.radius = 18; fadeGraphic.border = 0; fadeGraphic.raycastTarget = false;
-            fadeGraphic.gradient = true; fadeGraphic.color = new Color(.02f, .012f, .008f, .96f); fadeGraphic.topColor = new Color(.02f, .012f, .008f, 0);
+            // A dark plate under the text, so it reads over any picture.
+            var plate = RusticHudTheme.Rect(banner, "Placa", Vector2.zero, Vector2.zero, Vector2.zero);
+            plate.anchorMax = new Vector2(1, 0); plate.offsetMin = new Vector2(6, 6); plate.offsetMax = new Vector2(-6, 210);
+            var plateGraphic = plate.gameObject.AddComponent<RoundedHudGraphic>(); plateGraphic.radius = 16; plateGraphic.border = 0; plateGraphic.raycastTarget = false;
+            plateGraphic.color = new Color(.02f, .012f, .008f, .82f);
             embers = RusticHudTheme.Rect(banner, "Brasas", Vector2.zero, Vector2.zero, Vector2.zero);
             embers.anchorMax = Vector2.one; embers.offsetMin = embers.offsetMax = Vector2.zero;
             for (int i = 0; i < 18; i++)
@@ -108,9 +112,14 @@ namespace ForjaDasMares.Networking
             title.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .9f);
             Label(banner, "Mestre artesão do Refúgio do Último Sino", 28, 518, 380, 24, 16, TextAnchor.MiddleLeft).color = new Color(1f, .78f, .5f);
             quote = Label(banner, "", 28, 552, 376, 80, 16, TextAnchor.UpperLeft); quote.color = RusticHudTheme.Parchment; quote.fontStyle = FontStyle.Italic;
+            // The card of a piece for sale: over the picture while the mouse is on it (PC) or after a tap (phone).
+            info = RusticHudTheme.Rect(banner, "FichaDaLoja", Top, new Vector2(14, -14), new Vector2(402, 632));
+            var infoBack = RusticHudTheme.Panel(info, new Color(.02f, .05f, .06f, .96f), 18); infoBack.borderColor = GoldBorder; infoBack.border = 2; infoBack.raycastTarget = false;
+            infoText = Label(info, "", 24, 22, 356, 590, 17, TextAnchor.UpperLeft); infoText.color = RusticHudTheme.Parchment; infoText.supportRichText = true;
+            info.gameObject.SetActive(false);
         }
 
-        void Door(RectTransform parent, int index, string title, string text, Texture art, Rect uv, Texture second, UnityEngine.Events.UnityAction action)
+        void Door(RectTransform parent, int index, string title, string text, Texture art, Rect uv, UnityEngine.Events.UnityAction action)
         {
             var button = RusticHudTheme.Button(parent, "Porta" + title, Top, new Vector2(24, -74 - index * 156), new Vector2(692, 142), "", action);
             var back = button.GetComponent<RoundedHudGraphic>();
@@ -119,8 +128,7 @@ namespace ForjaDasMares.Networking
             var tile = RusticHudTheme.Rect(button.transform, "Arte", Top, new Vector2(14, -11), new Vector2(120, 120));
             var tileBack = tile.gameObject.AddComponent<RoundedHudGraphic>(); tileBack.radius = 16; tileBack.border = 1.5f; tileBack.raycastTarget = false;
             tileBack.gradient = true; tileBack.color = new Color(.12f, .06f, .02f, 1); tileBack.topColor = new Color(.3f, .16f, .05f, 1); tileBack.borderColor = new Color(1f, .7f, .35f, .7f);
-            if (second != null) Picture(tile, second, uv, new Vector2(8, -30), 76, .55f);
-            Picture(tile, art, uv, second != null ? new Vector2(36, -8) : new Vector2(10, -10), second != null ? 80 : 100, 1);
+            Picture(tile, art, uv, new Vector2(10, -10), 100, 1);
             var name = Label((RectTransform)button.transform, title, 156, 22, 420, 40, 30, TextAnchor.MiddleLeft); name.color = RusticHudTheme.Gold; name.fontStyle = FontStyle.Bold;
             var about = Label((RectTransform)button.transform, text, 158, 64, 440, 60, 16, TextAnchor.UpperLeft); about.color = RusticHudTheme.Parchment;
             Label((RectTransform)button.transform, "›", 618, 30, 60, 80, 64, TextAnchor.MiddleCenter).color = RusticHudTheme.Gold;
@@ -151,34 +159,46 @@ namespace ForjaDasMares.Networking
                 var item = inventory.Catalog.Find(ShopItems[i]);
                 if (item == null) { buyButtons.Add(null); continue; }
                 int index = i;
-                var card = RusticHudTheme.Rect(shopView, "Item" + i, Top, new Vector2(24 + (i % 2) * 352, -124 - (i / 2) * 166), new Vector2(340, 154));
-                var g = RusticHudTheme.Panel(card, new Color(.03f, .07f, .085f, 1), 16); g.gradient = true; g.topColor = new Color(.07f, .13f, .15f, 1); g.borderColor = new Color(.86f, .66f, .32f, .55f); g.border = 1.5f;
-                var tile = RusticHudTheme.Rect(card, "Arte", Top, new Vector2(12, -12), new Vector2(96, 96));
-                var tileBack = tile.gameObject.AddComponent<RoundedHudGraphic>(); tileBack.radius = 12; tileBack.border = 1.5f; tileBack.raycastTarget = false;
+                // 3 columns × 3 rows of cards.
+                var card = RusticHudTheme.Rect(shopView, "Item" + i, Top, new Vector2(24 + (i % 3) * 232, -122 - (i / 3) * 140), new Vector2(222, 132));
+                var g = RusticHudTheme.Panel(card, new Color(.03f, .07f, .085f, 1), 14); g.gradient = true; g.topColor = new Color(.07f, .13f, .15f, 1); g.borderColor = new Color(.86f, .66f, .32f, .55f); g.border = 1.5f;
+                var tile = RusticHudTheme.Rect(card, "Arte", Top, new Vector2(10, -10), new Vector2(74, 74));
+                var tileBack = tile.gameObject.AddComponent<RoundedHudGraphic>(); tileBack.radius = 10; tileBack.border = 1.5f; tileBack.raycastTarget = false;
                 tileBack.color = new Color(.05f, .1f, .12f, 1); tileBack.borderColor = RusticHudTheme.Parchment;
-                Picture(tile, ItemArt(item, out Rect uv), uv, new Vector2(4, -4), 88, 1);
-                var name = Label(card, item.displayName, 120, 12, 212, 26, 17, TextAnchor.MiddleLeft); name.color = RusticHudTheme.Gold; name.fontStyle = FontStyle.Bold;
-                Label(card, "Comum · " + RusticHudTheme.SlotName(item.slot), 120, 38, 212, 20, 14, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
-                Label(card, MainBonus(item), 120, 60, 212, 40, 14, TextAnchor.UpperLeft).color = RusticHudTheme.Parchment;
-                var buy = RusticHudTheme.Button(card, "Comprar", Top, new Vector2(120, -106), new Vector2(206, 38), "COMPRAR · " + ShopPrices[i] + " OURO", () => Buy(index));
-                buy.GetComponentInChildren<Text>().fontSize = 14;
+                Picture(tile, ItemArt(item, out Rect uv), uv, new Vector2(3, -3), 68, 1);
+                var name = Label(card, item.displayName, 92, 8, 124, 40, 14, TextAnchor.UpperLeft); name.color = RusticHudTheme.Gold; name.fontStyle = FontStyle.Bold;
+                Label(card, RusticHudTheme.SlotName(item.slot), 92, 50, 124, 18, 13, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
+                var buy = RusticHudTheme.Button(card, "Comprar", Top, new Vector2(10, -92), new Vector2(202, 32), "COMPRAR · " + ShopPrices[i] + " OURO", () => Buy(index));
+                buy.GetComponentInChildren<Text>().fontSize = 13;
                 buy.GetComponent<RoundedHudGraphic>().borderColor = GoldBorder;
                 buyButtons.Add(buy);
+                // Mouse over (PC) or tap on the card (phone): its card on the left.
+                var trigger = card.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+                AddTrigger(trigger, UnityEngine.EventSystems.EventTriggerType.PointerEnter, () => ShowInfo(index));
+                AddTrigger(trigger, UnityEngine.EventSystems.EventTriggerType.PointerClick, () => ShowInfo(index));
+                if (!UnityEngine.Device.Application.isMobilePlatform) AddTrigger(trigger, UnityEngine.EventSystems.EventTriggerType.PointerExit, HideInfo);
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Test line: the unique weapons without depending on luck. Not in the final build.
-            var test = RusticHudTheme.Button(shopView, "Teste", Top, new Vector2(24, -464), new Vector2(692, 38), "TESTE · pegar Bumerangue do Coração + Perdição de Netuno grátis", GiveTestItems);
-            test.GetComponentInChildren<Text>().fontSize = 14; test.GetComponentInChildren<Text>().color = new Color(1f, .62f, .82f);
+            var test = RusticHudTheme.Button(shopView, "Teste", Top, new Vector2(420, -70), new Vector2(296, 40), "TESTE · armas Únicas grátis", GiveTestItems);
+            test.GetComponentInChildren<Text>().fontSize = 13; test.GetComponentInChildren<Text>().color = new Color(1f, .62f, .82f);
 #endif
         }
 
-        static string MainBonus(EquipmentDefinition item)
+        static void AddTrigger(UnityEngine.EventSystems.EventTrigger trigger, UnityEngine.EventSystems.EventTriggerType type, System.Action action)
         {
-            var bonus = Atributos.BonusDe(item.slot);
-            float value = Atributos.ValorDoBonus(item, new ItemInstance { rarity = ItemRarity.Common });
-            string name = bonus == Atributos.Bonus.Dano ? "Dano" : bonus == Atributos.Bonus.Armadura ? "Armadura" : bonus == Atributos.Bonus.Vida ? "Vida" : bonus == Atributos.Bonus.Critico ? "Crítico" : "Bônus";
-            return bonus == Atributos.Bonus.Nenhum ? "" : name + " " + Mathf.RoundToInt(value) + " · atributos sorteados";
+            var entry = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = type };
+            entry.callback.AddListener(_ => action());
+            trigger.triggers.Add(entry);
         }
+        void ShowInfo(int index)
+        {
+            var item = inventory.Catalog.Find(ShopItems[index]);
+            if (item == null) return;
+            infoText.text = ItemDescriptions.ForSale(item, inventory.Service.NivelDoHeroi);
+            info.gameObject.SetActive(true);
+        }
+        void HideInfo() => info.gameObject.SetActive(false);
 
         static RectTransform Box(RectTransform parent, string name, float x, float y, float width, float height)
         {
@@ -227,8 +247,8 @@ namespace ForjaDasMares.Networking
             block?.Invoke(false);
         }
 
-        void OpenHome() { home.gameObject.SetActive(true); shopView.gameObject.SetActive(false); Refresh(); }
-        void OpenShopView() { home.gameObject.SetActive(false); shopView.gameObject.SetActive(true); feedback.text = "Equipamentos comuns. Os atributos de cada um são sorteados."; Refresh(); }
+        void OpenHome() { home.gameObject.SetActive(true); shopView.gameObject.SetActive(false); HideInfo(); Refresh(); }
+        void OpenShopView() { home.gameObject.SetActive(false); shopView.gameObject.SetActive(true); feedback.text = "Tudo comum e do seu nível. Os atributos de cada peça são sorteados."; Refresh(); }
         void OpenForge(int mode) { feedback.text = ""; forge?.Open(mode); }
 
         void Buy(int index)

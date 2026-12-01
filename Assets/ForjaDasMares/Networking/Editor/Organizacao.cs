@@ -22,11 +22,14 @@ namespace ForjaDasMares.Networking.Editor
     public static class Organizacao
     {
         const int Version = 4; // 2: last live files of the old bodies moved to their proper folders · 3: Modelos 3D/Armas · 4: cajado and arco
+        const int AuditoriaVersion = 1;
         static Organizacao() { EditorApplication.update += Tentar; }
         static void Tentar()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
             EditorApplication.update -= Tentar;
+            // A fresh audit by itself when asked (30/11: the big clean-up of everything old), without redoing the rest.
+            if (EditorPrefs.GetInt("Forja.Auditoria.Versao", 0) < AuditoriaVersion) { EditorPrefs.SetInt("Forja.Auditoria.Versao", AuditoriaVersion); Auditoria(); }
             if (EditorPrefs.GetInt("Forja.Organizacao.Versao", 0) >= Version) return;
             EditorPrefs.SetInt("Forja.Organizacao.Versao", Version);
             Organizar();

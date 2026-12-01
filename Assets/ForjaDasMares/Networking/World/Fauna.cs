@@ -110,7 +110,10 @@ namespace ForjaDasMares.Networking
                 acerto.center = new Vector3(0, .9f, body != null ? body.center.z : 0); acerto.size = new Vector3(wide, 1.8f, longo);
                 foreach (var c in GetComponentsInChildren<Collider>()) c.gameObject.layer = layer;
                 health = gameObject.AddComponent<Health>();
-                health.Configure(especie == Especie.Javali ? 60 : 45, CombatFaction.Enemy);
+                // Taken by the Breu: an enemy of the area's level (NivelDosInimigos), its numbers as proportions.
+                int nivel = NivelDosInimigos.DaArea(world.Hero.GetComponent<Health>()?.Nivel ?? 1);
+                health.Configure(Atributos.VidaDoInimigo(nivel, especie == Especie.Javali ? 60 : 45), CombatFaction.Enemy);
+                health.DefinirNivel(nivel, Atributos.EscalaDoDanoDoInimigo(nivel));
                 health.Impact += (dir, force) => { if (agent.enabled && agent.isOnNavMesh) agent.Move(new Vector3(dir.x, 0, dir.z).normalized * force * .25f); };
                 golpe = ScriptableObject.CreateInstance<AttackDefinition>();
                 golpe.damage = especie == Especie.Javali ? 12 : 9; golpe.knockback = 3; golpe.range = 1.4f; golpe.arc = 360; golpe.color = Roxo;

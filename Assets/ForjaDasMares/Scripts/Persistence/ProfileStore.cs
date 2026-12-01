@@ -101,10 +101,13 @@ namespace ForjaDasMares
             void Roll(List<ItemInstance> list)
             {
                 if (list == null) return;
+                int nivelDoHeroi = ProgressionStats.Level(profile.experience, catalog.maximumLevel);
                 foreach (var item in list)
                 {
                     if (item == null) continue;
                     var data = catalog.Find(item.definitionId);
+                    // Saves from before the level ruler: the item gets the hero's level and new attributes on the new scale.
+                    if (item.nivel <= 0) { item.nivel = nivelDoHeroi; item.atributos = false; }
                     if (!item.atributos)
                     {
                         int seed = 17; foreach (char c in item.instanceId ?? "") seed = unchecked(seed * 31 + c);
@@ -115,7 +118,7 @@ namespace ForjaDasMares
                     item.modifiers?.Clear();
                     if (data != null)
                         for (int i = 0; i < Atributos.Quantos; i++)
-                            Atributos.Definir(item, (Atributos.Tipo)i, Mathf.Clamp(Atributos.Valor(item, (Atributos.Tipo)i), 0, Atributos.Teto(data.slot, item.rarity, (Atributos.Tipo)i)));
+                            Atributos.Definir(item, (Atributos.Tipo)i, Mathf.Clamp(Atributos.Valor(item, (Atributos.Tipo)i), 0, Atributos.Teto(data, item, (Atributos.Tipo)i)));
                 }
             }
             Roll(profile.inventory); Roll(profile.deliveries);
@@ -181,13 +184,14 @@ namespace ForjaDasMares
         {
             if (item != null && (item.forgeLevel < 0 || item.forgeLevel > ForgeRules.MaxLevel)) throw new InvalidDataException("Nível de Forja inválido.");
             if (item != null && (item.sorteDaForja < 0 || item.sorteDaForja > ForgeRules.MaxStoredLuck)) throw new InvalidDataException("Sorte da Forja inválida.");
+            if (item != null && (item.nivel < 1 || item.nivel > Atributos.NivelMaximo + 5)) throw new InvalidDataException("Nível do item inválido.");
             if (item == null || string.IsNullOrWhiteSpace(item.instanceId) || item.instanceId.Length > 64 || !ids.Add(item.instanceId) || catalog.Find(item.definitionId) == null || !Enum.IsDefined(typeof(ItemRarity), item.rarity) || item.modifiers == null || item.modifiers.Count != 0) throw new InvalidDataException("Item inválido ou duplicado.");
             // The 4 attributes (30/11/2026): never above the piece's ceiling for its rarity.
             var data = catalog.Find(item.definitionId);
             for (int i = 0; i < Atributos.Quantos; i++)
             {
                 int value = Atributos.Valor(item, (Atributos.Tipo)i);
-                if (value < 0 || value > Atributos.Teto(data.slot, item.rarity, (Atributos.Tipo)i)) throw new InvalidDataException("Atributo fora dos limites.");
+                if (value < 0 || value > Atributos.Teto(data, item, (Atributos.Tipo)i)) throw new InvalidDataException("Atributo fora dos limites.");
             }
         }
     }

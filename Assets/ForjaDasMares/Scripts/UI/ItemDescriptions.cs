@@ -161,6 +161,7 @@ namespace ForjaDasMares
             if(item.forgeLevel>0)text.Append("  <b><color="+ForgeColor(item.forgeLevel)+">+"+item.forgeLevel+(item.forgeLevel>=ForgeRules.MaxLevel?"  FORJA MÁXIMA":"")+"</color></b>");
             text.AppendLine();
             text.AppendLine("<color="+RarityColor(d,item)+">"+(d.unique?"Única":RusticHudTheme.RarityName(item.rarity))+"</color> · "+PieceName(d)+"  "+BindTag(item));
+            text.AppendLine("<color=#f0a35e>Item nível "+Atributos.NivelDoItem(item)+"</color>");
             text.AppendLine();
             if(d.rune){text.AppendLine(!string.IsNullOrEmpty(d.description)?"<color=#e8d9b0>"+d.description+"</color>":"<color=#9fb3b8>Runa: o efeito dela chega numa atualização.</color>");text.AppendLine("<color=#9fb3b8>Encaixe na aba Runas para usar.</color>");text.AppendLine("<color=#7d9095>Reciclagem: "+InventoryRules.SellValue(catalog,item)+" ouro</color>");return text.ToString();}
             var other=compare!=null?catalog.Find(compare.definitionId):null;
@@ -178,7 +179,7 @@ namespace ForjaDasMares
             for(int i=0;i<Atributos.Quantos;i++)
             {
                 var tipo=(Atributos.Tipo)i;int v=Atributos.DoItem(d,item,tipo);
-                int teto=d.unique&&d.uniqueAttributes!=null&&d.uniqueAttributes.Length>i?d.uniqueAttributes[i]:Atributos.Teto(d.slot,item.rarity,tipo);
+                int teto=Atributos.Teto(d,item,tipo);
                 text.Append(AttributeName(tipo)+"  <b>"+v+"</b><color=#7d9095> / "+teto+"</color>");
                 if(other!=null)text.Append(Delta(v-Atributos.DoItem(other,compare,tipo),"0",1));
                 text.AppendLine();
@@ -193,6 +194,42 @@ namespace ForjaDasMares
         }
         // Negociável = can still be sold to other players; Vinculada = equipped once, stays with you.
         public static string BindTag(ItemInstance item)=>item.vinculada?"<color=#e08a5a>Vinculada</color>":"<color=#72D7A0>Negociável</color>";
+        // A piece for sale (Téo's shop): what it will be at the buyer's level, Common. The 4 attributes are rolled at the
+        // purchase, so they show as "?" with the range they can fall in.
+        public static string ForSale(EquipmentDefinition d, int nivel)
+        {
+            if (d == null) return "";
+            var sample = new ItemInstance { rarity = ItemRarity.Common, nivel = nivel };
+            var text = new StringBuilder();
+            text.AppendLine("<size=20><b>" + d.displayName + "</b></size>");
+            text.AppendLine("<color=#d8d2c4>Comum</color> · " + PieceName(d) + " · <color=#f0a35e>Item nível " + nivel + "</color>");
+            text.AppendLine();
+            float valor = Atributos.ValorDoBonus(d, sample);
+            switch (Atributos.BonusDe(d.slot))
+            {
+                case Atributos.Bonus.Dano: text.AppendLine("<b>Dano  " + Mathf.Max(1, Mathf.RoundToInt(valor)) + "</b>" + (d.slot == EquipmentSlot.MainHand ? " por golpe" : "")); break;
+                case Atributos.Bonus.Armadura: text.AppendLine("<b>Armadura  " + Mathf.Max(1, Mathf.RoundToInt(valor)) + "</b>"); break;
+                case Atributos.Bonus.Vida: text.AppendLine("<b>Vida  " + Mathf.Max(1, Mathf.RoundToInt(valor)) + "</b>"); break;
+                case Atributos.Bonus.VelocidadeDeAtaque: text.AppendLine("<b>Velocidade de ataque  +" + Mathf.RoundToInt(valor * 100) + "%</b>"); break;
+                case Atributos.Bonus.VelocidadeDeMovimento: text.AppendLine("<b>Velocidade  +" + Mathf.RoundToInt(valor * 100) + "%</b>"); break;
+                case Atributos.Bonus.Critico: text.AppendLine("<b>Chance de crítico  +" + Mathf.RoundToInt(valor * 100) + "%</b>"); break;
+            }
+            text.AppendLine();
+            for (int i = 0; i < Atributos.Quantos; i++)
+            {
+                var tipo = (Atributos.Tipo)i;
+                int max = Atributos.Teto(d.slot, ItemRarity.Common, tipo, nivel);
+                if (max <= 0) continue;
+                int min = Mathf.CeilToInt(max * Atributos.SorteioMinimo);
+                text.AppendLine(AttributeName(tipo) + "   <b><color=#e8b04a>?</color></b>   <color=#9fb3b8>(" + (min == max ? max.ToString() : min + " a " + max) + ")</color>");
+            }
+            string super = d.slot == EquipmentSlot.MainHand ? MecanicasDeArma.NomeDaSuper(d) : null;
+            if (!string.IsNullOrEmpty(super)) { text.AppendLine(); text.AppendLine("<color=#e8b04a>Super:</color> " + super); }
+            text.AppendLine();
+            text.Append("<color=#9fb3b8>Os atributos são sorteados na compra.</color>");
+            return text.ToString();
+        }
+
         public static string AttributeName(Atributos.Tipo tipo)=>tipo==Atributos.Tipo.Ataque?"Ataque":tipo==Atributos.Tipo.Defesa?"Defesa":tipo==Atributos.Tipo.Agilidade?"Agilidade":"Sorte";
         static string BonusName(Atributos.Bonus b)=>b==Atributos.Bonus.Dano?"Dano":b==Atributos.Bonus.Armadura?"Armadura":b==Atributos.Bonus.Vida?"Vida":b==Atributos.Bonus.VelocidadeDeAtaque?"Velocidade de ataque":b==Atributos.Bonus.VelocidadeDeMovimento?"Velocidade de movimento":"Chance de crítico";
         static string BonusValue(Atributos.Bonus b,float v)=>b==Atributos.Bonus.Dano||b==Atributos.Bonus.Armadura||b==Atributos.Bonus.Vida?Mathf.RoundToInt(v).ToString():"+"+(v*100).ToString("0.#")+"%";

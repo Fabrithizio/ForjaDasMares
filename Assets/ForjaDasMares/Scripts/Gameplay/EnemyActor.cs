@@ -36,7 +36,8 @@ namespace ForjaDasMares
             Bind(); live = false; profile = data; pool = registry; summoner = owner; recycleTime = 0;arrival=Mathf.Clamp(Mathf.Max(data.spawnWarning,registry.MinimumSpawnWarning),0,2);ArrivalView();(GetComponent<ActorImpactFeedback>()??gameObject.AddComponent<ActorImpactFeedback>()).Configure(health,data.feedback);
             brain.enabled=combat.enabled=motor.enabled=enabled=true;
             transform.SetPositionAndRotation(position, Quaternion.identity);
-            guard.Configure(brain); health.ConfigureDefense(guard); health.Configure(data.maximumHealth, CombatFaction.Enemy, data.armor);
+            guard.Configure(brain); health.ConfigureDefense(guard); int nivel = NivelDosInimigos.Para(data, target != null ? target.Nivel : 1);
+            health.Configure(Atributos.VidaDoInimigo(nivel, data.maximumHealth), CombatFaction.Enemy, data.armor); health.DefinirNivel(nivel, Atributos.EscalaDoDanoDoInimigo(nivel));
             motor.Prepare(data); combat.Prepare(this, target, registry, shots, warnings, targets, geometry); brain.Prepare(this, target, geometry); presentation.Prepare(data);
             live = true; gameObject.SetActive(true);
             if (!motor.Activate()) { Recycle(); return false; }
@@ -59,7 +60,7 @@ namespace ForjaDasMares
             live = false; profile = data; recycleTime = 0;arrival=Mathf.Clamp(warning,0,2);ArrivalView();(GetComponent<ActorImpactFeedback>()??gameObject.AddComponent<ActorImpactFeedback>()).Configure(health,data.feedback);
             brain.enabled = combat.enabled = motor.enabled = enabled = false;
             motor.Deactivate(); gameObject.SetActive(true);
-            health.SetReplicaState(hitPoints, maximum);
+            health.SetReplicaState(hitPoints, maximum); health.DefinirNivel(NivelDosInimigos.Para(data, 1));
             presentation.ShowReplica(data, state, hitPoints > 0,opening);
         }
         void OnDestroy() { if (bound && health != null) health.Changed -= OnHealthChanged; }

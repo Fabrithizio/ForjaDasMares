@@ -233,8 +233,8 @@ namespace ForjaDasMares.Networking
                     if(rowBadges[i]!=null)
                     {
                         bool compatible=(definition.compatibleHeroes&channel.Catalog.Hero(ActiveActor.Roster.Current.heroId).affinity)!=0;
-                        bool level=ProgressionStats.Level(profile.experience,channel.Catalog.maximumLevel)>=definition.minimumLevel;
-                        rowBadges[i].text=!compatible?"OUTRA CLASSE":!level?"REQUER NV "+definition.minimumLevel:RusticHudTheme.RarityName(item.rarity)+" · "+ShortSlot(definition.slot);
+                        bool level=ProgressionStats.Level(profile.experience,channel.Catalog.maximumLevel)>=Atributos.NivelDoItem(item);
+                        rowBadges[i].text=!compatible?"OUTRA CLASSE":!level?"REQUER NV "+Atributos.NivelDoItem(item):RusticHudTheme.RarityName(item.rarity)+" · "+ShortSlot(definition.slot);
                         rowBadges[i].color=compatible&&level?RusticHudTheme.Muted:new Color(1,.58f,.42f);
                         icons[i].color=compatible&&level?Color.white:new Color(.6f,.6f,.6f,1);
                     }

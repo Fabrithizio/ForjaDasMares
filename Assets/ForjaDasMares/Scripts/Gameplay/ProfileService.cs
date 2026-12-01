@@ -23,7 +23,7 @@ namespace ForjaDasMares
                     if(System.IO.File.Exists(store.Path+".bak"))System.IO.File.Copy(store.Path+".bak",store.Path+".bak"+suffix);
                 }
                 Profile = new PlayerProfile(); var random = new System.Random(607);
-                if(grantStarters)foreach (var id in catalog.starterItems) Profile.inventory.Add(LootGenerator.Create(catalog, id, ItemRarity.Common, random));
+                if(grantStarters)foreach (var id in catalog.starterItems) Profile.inventory.Add(LootGenerator.Create(catalog, id, ItemRarity.Common, random, 1));
                 store.Save(Profile, catalog);
             }
             Profile.starterGranted??=new System.Collections.Generic.List<string>();
@@ -44,7 +44,7 @@ namespace ForjaDasMares
                 {
                     if((heroId!=null&&heroId!=rule.heroId)||next.starterGranted.Contains(rule.heroId))continue;
                     if(next.inventory.Count+next.deliveries.Count>=510)continue;
-                    var item=LootGenerator.Create(catalog,rule.itemId,ItemRarity.Common,new System.Random(607));
+                    var item=LootGenerator.Create(catalog,rule.itemId,ItemRarity.Common,new System.Random(607),1);
                     bool space=InventoryRules.BagCount(next)<catalog.inventoryCapacity||string.IsNullOrEmpty(next.Loadout(rule.heroId)?.items[0]);
                     if(space)next.inventory.Add(item);else next.deliveries.Add(item);
                     var set=next.Loadout(rule.heroId);if(set==null){set=new HeroLoadout{heroId=rule.heroId};next.loadouts.Add(set);}
@@ -145,7 +145,7 @@ namespace ForjaDasMares
             if(InventoryRules.BagCount(Profile)>=catalog.inventoryCapacity){Message="Mochila cheia.";return false;}
             return Transaction(next=>
             {
-                next.inventory.Add(LootGenerator.Create(catalog,definitionId,ItemRarity.Common,new System.Random()));
+                next.inventory.Add(LootGenerator.Create(catalog,definitionId,ItemRarity.Common,new System.Random(),NivelDoHeroi));
                 next.coins-=price;
             },definition.displayName+" foi para a mochila.");
         }
@@ -158,7 +158,7 @@ namespace ForjaDasMares
             if(Profile.inventory.Exists(item=>item.definitionId==definitionId)){Message="Você já tem "+definition.displayName+". Abra a mochila (I) para equipar.";return false;}
             if(Profile.expedition!=null){Message="Finalize a expedição antes de pegar o item.";return false;}
             if(InventoryRules.BagCount(Profile)>=catalog.inventoryCapacity){Message="Mochila cheia.";return false;}
-            return Transaction(next=>next.inventory.Add(LootGenerator.Create(catalog,definitionId,rarity,new System.Random())),
+            return Transaction(next=>next.inventory.Add(LootGenerator.Create(catalog,definitionId,rarity,new System.Random(),NivelDoHeroi)),
                 definition.displayName+" foi para a mochila. Abra com I para equipar.");
         }
         // ---- Forja (melhoria de armas). Quando houver servidor, o sorteio passa a ser feito lá. ----
@@ -211,6 +211,65 @@ namespace ForjaDasMares
             success = saved && won;
             return saved;
         }
+        // The hero's level (items bought or granted get it as their item level).
+        public int NivelDoHeroi => ProgressionStats.Level(Profile.experience, catalog.maximumLevel);
+
+        // ---- Forge transfer (Fabricio, 30/11: "não tenho pedras para upar todas as armas") ----
+        // Moves the Forge level of one piece to another of the same kind (weapon to weapon, boots to boots...): the
+        // new one gets the level (and the stored luck), the old one goes back to +0. Costs gold, never fails.
+        // Únicas too (Fabricio, 30/11): only the level moves; a weapon whose look changes with the level (Bumerangue
+        // Nv 1/2/3) takes the look of its new level, and the one that goes back to +0 its first look. A bound piece binds
+        // the one that receives.
+        public static int CustoDaTransferencia(int nivelDaForja) => 30 * nivelDaForja * nivelDaForja;
+        public string MotivoSemTransferencia(string fromId, string toId)
+        {
+            if (Profile.expedition != null) return "Finalize a expedição antes de usar a Forja.";
+            var a = Profile.inventory.Find(x => x.instanceId == fromId); var b = Profile.inventory.Find(x => x.instanceId == toId);
+            if (a == null) return "Coloque à esquerda a peça forjada que vai passar o nível.";
+            var da = catalog.Find(a.definitionId);
+            if (da == null || !Atributos.UsaForja(da.slot)) return "Essa peça não usa a Forja.";
+            if (a.forgeLevel <= 0) return da.displayName + " está +0: não tem Forja para passar.";
+            if (b == null) return "Agora coloque à direita a peça que vai receber o +" + a.forgeLevel + ".";
+            var db = catalog.Find(b.definitionId);
+            if (a == b) return "Escolha duas peças diferentes.";
+            if (db == null || db.slot != da.slot) return "Só passa para uma peça do mesmo tipo (" + ItemDescriptionsTipo(da) + ").";
+            if (b.forgeLevel >= a.forgeLevel) return db.displayName + " já está +" + b.forgeLevel + ".";
+            if (Profile.coins < CustoDaTransferencia(a.forgeLevel)) return "Falta ouro: custa " + CustoDaTransferencia(a.forgeLevel) + ".";
+            return null;
+        }
+        // The look of a weapon for a Forge level: back to its first version, then forward one step at +8 and at +12.
+        string VersaoDoNivel(string definitionId, int nivelDaForja)
+        {
+            var atual = catalog.Find(definitionId);
+            if (atual == null) return definitionId;
+            for (int guarda = 0; guarda < 4; guarda++)
+            {
+                var antes = System.Array.Find(catalog.equipment, x => x != null && x.evolvesInto == atual);
+                if (antes == null) break;
+                atual = antes;
+            }
+            for (int passo = 1; passo < ForgeRules.VisualVersion(nivelDaForja) && atual.evolvesInto != null; passo++) atual = atual.evolvesInto;
+            return atual.itemId;
+        }
+        static string ItemDescriptionsTipo(EquipmentDefinition d) => d.slot == EquipmentSlot.MainHand ? "arma" : d.slot == EquipmentSlot.Head ? "cabeça" : d.slot == EquipmentSlot.Armor ? "armadura" : d.slot == EquipmentSlot.Hands ? "luvas" : "botas";
+        public bool TransferirForja(string fromId, string toId)
+        {
+            string motivo = MotivoSemTransferencia(fromId, toId);
+            if (motivo != null) { Message = motivo; return false; }
+            var a = Profile.inventory.Find(x => x.instanceId == fromId); var db = catalog.Find(Profile.inventory.Find(x => x.instanceId == toId).definitionId);
+            int nivel = a.forgeLevel, custo = CustoDaTransferencia(nivel);
+            return Transaction(next =>
+            {
+                var from = next.inventory.Find(x => x.instanceId == fromId); var to = next.inventory.Find(x => x.instanceId == toId);
+                to.forgeLevel = nivel; to.sorteDaForja = from.sorteDaForja;
+                from.forgeLevel = 0; from.sorteDaForja = 0;
+                to.definitionId = VersaoDoNivel(to.definitionId, nivel);
+                from.definitionId = VersaoDoNivel(from.definitionId, 0);
+                if (from.vinculada) to.vinculada = true;
+                next.coins -= custo;
+            }, "Forja transferida! " + db.displayName + " agora está +" + nivel + ".");
+        }
+
         // Item fusion (Atributos.Fundido): the sacrificed item disappears; yours gains 20% of each of its attributes.
         public string MotivoSemFusao(string targetId, string sacrificeId)
         {
@@ -221,10 +280,10 @@ namespace ForjaDasMares
             if (!Atributos.Fundivel(d)) return "Armas Únicas e runas não usam a Fusão.";
             if (b == null) return "Agora coloque um " + d.displayName + " " + RarityWord(a.rarity) + " para sacrificar.";
             if (a == b) return "Escolha dois itens diferentes.";
-            if (b.definitionId != a.definitionId || b.rarity != a.rarity) return "Precisa ser o mesmo item e da mesma raridade.";
+            if (b.definitionId != a.definitionId || b.rarity != a.rarity || Atributos.NivelDoItem(b) != Atributos.NivelDoItem(a)) return "Precisa ser o mesmo item, da mesma raridade e do mesmo nível.";
             if (InventoryRules.Equipped(Profile, b.instanceId) || (Profile.runas != null && Profile.runas.Contains(b.instanceId))) return "O item sacrificado está no herói. Tire ele antes.";
             bool cheio = true;
-            for (int i = 0; i < Atributos.Quantos; i++) if (Atributos.Valor(a, (Atributos.Tipo)i) < Atributos.Teto(d.slot, a.rarity, (Atributos.Tipo)i)) cheio = false;
+            for (int i = 0; i < Atributos.Quantos; i++) if (Atributos.Valor(a, (Atributos.Tipo)i) < Atributos.Teto(d, a, (Atributos.Tipo)i)) cheio = false;
             if (cheio) return d.displayName + " já está com todos os atributos no máximo.";
             if (Profile.coins < Atributos.CustoDaFusao(a.rarity)) return "Falta ouro: a Fusão custa " + Atributos.CustoDaFusao(a.rarity) + ".";
             return null;
@@ -270,7 +329,7 @@ namespace ForjaDasMares
             int count = 0;
             foreach (var item in catalog.equipment)
                 if (item != null && which(item) && !LootGenerator.IsHigherLevel(catalog, item) && !Profile.inventory.Exists(i => i.definitionId == item.itemId) && InventoryRules.BagCount(Profile) < catalog.inventoryCapacity)
-                    if (Transaction(next => next.inventory.Add(LootGenerator.Create(catalog, item.itemId, item.minimumDropRarity, new System.Random())), "")) count++;
+                    if (Transaction(next => next.inventory.Add(LootGenerator.Create(catalog, item.itemId, item.minimumDropRarity, new System.Random(), NivelDoHeroi)), "")) count++;
             Message = "TESTE: " + count + " itens na mochila" + (InventoryRules.BagCount(Profile) >= catalog.inventoryCapacity ? " (mochila cheia)." : ".");
             return count;
         }
@@ -349,7 +408,7 @@ namespace ForjaDasMares
         void AddCatacombReward(PlayerProfile profile,int reward)
         {
             bool belt = reward == -1 && !profile.inventory.Exists(x => x.definitionId == CintoDeColeta) && catalog.Find(CintoDeColeta) != null && InventoryRules.BagCount(profile) < catalog.inventoryCapacity;
-            if (belt) profile.inventory.Add(LootGenerator.Create(catalog, CintoDeColeta, ItemRarity.Common, new System.Random()));
+            if (belt) profile.inventory.Add(LootGenerator.Create(catalog, CintoDeColeta, ItemRarity.Common, new System.Random(), 1));
             else if (reward == -2) profile.forgeStones[0] = Mathf.Clamp(profile.forgeStones[0],0,999998) + 1;
             else profile.coins = Mathf.Min(100000000,profile.coins+(reward == -1 ? 60 : reward));
         }
@@ -373,6 +432,15 @@ namespace ForjaDasMares
             if (amount <= 0 || Profile.experience >= 1000000) return false;
             return Transaction(next => next.experience = Mathf.Min(1000000, next.experience + amount),
                 "+" + amount + " XP por inimigo derrotado.");
+        }
+
+        // An item picked up from the ground (enemy drop).
+        public bool GanharItem(ItemInstance item)
+        {
+            var d = item != null ? catalog.Find(item.definitionId) : null;
+            if (d == null || Profile.Item(item.instanceId) != null) return false;
+            if (InventoryRules.BagCount(Profile) >= catalog.inventoryCapacity) { Message = "Mochila cheia. Libere espaço para pegar " + d.displayName + "."; return false; }
+            return Transaction(next => next.inventory.Add(item), d.displayName + " (" + RusticHudTheme.RarityName(item.rarity) + ") foi para a mochila.");
         }
 
         public bool CollectRegionalGold(int amount)

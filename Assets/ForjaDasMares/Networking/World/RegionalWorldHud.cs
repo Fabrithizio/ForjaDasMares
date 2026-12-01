@@ -815,8 +815,10 @@ namespace ForjaDasMares.Networking
         {
             public Text Text;
             public Health Victim;
-            public bool CrystalMarker;
+            public bool CrystalMarker, Critical;
+            public EstrelaDeCritico Star;
             public Vector3 Position;
+            public float Big = 1;
             public float Age, Drift;
             public Color Tint;
         }
@@ -835,6 +837,10 @@ namespace ForjaDasMares.Networking
             damagePopups = new DamagePopup[24];
             for (int i=0;i<damagePopups.Length;i++)
             {
+                // The jagged burst of a critical sits behind its number (created first, so it is drawn under it).
+                var star = new GameObject("Estrela", typeof(RectTransform)).AddComponent<EstrelaDeCritico>();
+                star.rectTransform.SetParent(damageLayer, false); star.rectTransform.sizeDelta = new Vector2(190, 150);
+                star.gameObject.SetActive(false);
                 var label = RusticHudTheme.Label(damageLayer,"Damage",Vector2.zero,Vector2.zero,new Vector2(165,52),"",25,TextAnchor.MiddleCenter);
                 label.rectTransform.pivot = Vector2.one * .5f;
                 label.fontStyle = FontStyle.Bold;
@@ -842,7 +848,7 @@ namespace ForjaDasMares.Networking
                 outline.effectColor = new Color(0,0,0,.9f);
                 outline.effectDistance = new Vector2(2,-2);
                 label.gameObject.SetActive(false);
-                damagePopups[i] = new DamagePopup { Text = label, Age = DamageLifetime };
+                damagePopups[i] = new DamagePopup { Text = label, Star = star, Age = DamageLifetime };
             }
             Health.DamageTaken += ShowDamage;
             Health.CrystalShattered += ShowShatter;
@@ -863,9 +869,43 @@ namespace ForjaDasMares.Networking
             popup.Drift = (nextPopup % 5 - 2) * 15;
             popup.Tint = incoming ? new Color(1,.32f,.32f) : critical ? new Color(1,.8f,.24f) : RusticHudTheme.Parchment;
             bool periodic = victim.PeriodicDamageLabel != null;
+            popup.Critical = critical && !incoming;
+            if (popup.Critical) { ShowCritical(popup, victim, amount); return; }
+            popup.Big = 1;
             popup.Text.rectTransform.sizeDelta = new Vector2(periodic ? 225 : 165,52);
-            popup.Text.fontSize = critical ? 29 : periodic ? 17 : 24;
-            popup.Text.text = (incoming ? "−" : "") + amount + (critical ? "  CRÍTICO" : victim.PeriodicDamageLabel != null ? "  " + victim.PeriodicDamageLabel : "");
+            popup.Text.fontSize = periodic ? 17 : 24;
+            popup.Text.text = (incoming ? "−" : "") + amount + (victim.PeriodicDamageLabel != null ? "  " + victim.PeriodicDamageLabel : "");
+        }
+
+        // Critical hits (Fabricio, 30/11: "o crítico tem que ser muito satisfatório"): a big golden number that bursts
+        // in and settles, "CRÍTICO!" over it, a burst of sparks on the enemy, a short shake, a tiny freeze of the blow
+        // and a louder sound. Crits in a row grow a little each time (up to 5 in a row).
+        float lastCritical; int criticalStreak;
+        void ShowCritical(DamagePopup popup, Health victim, int amount)
+        {
+            criticalStreak = Time.unscaledTime - lastCritical < 1.2f ? Mathf.Min(criticalStreak + 1, 5) : 1;
+            lastCritical = Time.unscaledTime;
+            popup.Big = 1 + (criticalStreak - 1) * .12f;
+            popup.Position = victim.transform.position + Vector3.up * 1.9f;
+            popup.Drift = (nextPopup % 3 - 1) * 8;
+            popup.Text.rectTransform.sizeDelta = new Vector2(300, 110);
+            popup.Text.fontSize = Mathf.RoundToInt(44 * popup.Big);
+            popup.Star.Sortear(); popup.Star.rectTransform.localEulerAngles = new Vector3(0, 0, Random.Range(0f, 360f));
+            popup.Text.text = "<size=" + Mathf.RoundToInt(18 * popup.Big) + ">CRÍTICO!" + (criticalStreak > 1 ? " ×" + criticalStreak : "") + "</size>\n" + amount;
+            var near = world.Hero != null ? (world.Hero.transform.position - victim.transform.position).sqrMagnitude : 0;
+            if (near > 20 * 20) return; // someone else's crit far away: just the number
+            EfeitosDeHabilidade.Explosao(victim.transform.position + Vector3.up * 1.1f, .55f, new Color(1f, .78f, .25f), 16);
+            EfeitosDeHabilidade.Tremer(.22f + .05f * criticalStreak);
+            if (hitStop == null && Time.timeScale > .5f) hitStop = StartCoroutine(HitStop());
+        }
+        Coroutine hitStop;
+        System.Collections.IEnumerator HitStop()
+        {
+            float before = Time.timeScale;
+            Time.timeScale = .05f;
+            yield return new WaitForSecondsRealtime(.055f);
+            if (Mathf.Approximately(Time.timeScale, .05f)) Time.timeScale = before;
+            hitStop = null;
         }
 
         void ShowCrystal(Health victim)
@@ -877,6 +917,7 @@ namespace ForjaDasMares.Networking
             nextPopup = (nextPopup + 1) % damagePopups.Length;
             popup.Victim = victim;
             popup.CrystalMarker = true;
+            popup.Critical = false; popup.Big = 1;
             popup.Age = 0;
             popup.Drift = 0;
             popup.Tint = new Color(.56f,.9f,1f);
@@ -911,15 +952,35 @@ namespace ForjaDasMares.Networking
                     }
                     popup.Position = popup.Victim.transform.position + Vector3.up * 2.3f;
                 }
-                else popup.Age += Time.unscaledDeltaTime;
+                else popup.Age += Time.unscaledDeltaTime * (popup.Critical ? .7f : 1);
                 Vector3 view = damageCamera.WorldToViewportPoint(popup.Position);
                 bool visible = popup.Age < DamageLifetime && view.z > 0 && view.x > 0 && view.x < 1 && view.y > 0 && view.y < 1;
                 popup.Text.gameObject.SetActive(visible);
+                popup.Star.gameObject.SetActive(visible && popup.Critical);
                 if (!visible) continue;
                 float t = popup.Age / DamageLifetime;
                 var rect = popup.Text.rectTransform;
                 rect.anchoredPosition = Vector2.Scale(new Vector2(view.x,view.y),damageLayer.rect.size)
                     + new Vector2(popup.Drift * (.65f + t),42f * t);
+                if (popup.Critical)
+                {
+                    // Bursts in big (×2.3), snaps to a little under its size, settles; trembles while it lands.
+                    float k = Mathf.Clamp01(t / .14f);
+                    float scale = k < 1 ? Mathf.Lerp(2.3f, .92f, k * k) : Mathf.Lerp(.92f, 1f, Mathf.Clamp01((t - .14f) / .1f));
+                    rect.localScale = Vector3.one * scale;
+                    if (t < .2f) rect.anchoredPosition += Random.insideUnitCircle * 5f * (1 - t / .2f);
+                    Color hot = t < .07f ? Color.white : popup.Tint;
+                    hot.a = 1 - Mathf.InverseLerp(.7f, 1, t);
+                    popup.Text.color = hot;
+                    // The burst: snaps open bigger than the number, then shrinks and fades fast (a sting, not a decoration).
+                    var star = popup.Star.rectTransform;
+                    star.anchoredPosition = rect.anchoredPosition + new Vector2(0, -12);
+                    float open = Mathf.Clamp01(t / .08f);
+                    star.localScale = Vector3.one * popup.Big * (t < .08f ? Mathf.Lerp(.4f, 1.35f, open) : Mathf.Lerp(1.35f, .9f, Mathf.Clamp01((t - .08f) / .3f)));
+                    star.localEulerAngles += new Vector3(0, 0, 40f * Time.unscaledDeltaTime);
+                    popup.Star.color = new Color(1, 1, 1, 1 - Mathf.InverseLerp(.35f, .75f, t));
+                    continue;
+                }
                 float punch = Mathf.Sin(Mathf.Clamp01(t * 5f) * Mathf.PI) * .28f;
                 rect.localScale = Vector3.one * (1 + punch);
                 Color color = popup.Tint;

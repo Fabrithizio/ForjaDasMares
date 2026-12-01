@@ -20,14 +20,21 @@ MonoBehaviour:
   range: 2.3
   arc: 55
   windup: 0.16
-  recovery: 0.44
+  recovery: 0.3955556
   knockback: 0.5
   projectileSpeed: 17
   projectileRadius: 0.15
   splashRadius: 0
   control: 0
+  prismaticEffect: 0
+  returningProjectile: 0
+  projectileVisualScale: 1
+  projectileVisual: {fileID: 0}
+  projectileMaterials: []
   controlDuration: 2
   slowMultiplier: 0.5
   color: {r: 1, g: 0.45, b: 0.16, a: 1}
   projectileCount: 1
   projectileSpread: 0
+  heartFx: {fileID: 0}
+  spinSpeed: 0

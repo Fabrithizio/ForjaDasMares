@@ -143,7 +143,7 @@ namespace ForjaDasMares
         public float AttackSpeed => Mathf.Min(2.5f,(GetComponent<CombatBuildEffects>()?.Tempo??1)*attackSpeed*(furyRemaining>0&&flow!=null?Mathf.Clamp(flow.furyAttackSpeed,1,2):1));
         public void AddTargets(int mask)=>targets|=mask;
         public void ApplyEquipment(AttackDefinition[] attacks, StatSnapshot stats, float rarityPower, bool twin, AttackDefinition echo = null, AbilityDefinition ability = null)
-        { equipmentAttacks = attacks; weaponAbility=ability; damageMultiplier = stats.damageMultiplier * rarityPower; attackSpeed = stats.attackSpeed; cooldownMultiplier = stats.cooldownMultiplier; criticalChance = stats.criticalChance;criticalMultiplier=stats.criticalMultiplier>=1?stats.criticalMultiplier:1.5f; elementalDamage = stats.elementalDamage; twinStrike = twin; legendaryEcho = echo; }
+        { if (health != null) health.DefinirNivel(stats.level); equipmentAttacks = attacks; weaponAbility=ability; damageMultiplier = stats.damageMultiplier * rarityPower; attackSpeed = stats.attackSpeed; cooldownMultiplier = stats.cooldownMultiplier; criticalChance = stats.criticalChance;criticalMultiplier=stats.criticalMultiplier>=1?stats.criticalMultiplier:1.5f; elementalDamage = stats.elementalDamage; twinStrike = twin; legendaryEcho = echo; }
         public bool IsAttacking => active && !special;
         public bool IsUsingSpecial => active && special;
         public bool IsBusy => active;

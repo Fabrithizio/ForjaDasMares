@@ -20,7 +20,7 @@ namespace ForjaDasMares.Networking
         readonly List<AbilityDefinition> learned = new List<AbilityDefinition>();
         readonly AbilityDefinition[][] bars = { new AbilityDefinition[PorBarra], new AbilityDefinition[PorBarra] };
         readonly AbilityDefinition[] kit = new AbilityDefinition[PorBarra]; // what HeroCombat uses (the active bar)
-        int active; float swapReady; bool learnedReady;
+        int active; float swapReady;
         public int BarraAtiva => active;
         public static Habilidades Atual { get; private set; }
 
@@ -87,7 +87,6 @@ namespace ForjaDasMares.Networking
                 }
                 Save();
             }
-            learnedReady = true;
             Apply();
         }
         static AbilityDefinition Make(string name, AbilityEffect effect, MeleeFootprint footprint, int damage, float range, float arc, float cooldown, ControlEffect control, float controlTime, float knockback, Color color)
@@ -333,7 +332,7 @@ namespace ForjaDasMares.Networking
         // One of the 6 places (2 bars of 3).
         sealed class Slot : MonoBehaviour, IPointerClickHandler
         {
-            Habilidades owner; internal int bar, index; Text name; Image picture; RoundedHudGraphic back;
+            Habilidades owner; internal int bar, index; Text rotulo; Image picture; RoundedHudGraphic back;
             public void Build(Habilidades h, int b, int i)
             {
                 owner = h; bar = b; index = i;
@@ -341,12 +340,12 @@ namespace ForjaDasMares.Networking
                 back = RusticHudTheme.Panel(rect, new Color(.03f, .06f, .08f, .97f), 16); back.raycastTarget = true;
                 RusticHudTheme.Label(rect, "Numero", new Vector2(0, 1), new Vector2(12, -8), new Vector2(60, 24), UnityEngine.Device.Application.isMobilePlatform ? (i + 1).ToString() : Teclas.Nome("hab" + (i + 1)), 16).color = RusticHudTheme.Muted;
                 picture = Picture(rect, null, new Vector2(30, -12), 100, 14);
-                name = RusticHudTheme.Label(rect, "Nome", new Vector2(.5f, 0), new Vector2(0, 6), new Vector2(150, 30), "", 15, TextAnchor.MiddleCenter);
-                name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                rotulo = RusticHudTheme.Label(rect, "Nome", new Vector2(.5f, 0), new Vector2(0, 6), new Vector2(150, 30), "", 15, TextAnchor.MiddleCenter);
+                rotulo.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
             public void Show(AbilityDefinition a)
             {
-                name.text = a != null ? a.displayName : "vazio"; name.color = a != null ? RusticHudTheme.Gold : RusticHudTheme.Muted;
+                rotulo.text = a != null ? a.displayName : "vazio"; rotulo.color = a != null ? RusticHudTheme.Gold : RusticHudTheme.Muted;
                 var sprite = IconesDeHabilidade.De(a);
                 picture.sprite = sprite; picture.transform.parent.gameObject.SetActive(sprite != null);
                 back.borderColor = owner.selected != null ? RusticHudTheme.Gold : RusticHudTheme.Copper;

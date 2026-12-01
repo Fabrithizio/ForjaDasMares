@@ -36,10 +36,13 @@ namespace ForjaDasMares
             if (controlTime > 0f) { controlTime = Mathf.Max(0, controlTime - Time.deltaTime); if (controlTime == 0) Changed?.Invoke(); }
             if (stunTime > 0) { stunTime = Mathf.Max(0, stunTime - Time.deltaTime); if (stunTime == 0) Changed?.Invoke(); }
         }
-        // Enemies still carry their numbers of the old scale: converted here (Atributos.VidaDosInimigos) until they get
-        // levels and numbers of their own.
         public void Configure(int hitPoints, CombatFaction team, float reduction = 0f, PlayerMotor dodge = null)
-        { maximum = Mathf.Max(1, team == CombatFaction.Enemy ? Mathf.RoundToInt(hitPoints * Atributos.VidaDosInimigos) : hitPoints); faction = team; armor = Mathf.Clamp(reduction, 0, 0.75f); dodgeSource = dodge; Restore(); }
+        { maximum = Mathf.Max(1, hitPoints); faction = team; armor = Mathf.Clamp(reduction, 0, 0.75f); dodgeSource = dodge; Restore(); }
+        // Level of this body (enemies: from their area, NivelDosInimigos; heroes: their own). 0 = no level.
+        public int Nivel { get; private set; }
+        // What multiplies every blow this body gives (enemies: by level, Atributos.EscalaDoDanoDoInimigo).
+        public float EscalaDeDano { get; private set; } = 1;
+        public void DefinirNivel(int nivel, float escalaDeDano = 1) { Nivel = Mathf.Max(0, nivel); EscalaDeDano = Mathf.Max(0, escalaDeDano); }
         public bool CanReceiveFrom(Health source) => IsAlive && source != this && (source == null || source.faction != faction);
         public void ConfigureDefense(MonoBehaviour modifier) { defenseSource = modifier; defense = modifier as IHitDefense; }
         // Carried by a blow (the Netuno's bull and whirlpool): whoever moves this body takes it to CarriedTo instead
@@ -69,8 +72,9 @@ namespace ForjaDasMares
             if (!CanReceiveFrom(source) || multiplier <= 0) return false;
             // Statuses from abilities: a block cancels the hit; marked or vulnerable bodies take more.
             var estados = GetComponent<EstadosDeCombate>();
-            // An enemy's blow on a player: old-scale numbers converted (Atributos.DanoDosInimigos), see Configure.
-            float escala = source != null && source.faction == CombatFaction.Enemy && faction == CombatFaction.Player ? Atributos.DanoDosInimigos : 1;
+            // The giver's level scale (enemies), and a hero hitting an enemy above his level does less (Atributos.PenalidadeDeNivel).
+            float escala = source != null ? source.EscalaDeDano : 1;
+            if (source != null && source.faction == CombatFaction.Player && faction == CombatFaction.Enemy && Nivel > 0 && source.Nivel > 0) escala *= Atributos.PenalidadeDeNivel(Nivel, source.Nivel);
             int planned = Mathf.Max(1, Mathf.RoundToInt(attack.damage * Mathf.Max(0, damageScale) * multiplier * build * comboMultiplier * escala));
             if (estados != null && estados.Bloqueia(source, planned)) return false;
             if (estados != null) planned = Mathf.Max(1, Mathf.RoundToInt(planned * estados.Multiplicador(source)));

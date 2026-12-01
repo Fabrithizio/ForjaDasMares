@@ -9,7 +9,7 @@ namespace ForjaDasMares
         public const string ModeKey="DesktopRpgControlMode";
         public static bool MouseMode=>true;
         public static string ModeName=>"MOUSE RPG";
-        ArenaInput input;PlayerMotor motor;HeroCombat combat;Camera camera;Health health;
+        ArenaInput input;PlayerMotor motor;HeroCombat combat;Camera vista;Health health;
         EnemyPool autoAimEnemies;Health autoAimTarget;float autoAimClock;readonly AimTargetSelector autoAim=new AimTargetSelector();
         public void ConfigureAutoAim(EnemyPool enemies){autoAimEnemies=enemies;autoAimTarget=null;autoAim.Reset();}
         InputAction stationary;NavMeshPath path;readonly Vector3[] corners=new Vector3[64];
@@ -26,7 +26,7 @@ namespace ForjaDasMares
         public Vector2 Movement{get;private set;}
         public string Notice{get;private set;}="";
         public void Configure(ArenaInput controls,PlayerMotor player,Camera view,HeroCombat attacks)
-        {input=controls;if(motor!=player){Cancel();motor=player;health=player!=null?player.GetComponent<Health>():null;}camera=view;combat=attacks;if(GetComponent<TargetOutline>()==null)gameObject.AddComponent<TargetOutline>();}
+        {input=controls;if(motor!=player){Cancel();motor=player;health=player!=null?player.GetComponent<Health>():null;}vista=view;combat=attacks;if(GetComponent<TargetOutline>()==null)gameObject.AddComponent<TargetOutline>();}
         void Awake()
         {
             path=new NavMeshPath();
@@ -86,10 +86,10 @@ namespace ForjaDasMares
         static readonly ByDistance HitOrder=new ByDistance();
         public bool TryPointer(out Vector3 point,out Health enemy)
         {
-            enemy=null;point=Vector3.zero;if(camera==null||input==null||motor==null)return false;
+            enemy=null;point=Vector3.zero;if(vista==null||input==null||motor==null)return false;
             // Pointer outside the game view (Device Simulator, window losing focus): no aim, no error.
             var screen=input.PointerPosition;if(!float.IsFinite(screen.x)||!float.IsFinite(screen.y))return false;
-            Ray ray=camera.ScreenPointToRay(screen);
+            Ray ray=vista.ScreenPointToRay(screen);
             if(Physics.Raycast(ray,out var hit,500,(1<<0)|(1<<8)|(combat!=null?combat.GeometryMask|combat.TargetMask:(1<<9)|(1<<13)),QueryTriggerInteraction.Ignore))
             {var hp=hit.collider.GetComponentInParent<Health>();if(hp!=null&&hp.Faction!=CombatFaction.Player&&hp.IsAlive){enemy=hp;point=hp.transform.position;return true;}}
             // Scenery is still solid for physics, but must not intercept a ground command.
@@ -112,7 +112,7 @@ namespace ForjaDasMares
             {
                 var hp=magnetHits[i].GetComponentInParent<Health>();
                 if(hp==null||!hp.IsAlive||hp.Faction==CombatFaction.Player||hp==health)continue;
-                var s=camera.WorldToScreenPoint(hp.transform.position+Vector3.up*.7f);if(s.z<=0)continue;
+                var s=vista.WorldToScreenPoint(hp.transform.position+Vector3.up*.7f);if(s.z<=0)continue;
                 float d=Vector2.Distance(new Vector2(s.x,s.y),screen);if(d<bestDistance){bestDistance=d;best=hp;}
             }
             System.Array.Clear(magnetHits,0,n);
@@ -120,8 +120,8 @@ namespace ForjaDasMares
         }
         bool OnScreen(Health hp)
         {
-            if(camera==null||hp==null)return false;
-            var v=camera.WorldToViewportPoint(hp.transform.position+Vector3.up*.7f);
+            if(vista==null||hp==null)return false;
+            var v=vista.WorldToViewportPoint(hp.transform.position+Vector3.up*.7f);
             return v.z>0&&v.x>-.02f&&v.x<1.02f&&v.y>-.02f&&v.y<1.02f;
         }
         bool holdTracked,holdFromWorld;
@@ -234,7 +234,7 @@ namespace ForjaDasMares
             var pointerAt=input.PointerPosition;if(!float.IsFinite(pointerAt.x)||!float.IsFinite(pointerAt.y)){Cancel();return;}
             bool pointer=TryPointer(out var point,out var hovered);
             SelectionTarget=hovered;
-            if (camera != null && ClickRay(camera.ScreenPointToRay(input.PointerPosition),(1<<0)|(1<<8)|(1<<9)|(combat!=null?combat.TargetMask:1<<13),out var clickHit))
+            if (vista != null && ClickRay(vista.ScreenPointToRay(input.PointerPosition),(1<<0)|(1<<8)|(1<<9)|(combat!=null?combat.TargetMask:1<<13),out var clickHit))
             {
                 var candidate = clickHit.collider.GetComponentInParent<WorldClickTarget>();
                 if (candidate == null) WorldClickTarget.Alias.TryGetValue(clickHit.collider, out candidate);

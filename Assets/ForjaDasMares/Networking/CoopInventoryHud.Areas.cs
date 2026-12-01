@@ -159,7 +159,7 @@ namespace ForjaDasMares.Networking
             equipmentTooltipIcon.SetVerticesDirty();
             equipmentTitle.text = definition?.displayName ?? RusticHudTheme.SlotName((EquipmentSlot)slot);
             equipmentMeta.text = definition == null ? "Espaço vazio" :
-                RusticHudTheme.RarityName(item.rarity) + "  ·  " + ItemDescriptions.Category(definition) + "  ·  Nv. " + definition.minimumLevel;
+                RusticHudTheme.RarityName(item.rarity) + "  ·  " + ItemDescriptions.Category(definition) + "  ·  Nv. " + Atributos.NivelDoItem(item);
             equipmentMeta.color = definition == null ? RusticHudTheme.Muted : catalog.Rarity(item.rarity).color;
             if (definition == null) equipmentTooltip.text = "";
             else

@@ -60,16 +60,16 @@ namespace ForjaDasMares
                     case Atributos.Bonus.Critico: critico += valor; break;
                 }
             }
-            // Talents (written for the old scale: life ×5 and defense ×10 to match the new numbers; the rest are %).
+            // Talents (written for the old scale of life 100 / defense 10: converted to the level ruler; the rest are %).
             float talentoDano = 0, recarga = 0, elemental = 0;
             foreach (var talent in catalog.talents)
             {
                 float v = HeroTalents.Rank(profile, hero.heroId, talent.id) * talent.perRank;
                 switch (talent.stat)
                 {
-                    case ItemStat.Health: vida += v * 5; break;
+                    case ItemStat.Health: vida += v * .25f * Atributos.Escala(level); break;
                     case ItemStat.Damage: talentoDano += v; break;
-                    case ItemStat.Defense: armadura += v * 10; break;
+                    case ItemStat.Defense: armadura += v * .5f * Atributos.Escala(level); break;
                     case ItemStat.AttackSpeed: velocidadeDeAtaque += v; break;
                     case ItemStat.CriticalChance: critico += v; break;
                     case ItemStat.CooldownReduction: recarga += v; break;
@@ -79,10 +79,10 @@ namespace ForjaDasMares
             }
             var first = weapon != null && weapon.attacks != null && weapon.attacks.Length > 0 ? weapon.attacks[0] : hero.attacks[0];
             float dano = (weapon != null ? danoArma : Atributos.DanoSemArma) + danoExtra;
-            float multiplicador = 1 + Atributos.Copo(Atributos.TetoDano, attr[(int)Atributos.Tipo.Ataque]) + talentoDano;
+            float multiplicador = 1 + Atributos.Copo(Atributos.TetoDano, attr[(int)Atributos.Tipo.Ataque], level) + talentoDano;
             float golpe = dano * multiplicador;
-            float criticoMult = Mathf.Clamp(catalog.baseCriticalMultiplier, 1, 3);
-            float armaduraFinal = armadura * (1 + Atributos.Copo(Atributos.TetoArmadura, attr[(int)Atributos.Tipo.Defesa]));
+            float criticoMult = Atributos.DanoCriticoBase;
+            float armaduraFinal = armadura * (1 + Atributos.Copo(Atributos.TetoArmadura, attr[(int)Atributos.Tipo.Defesa], level));
             float cadencia = 1 + Mathf.Min(velocidadeDeAtaque, Atributos.TetoVelocidadeDeAtaque);
             return new StatSnapshot
             {
@@ -90,15 +90,15 @@ namespace ForjaDasMares
                 ataque = Mathf.RoundToInt(attr[0]), defesa = Mathf.RoundToInt(attr[1]), agilidade = Mathf.RoundToInt(attr[2]), sorte = Mathf.RoundToInt(attr[3]),
                 armadura = Mathf.RoundToInt(armaduraFinal),
                 maximumHealth = Mathf.RoundToInt(vida),
-                baseDamage = Mathf.RoundToInt(dano),
+                baseDamage = Mathf.Max(1, Mathf.RoundToInt(dano)),
                 damage = Mathf.RoundToInt(golpe * (1 + Mathf.Min(elemental, .25f))),
                 criticalDamage = Mathf.RoundToInt(golpe * (1 + Mathf.Min(elemental, .25f)) * criticoMult),
                 criticalMultiplier = criticoMult,
                 damageMultiplier = golpe / Mathf.Max(1, first.damage),
                 defensePoints = armaduraFinal,
-                defense = Atributos.Reducao(armaduraFinal),
-                speed = hero.speed * (1 + Atributos.Copo(Atributos.TetoVelocidade, attr[(int)Atributos.Tipo.Agilidade]) + velocidade),
-                criticalChance = Mathf.Min(.6f, Atributos.CriticoBase + Atributos.Copo(Atributos.TetoCritico, attr[(int)Atributos.Tipo.Sorte]) + critico),
+                defense = Atributos.Reducao(armaduraFinal, level),
+                speed = hero.speed * (1 + Atributos.Copo(Atributos.TetoVelocidade, attr[(int)Atributos.Tipo.Agilidade], level) + velocidade),
+                criticalChance = Mathf.Min(.6f, Atributos.CriticoBase + Atributos.Copo(Atributos.TetoCritico, attr[(int)Atributos.Tipo.Sorte], level) + critico),
                 attackSpeed = cadencia,
                 attacksPerSecond = cadencia / Mathf.Max(.05f, first.windup + first.recovery),
                 cooldownMultiplier = 1 - Mathf.Min(recarga, .35f),
@@ -114,7 +114,7 @@ namespace ForjaDasMares
             // No classes in this game: any character can use any weapon or item (no hero affinity check).
             if (data == null || hero == null) { reason = "Item desconhecido."; return false; }
             if (data.rune) { reason = "Esta é uma runa: vai na aba Runas, que chega numa atualização."; return false; }
-            if (Level(profile.experience, catalog.maximumLevel) < data.minimumLevel) { reason = "Requer nível " + data.minimumLevel; return false; }
+            if (Level(profile.experience, catalog.maximumLevel) < Atributos.NivelDoItem(item)) { reason = "Requer nível " + Atributos.NivelDoItem(item); return false; }
             var loadout = profile.Loadout(heroId); var main = loadout != null ? profile.Item(loadout.items[0]) : null; var mainData = main != null ? catalog.Find(main.definitionId) : null;
             bool secondary = slot == EquipmentSlot.OffHand && data.slot == EquipmentSlot.MainHand && data.category == WeaponCategory.Daggers && hero.allowSecondaryWeapon;
             if (!EquipmentSlots.Fits(data.slot, slot) && !secondary) { reason = "Slot incompatível."; return false; }

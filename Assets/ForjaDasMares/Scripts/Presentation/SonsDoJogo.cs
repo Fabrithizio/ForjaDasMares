@@ -70,7 +70,7 @@ namespace ForjaDasMares
         {
             if (alvo == null || alvo.Faction != CombatFaction.Enemy || perdeu <= 0) return;
             if (!alvo.IsAlive) { SonsDoJogo.Tocar("Inimigo_Morte", .5f); return; }
-            if (critico && Time.unscaledTime - ultimo > .08f) { ultimo = Time.unscaledTime; SonsDoJogo.Tocar("Critico", .45f); }
+            if (critico && Time.unscaledTime - ultimo > .08f) { ultimo = Time.unscaledTime; SonsDoJogo.Tocar("Critico", .75f); }
         }
     }
 

@@ -31,10 +31,14 @@ namespace ForjaDasMares.Networking
         string weaponId, fuseTargetId, fuseSacrificeId;
         int stoneLevel, stoneCount, fusionLevel;
         // 0 = Fortalecer, 1 = Pedras (stone composition), 2 = Fusão of items.
-        public const int Fortalecer = 0, Pedras = 1, Fusao = 2;
+        public const int Fortalecer = 0, Pedras = 1, Fusao = 2, Transferir = 3;
         int mode;
         bool fusionMode => mode == Pedras;
-        bool itemFusion => mode == Fusao;
+        // Fusão and Transferir share the two-slot view (left piece, right piece).
+        bool itemFusion => mode == Fusao || mode == Transferir;
+        bool transfer => mode == Transferir;
+        Text twoSlotHint;
+        Button tabTransfer;
         bool useLuck, useSeal, busy, materialsTab;
 
         static readonly Vector2 WindowSize = new Vector2(1070, 670);
@@ -72,9 +76,10 @@ namespace ForjaDasMares.Networking
 
             forgeArea = Box(window, "Forja", new Vector2(0, 0), new Vector2(600, 670));
             Title(forgeArea, "FORJA", "Mestre Artesão Téo");
-            tabStrengthen = Tab(forgeArea, "AbaFortalecer", 200, "FORTALECER", () => SetMode(Fortalecer));
-            tabFusion = Tab(forgeArea, "AbaPedras", 330, "PEDRAS", () => SetMode(Pedras));
-            tabItemFusion = Tab(forgeArea, "AbaFusao", 460, "FUSÃO", () => SetMode(Fusao));
+            tabStrengthen = Tab(forgeArea, "AbaFortalecer", 84, "FORTALECER", () => SetMode(Fortalecer));
+            tabFusion = Tab(forgeArea, "AbaPedras", 212, "PEDRAS", () => SetMode(Pedras));
+            tabItemFusion = Tab(forgeArea, "AbaFusao", 340, "FUSÃO", () => SetMode(Fusao));
+            tabTransfer = Tab(forgeArea, "AbaTransferir", 468, "TRANSFERIR", () => SetMode(Transferir));
 
             strengthenView = Area(forgeArea, "Fortalecer");
             var ringRect = RusticHudTheme.Rect(strengthenView, "Anel", new Vector2(0, 1), Vector2.zero, new Vector2(280, 280));
@@ -126,7 +131,7 @@ namespace ForjaDasMares.Networking
             fuseButton.GetComponent<RoundedHudGraphic>().borderColor = GoldBorder;
 
             itemFusionView = Area(forgeArea, "FusaoDeItens");
-            Label(itemFusionView, "Junte dois itens iguais, da mesma raridade: o seu ganha 20% de cada atributo do outro.", 20, 124, 560, 22, 15, TextAnchor.MiddleCenter).color = RusticHudTheme.Muted;
+            twoSlotHint = Label(itemFusionView, "", 20, 124, 560, 22, 15, TextAnchor.MiddleCenter); twoSlotHint.color = RusticHudTheme.Muted;
             fuseTargetSlot = Slot(itemFusionView, "SeuItem", 70, -160, 150, "SEU ITEM");
             fuseTargetSlot.clicked = _ => { if (!busy) { fuseTargetId = fuseSacrificeId = null; Refresh(); } };
             Label(itemFusionView, "+", 250, 200, 100, 70, 56, TextAnchor.MiddleCenter).color = RusticHudTheme.Gold;
@@ -263,8 +268,13 @@ namespace ForjaDasMares.Networking
             materialsTab = mode == Pedras;
             strengthenView.gameObject.SetActive(mode == Fortalecer);
             fusionView.gameObject.SetActive(mode == Pedras);
-            itemFusionView.gameObject.SetActive(mode == Fusao);
-            Status(mode == Fortalecer ? "Coloque a peça no centro e as pedras em volta." : mode == Pedras ? "Escolha as pedras na mochila." : "Escolha o seu item na mochila e depois um igual para sacrificar.", RusticHudTheme.Muted);
+            itemFusionView.gameObject.SetActive(itemFusion);
+            fuseTargetId = fuseSacrificeId = null;
+            twoSlotHint.text = transfer ? "Passe a Forja de uma peça para outra do mesmo tipo. A de origem volta para +0." : "Junte dois itens iguais, da mesma raridade e nível: o seu ganha 20% de cada atributo do outro.";
+            fuseTargetSlot.caption.text = transfer ? "DE (FORJADA)" : "SEU ITEM";
+            fuseSacrificeSlot.caption.text = transfer ? "PARA" : "SACRIFÍCIO";
+            fuseItemButton.GetComponentInChildren<Text>().text = transfer ? "TRANSFERIR" : "FUNDIR";
+            Status(mode == Fortalecer ? "Coloque a peça no centro e as pedras em volta." : mode == Pedras ? "Escolha as pedras na mochila." : transfer ? "Escolha a peça forjada e depois a que vai receber." : "Escolha o seu item na mochila e depois um igual para sacrificar.", RusticHudTheme.Muted);
             Refresh();
         }
 
@@ -338,7 +348,7 @@ namespace ForjaDasMares.Networking
             if (useSeal && profile.protectionSeals <= 0) useSeal = false;
             if (fusionLevel > 0 && service.ForgeStoneCount(fusionLevel) < ForgeRules.FusionCost) fusionLevel = 0;
             coinsText.text = "Ouro  " + profile.coins;
-            Highlight(tabStrengthen, mode == Fortalecer); Highlight(tabFusion, mode == Pedras); Highlight(tabItemFusion, mode == Fusao);
+            Highlight(tabStrengthen, mode == Fortalecer); Highlight(tabFusion, mode == Pedras); Highlight(tabItemFusion, mode == Fusao); Highlight(tabTransfer, transfer);
             tabWeapons.gameObject.SetActive(mode == Fortalecer); tabMaterials.gameObject.SetActive(mode == Fortalecer);
             RefreshItemFusion();
             Highlight(tabWeapons, !materialsTab); Highlight(tabMaterials, materialsTab);
@@ -400,7 +410,8 @@ namespace ForjaDasMares.Networking
                 foreach (var item in profile.inventory)
                 {
                     if (index >= bagSlots.Count) break;
-                    bool fits = itemFusion ? Atributos.Fundivel(inventory.Catalog.Find(item.definitionId)) : WeaponDefinition(item) != null;
+                    var def = inventory.Catalog.Find(item.definitionId);
+                    bool fits = transfer ? WeaponDefinition(item) != null : itemFusion ? Atributos.Fundivel(def) : WeaponDefinition(item) != null;
                     if (!fits) continue;
                     bool picked = itemFusion ? item.instanceId == fuseTargetId || item.instanceId == fuseSacrificeId : item.instanceId == weaponId;
                     bagSlots[index++].Show(item, WeaponTexture(item, out Rect uv), uv, RarityColor(item), "", item.forgeLevel > 0 ? "+" + item.forgeLevel : "", picked);
@@ -528,7 +539,9 @@ namespace ForjaDasMares.Networking
             bool saved = service.Forge(weapon.instanceId, stoneLevel, stoneCount, useLuck, useSeal, out bool success);
             var after = Weapon;
             int now = after != null ? after.forgeLevel : before;
-            if (saved) { stoneCount = Mathf.Min(stoneCount, service.ForgeStoneCount(stoneLevel)); useLuck = false; if (now == before && ForgeRules.DropsOnFailure(before) && useSeal) useSeal = false; }
+            // Stones, lucky charm and seal stay in the Forge for the next try while there are more in the bag (Fabricio,
+            // 30/11: no putting them back every time); Refresh takes them out when they run out. Click one to take it out.
+            if (saved) stoneCount = Mathf.Min(stoneCount, service.ForgeStoneCount(stoneLevel));
             Refresh();
             if (!saved) { glowRing.color = new Color(1, .75f, .35f, 0); Status(service.Message, RusticHudTheme.Muted); busy = false; Refresh(); yield break; }
 
@@ -653,13 +666,21 @@ namespace ForjaDasMares.Networking
         {
             var target = fuseTargetId != null ? inventory.Service.Profile.inventory.Find(x => x.instanceId == fuseTargetId) : null;
             if (item.instanceId == fuseTargetId || item.instanceId == fuseSacrificeId) return;
-            if (target != null && item.definitionId == target.definitionId && item.rarity == target.rarity) fuseSacrificeId = item.instanceId;
+            bool pair = target != null && (transfer ? SameKind(target, item) : item.definitionId == target.definitionId && item.rarity == target.rarity);
+            if (pair) fuseSacrificeId = item.instanceId;
             else { fuseTargetId = item.instanceId; fuseSacrificeId = null; }
             Refresh();
         }
 
+        bool SameKind(ItemInstance a, ItemInstance b)
+        {
+            var da = inventory.Catalog.Find(a.definitionId); var db = inventory.Catalog.Find(b.definitionId);
+            return da != null && db != null && da.slot == db.slot;
+        }
+
         void RefreshItemFusion()
         {
+            if (transfer) { RefreshTransfer(); return; }
             var profile = inventory.Service.Profile;
             var target = fuseTargetId != null ? profile.inventory.Find(x => x.instanceId == fuseTargetId) : null;
             var other = fuseSacrificeId != null ? profile.inventory.Find(x => x.instanceId == fuseSacrificeId) : null;
@@ -677,7 +698,7 @@ namespace ForjaDasMares.Networking
                 for (int i = 0; i < Atributos.Quantos; i++)
                 {
                     var tipo = (Atributos.Tipo)i;
-                    int now = Atributos.Valor(target, tipo), max = Atributos.Teto(d.slot, target.rarity, tipo);
+                    int now = Atributos.Valor(target, tipo), max = Atributos.Teto(d, target, tipo);
                     int after = other != null ? Atributos.Fundido(d, target, other, tipo) : now;
                     text.Append(ItemDescriptions.AttributeName(tipo) + "   " + now);
                     if (other != null) text.Append(after > now ? "  →  <color=#72D7A0><b>" + after + "</b>  (+" + (after - now) + ")</color>" : "  <color=#7d9095>(já no máximo)</color>");
@@ -691,19 +712,53 @@ namespace ForjaDasMares.Networking
             fuseItemButton.interactable = !busy && why == null;
         }
 
+        string WhyNot() => transfer ? inventory.Service.MotivoSemTransferencia(fuseTargetId, fuseSacrificeId) : inventory.Service.MotivoSemFusao(fuseTargetId, fuseSacrificeId);
+
+        void RefreshTransfer()
+        {
+            var profile = inventory.Service.Profile;
+            var from = fuseTargetId != null ? profile.inventory.Find(x => x.instanceId == fuseTargetId) : null;
+            var to = fuseSacrificeId != null ? profile.inventory.Find(x => x.instanceId == fuseSacrificeId) : null;
+            if (from == null) { fuseTargetId = null; fuseSacrificeId = null; to = null; }
+            if (to == null) fuseSacrificeId = null;
+            if (from == null) fuseTargetSlot.SetEmpty(EmptyBorder);
+            else fuseTargetSlot.Show(from, WeaponTexture(from, out Rect uv), uv, RarityColor(from), "", from.forgeLevel > 0 ? "+" + from.forgeLevel : "");
+            if (to == null) fuseSacrificeSlot.SetEmpty(EmptyBorder);
+            else fuseSacrificeSlot.Show(to, WeaponTexture(to, out Rect uv2), uv2, RarityColor(to), "", to.forgeLevel > 0 ? "+" + to.forgeLevel : "");
+            var text = new System.Text.StringBuilder();
+            if (from != null)
+            {
+                var df = inventory.Catalog.Find(from.definitionId);
+                text.AppendLine("<b>" + df.displayName + "</b>   +" + from.forgeLevel + "  →  <color=#ff998b>+0</color>");
+                if (to != null)
+                {
+                    var dt = inventory.Catalog.Find(to.definitionId);
+                    text.AppendLine("<b>" + dt.displayName + "</b>   +" + to.forgeLevel + "  →  <color=#72D7A0><b>+" + from.forgeLevel + "</b></color>");
+                    if (to.forgeLevel > 0) text.AppendLine("<color=#9fb3b8>O +" + to.forgeLevel + " que ela tinha é trocado pelo novo.</color>");
+                }
+            }
+            fusePreview.text = text.ToString();
+            string why = WhyNot();
+            fuseCost.text = from == null ? "" : why == null ? "Custo  <color=#e8b04a><b>" + ProfileService.CustoDaTransferencia(from.forgeLevel) + " ouro</b></color>  ·  nunca falha" : "<color=#9fb3b8>" + why + "</color>";
+            fuseItemButton.interactable = !busy && why == null;
+        }
+
         IEnumerator FuseItemRoutine()
         {
-            if (inventory.Service.MotivoSemFusao(fuseTargetId, fuseSacrificeId) != null) yield break;
+            if (WhyNot() != null) yield break;
             busy = true;
             tooltip.gameObject.SetActive(false);
             fuseItemButton.interactable = false;
             SonsDoJogo.Tocar("Forja_Martelo", .5f);
-            StartCoroutine(Fly(fuseSacrificeSlot, fuseTargetSlot.Rect, .6f));
+            // Fusion: the sacrifice flies into yours. Transfer: the Forge flies from the left piece into the right one.
+            var to = transfer ? fuseSacrificeSlot.Rect : fuseTargetSlot.Rect;
+            StartCoroutine(Fly(transfer ? fuseTargetSlot : fuseSacrificeSlot, to, .6f));
             yield return new WaitForSecondsRealtime(.6f);
             var service = inventory.Service;
-            bool done = service.FundirItens(fuseTargetId, fuseSacrificeId);
-            fuseSacrificeSlot.picture.color = Color.white;
-            if (done) fuseSacrificeId = null;
+            bool done = transfer ? service.TransferirForja(fuseTargetId, fuseSacrificeId) : service.FundirItens(fuseTargetId, fuseSacrificeId);
+            fuseSacrificeSlot.picture.color = Color.white; fuseTargetSlot.picture.color = Color.white;
+            if (done && !transfer) fuseSacrificeId = null;
+            if (done && transfer) fuseTargetId = fuseSacrificeId = null;
             Status(service.Message, done ? WinColor : RusticHudTheme.Muted);
             busy = false;
             Refresh();
@@ -711,7 +766,7 @@ namespace ForjaDasMares.Networking
             {
                 SonsDoJogo.Tocar("Forja_Sucesso", .6f);
                 busy = true;
-                yield return Result("FUSÃO!", WinColor, true, null, fuseTargetSlot.Rect);
+                yield return Result(transfer ? "TRANSFERIDA!" : "FUSÃO!", WinColor, true, null, to);
                 busy = false;
                 Refresh();
             }

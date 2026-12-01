@@ -7,8 +7,8 @@ namespace ForjaDasMares
         public bool Burning=>replica?(replicaBits&2)!=0:burn>0;public float DefenseScale=>fracture>0?.75f:1;
         public int Bits=>replica?replicaBits:(bleed>0?1:0)|(burn>0?2:0)|(fracture>0?4:0);
         void Awake()=>health=GetComponent<Health>();
-        public void ApplyBleed(Health source,int damage){if(health==null||!health.IsAlive||source==null)return;replica=false;bleedSource=source;bleed=2.5f;bleedDamage=Mathf.Clamp(damage,1,15);}
-        public void ApplyBurn(Health source,int damage){if(health==null||!health.IsAlive||source==null)return;replica=false;burnSource=source;burn=2.5f;burnDamage=Mathf.Clamp(damage,1,15);}
+        public void ApplyBleed(Health source,int damage){if(health==null||!health.IsAlive||source==null)return;replica=false;bleedSource=source;bleed=2.5f;bleedDamage=Mathf.Max(1,damage);}
+        public void ApplyBurn(Health source,int damage){if(health==null||!health.IsAlive||source==null)return;replica=false;burnSource=source;burn=2.5f;burnDamage=Mathf.Max(1,damage);}
         public void Fracture(){if(health!=null&&health.IsAlive){replica=false;fracture=3;}}
         public void Replica(int bits){replica=true;replicaBits=bits&7;}
         public void Clear(){bleed=burn=fracture=tick=0;bleedSource=burnSource=null;replicaBits=0;replica=false;}

@@ -239,11 +239,30 @@ namespace ForjaDasMares.Networking
         void HeroChanged(){hero.GetComponent<HeroCombat>().ConfigureFlow(hero.Current.onlineFlow);}
         void EnemyDied(EnemyActor actor)
         {
+            DropItems(actor);
             if(!ownership.TryGetValue(actor,out int camp))return;ownership.Remove(actor);
             regionalInventory?.Service?.GrantRegionalEnemyExperience();
             if (!IsCatacombInstance) TryDropGold(camp, actor.transform.position);
             var members=residents[camp];for(int i=0;i<members.Length;i++)if(members[i]==actor){members[i]=null;timers[camp][i]=definition.camps[camp].respawnSeconds;if(!firstDefeated[camp][i]){firstDefeated[camp][i]=true;firstKills[camp]++;}break;}
             if(!cleared[camp]){if(firstKills[camp]>=members.Length){cleared[camp]=true;if(IsCatacombInstance && PortalReady)pendingCards=true;Changed?.Invoke();}}
+        }
+        // Items from every enemy of the open world (camps, ambushes, bosses); the Catacumbas give their cards instead.
+        static readonly System.Random dropRandom = new System.Random();
+        void DropItems(EnemyActor actor)
+        {
+            if (IsCatacombInstance || actor == null || actor.Profile == null || regionalInventory?.Service == null) return;
+            var data = actor.Profile;
+            int quantos = LootGenerator.Quantos(data.kind, data.miniboss, dropRandom);
+            if (quantos == 0) return;
+            var heroHealth = hero.GetComponent<Health>();
+            int nivelDoHeroi = heroHealth != null && heroHealth.Nivel > 0 ? heroHealth.Nivel : 1;
+            var equipment = hero.GetComponent<HeroEquipment>();
+            int sorte = equipment != null ? equipment.Stats.sorte : 0;
+            for (int i = 0; i < quantos; i++)
+            {
+                var item = LootGenerator.DropDoInimigo(regionalInventory.Catalog, actor.Health.Nivel, nivelDoHeroi, sorte, data.kind == EnemyKind.Boss, dropRandom);
+                if (item != null) Saque.SoltarItem(item, actor.transform.position, regionalInventory);
+            }
         }
         void TryDropGold(int camp, Vector3 position)
         {
@@ -379,7 +398,7 @@ namespace ForjaDasMares.Networking
                 if(IsCatacombInstance&&definition.camps[c].enemies[i]!=null&&definition.camps[c].enemies[i].kind==EnemyKind.Boss&&firstKills[c]<GuardsOf(c))continue;
                 var data=definition.camps[c];var point=data.spawns[i%data.spawns.Length];float distance=(hero.transform.position-point).sqrMagnitude;
                 if(distance>75*75||(!IsCatacombInstance&&distance<8*8))continue;
-                var actor=enemies.TrySpawn(data.enemies[i],point);if(actor!=null){if(IsCatacombInstance){bool boss=data.enemies[i].kind==EnemyKind.Boss;actor.Health.ApplyAttributes(boss?260:22,0);actor.Health.Restore();actor.Combat.NormalDamageScale=.35f;}residents[c][i]=actor;ownership[actor]=c;}
+                var actor=enemies.TrySpawn(data.enemies[i],point);if(actor!=null){residents[c][i]=actor;ownership[actor]=c;}
             }
         }
         public string InteractionHint => IsCatacombInstance && PortalReady ? "F · Abrir cartas" : NearbyGold() is WorldClickTarget pile ? "F · "+pile.Label : mapStation != null && mapStation.InRange(hero.transform) ? "F · Raiz-Mãe do Refúgio (mapa)" : catacombAltar != null && catacombAltar.InRange(hero.transform) ? "F · Altar das Catacumbas" : RefugeDistance<5&&CanRest?"F · Descansar no refúgio":Vector3.Distance(hero.transform.position,definition.portal)<5?(PortalReady?(IsCatacombInstance?"F · Escolher carta":"F · Entrar nos desafios"):"Investigue os três acampamentos para abrir o portal"):"";

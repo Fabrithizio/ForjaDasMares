@@ -58,6 +58,40 @@ namespace ForjaDasMares.Networking
             chao.Target = target; WorldClickTarget.Extras.Add(target);
         }
 
+        // An item dropped by an enemy: a small chest in the colour of its rarity, glowing on the ground (a column of
+        // light for Épicas and Lendárias). Click/tap to pick it up; it goes to the bag.
+        public static void SoltarItem(ItemInstance item, Vector3 from, RegionalInventory inventory)
+        {
+            var d = item != null && inventory != null ? inventory.Catalog.Find(item.definitionId) : null;
+            if (d == null) return;
+            var at = Pouso(from);
+            var color = Raridade(item.rarity);
+            var root = new GameObject("Saque_" + d.itemId); root.transform.position = at;
+            var visual = new GameObject("Visual").transform; visual.SetParent(root.transform, false);
+            Peca(visual, PrimitiveType.Cube, new Vector3(0, .1f, 0), new Vector3(0, 25, 0), new Vector3(.36f, .2f, .26f), new Color(.42f, .27f, .14f));
+            Peca(visual, PrimitiveType.Cube, new Vector3(0, .23f, 0), new Vector3(0, 25, 0), new Vector3(.38f, .07f, .28f), color);
+            var chao = root.AddComponent<SaqueNoChao>(); chao.Brilho(visual, color);
+            if (item.rarity >= ItemRarity.Epic) EfeitosDeHabilidade.Coluna(at, .45f, color);
+            Cair(visual, from + Vector3.up * .9f - at);
+            var box = root.AddComponent<BoxCollider>(); box.center = Vector3.up * .3f; box.size = new Vector3(.8f, .6f, .8f); WorldClickTarget.Atravessavel(box);
+            var target = root.AddComponent<WorldClickTarget>();
+            string nome = d.displayName + " (" + RusticHudTheme.RarityName(item.rarity) + ")";
+            target.Configure("Pegar " + nome, 2.2f);
+            target.HoverLabel = nome;
+            target.Used.AddListener(() =>
+            {
+                var service = inventory.Service;
+                if (service == null) return;
+                bool ok = service.GanharItem(item);
+                inventory.SetNotice(service.Message);
+                if (!ok) return;
+                SonsDoJogo.Tocar("Saque_Pegar", .5f);
+                EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color);
+                Object.Destroy(root);
+            });
+            chao.Target = target; WorldClickTarget.Extras.Add(target);
+        }
+
         // The arc: starts at offset (local), ends on the ground.
         public static void Cair(Transform visual, Vector3 offset)
         {

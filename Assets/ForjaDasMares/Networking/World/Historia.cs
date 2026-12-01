@@ -571,6 +571,9 @@ namespace ForjaDasMares.Networking
             yield return Say("Nara", "Quem anda por lá precisa sair rápido de onde não devia estar. Eu aprendi com o vento. Olha.");
             yield return Say("Nara", "(um sopro forte levanta a poeira em volta dela) Um passo, e o vento leva o resto.");
             Habilidades.Aprender("rajada");
+            yield return Say("Nara", "E isto é da Liga, pelo trabalho. Um elmo e um pouco de ouro. Cabeça inteira pensa melhor.");
+            var s = Recursos.Servico;
+            if (s != null) { s.GrantTestEquipment("item-elmo-do-templo", ItemRarity.Common); s.CollectRegionalGold(80); AvisoNaTela.Mostrar("Elmo do Templo na mochila · +80 de ouro", 3.5f); }
             End();
         }
 
@@ -727,8 +730,9 @@ namespace ForjaDasMares.Networking
             var s = Recursos.Servico;
             if (s == null || !s.GastarRecurso(Recursos.Carne, Historia.CarnesPedidas, "Carne entregue ao Brás."))
             { yield return Say("Brás", "Cadê a carne, amigo? Promessa não enche barriga."); End(); yield break; }
-            s.CollectRegionalGold(40);
-            yield return Say("Brás", "Olha só! Inteiro e com carne. Toma, quarenta de ouro, como combinado.");
+            s.CollectRegionalGold(60);
+            yield return Say("Brás", "Olha só! Inteiro e com carne. Toma, sessenta de ouro. Vinte a mais pelo susto.");
+            yield return Say("Brás", "Gasta na banca do Téo. Bota e luva boa fazem falta lá fora."); 
             yield return Say("Brás", "E guarda o couro, viu? O Téo sabe o que fazer com couro de bicho tomado.");
             Historia.Marcar("m2_feita");
             End();
@@ -859,6 +863,9 @@ namespace ForjaDasMares.Networking
             bool sword = choice == 0;
             GiveWeapon(sword);
             yield return Say("Téo", sword ? "Espada. Bom. Fica perto, olha nos olhos do bicho." : "Cajado. Bom. Fica longe e não deixa eles chegarem.");
+            yield return Say("Téo", "E veste isso. Roupa de onde você veio não aguenta o que tem lá fora.");
+            GiveStarterOutfit();
+            yield return Say("Téo", "Toma uns trocados também. O que faltar, compra na minha banca: tenho roupa, anel e arma de aprendiz.");
             yield return Say("Téo", "É simples, mas é honesta. Traz material lá de fora que eu faço quase qualquer coisa, e material bom vira peça única. Sem material, nem eu faço milagre.");
             yield return Say("Téo", "E antes de sair, toca a Raiz-Mãe. Ela grava você: se cair lá fora, ela te puxa de volta pra cá.");
             Historia.Marcar("teo");
@@ -879,6 +886,20 @@ namespace ForjaDasMares.Networking
             while (pick < 0) yield return null;
             Destroy(panel.gameObject);
             chosen(pick);
+        }
+
+        // First pieces (Fabricio, 30/11: the start needs a way to get stronger): the Túnica do Aprendiz, worn at once,
+        // and 50 of gold for the Téo's shop.
+        void GiveStarterOutfit()
+        {
+            var service = world.GetComponent<RegionalInventory>()?.Service;
+            if (service == null) return;
+            const string tunica = "item-tunica-do-aprendiz";
+            service.GrantTestEquipment(tunica, ItemRarity.Common);
+            var item = service.Profile.inventory.FindLast(x => x.definitionId == tunica);
+            if (item != null) service.Equip(world.Hero.Current.heroId, item.instanceId, EquipmentSlot.Armor);
+            service.CollectRegionalGold(50);
+            AvisoNaTela.Mostrar("Túnica do Aprendiz vestida · +50 de ouro", 3.5f);
         }
 
         // The character's style follows the weapon: sword = close combat hero, staff = distance hero.
