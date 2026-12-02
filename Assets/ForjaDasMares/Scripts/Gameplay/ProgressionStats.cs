@@ -83,7 +83,8 @@ namespace ForjaDasMares
             float golpe = dano * multiplicador;
             float criticoMult = Atributos.DanoCriticoBase;
             float armaduraFinal = armadura * (1 + Atributos.Copo(Atributos.TetoArmadura, attr[(int)Atributos.Tipo.Defesa], level));
-            float cadencia = 1 + Mathf.Min(velocidadeDeAtaque, Atributos.TetoVelocidadeDeAtaque);
+            float cadencia = 1 + Atributos.Suave(velocidadeDeAtaque, Atributos.TetoVelocidadeDeAtaque);
+            float elementalFinal = Atributos.Suave(elemental, .25f);
             return new StatSnapshot
             {
                 level = level,
@@ -91,18 +92,18 @@ namespace ForjaDasMares
                 armadura = Mathf.RoundToInt(armaduraFinal),
                 maximumHealth = Mathf.RoundToInt(vida),
                 baseDamage = Mathf.Max(1, Mathf.RoundToInt(dano)),
-                damage = Mathf.RoundToInt(golpe * (1 + Mathf.Min(elemental, .25f))),
-                criticalDamage = Mathf.RoundToInt(golpe * (1 + Mathf.Min(elemental, .25f)) * criticoMult),
+                damage = Mathf.RoundToInt(golpe * (1 + elementalFinal)),
+                criticalDamage = Mathf.RoundToInt(golpe * (1 + elementalFinal) * criticoMult),
                 criticalMultiplier = criticoMult,
                 damageMultiplier = golpe / Mathf.Max(1, first.damage),
                 defensePoints = armaduraFinal,
                 defense = Atributos.Reducao(armaduraFinal, level),
                 speed = hero.speed * (1 + Atributos.Copo(Atributos.TetoVelocidade, attr[(int)Atributos.Tipo.Agilidade], level) + velocidade),
-                criticalChance = Mathf.Min(.6f, Atributos.CriticoBase + Atributos.Copo(Atributos.TetoCritico, attr[(int)Atributos.Tipo.Sorte], level) + critico),
+                criticalChance = Atributos.Suave(Atributos.CriticoBase + Atributos.Copo(Atributos.TetoCritico, attr[(int)Atributos.Tipo.Sorte], level) + critico, .6f),
                 attackSpeed = cadencia,
                 attacksPerSecond = cadencia / Mathf.Max(.05f, first.windup + first.recovery),
-                cooldownMultiplier = 1 - Mathf.Min(recarga, .35f),
-                elementalDamage = Mathf.Min(elemental, .25f),
+                cooldownMultiplier = 1 - Atributos.Suave(recarga, .35f),
+                elementalDamage = elementalFinal,
                 recovery = 0, block = 0
             };
         }

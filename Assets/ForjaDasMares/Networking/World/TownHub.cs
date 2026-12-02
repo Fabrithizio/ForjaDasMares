@@ -24,10 +24,26 @@ namespace ForjaDasMares.Networking
             targets = FindObjectsByType<WorldClickTarget>(FindObjectsSortMode.None);
             foreach (var target in targets)
             {
-                if (fixedExpeditionPlace || !target.Label.StartsWith("Expedições")) continue;
-                var position = world.Definition.refuge + new Vector3(-7,0,3);
-                if (UnityEngine.AI.NavMesh.SamplePosition(position,out var hit,2,UnityEngine.AI.NavMesh.AllAreas))
-                    target.transform.position = hit.position;
+                if (!target.Label.StartsWith("Expedições")) continue;
+                // 02/12/2026: the hall of the explorations. The whole purple cathedral is clickable and lights up.
+                target.Configure("Salão das Explorações", 3.5f);
+                var hall = GameObject.Find("SalaoInstancias");
+                if (hall != null)
+                {
+                    var parts = hall.GetComponentsInChildren<Renderer>();
+                    if (parts.Length > 0)
+                    {
+                        var size = parts[0].bounds; foreach (var r in parts) size.Encapsulate(r.bounds);
+                        target.Realce = parts;
+                        target.ClicavelEmVolta(Mathf.Max(size.extents.x, size.extents.z) * .9f, size.center);
+                    }
+                }
+                if (!fixedExpeditionPlace)
+                {
+                    var position = world.Definition.refuge + new Vector3(-7,0,3);
+                    if (UnityEngine.AI.NavMesh.SamplePosition(position,out var hit,2,UnityEngine.AI.NavMesh.AllAreas))
+                        target.transform.position = hit.position;
+                }
                 break;
             }
         }
@@ -86,7 +102,8 @@ namespace ForjaDasMares.Networking
         public void Rest(){world.Hero.Health.Restore();Notice="Fonte das Marés: vida restaurada.";}
         public void Mentor() => Speak("Luma: equipe sua arma e experimente os ataques no alvo de treino. Tab alterna entre Normal e Pesado.");
         public void Explore()=>BeginTravel("CostaAto1");
-        public void OpenExpeditions()=>FindFirstObjectByType<RegionalWorldHud>()?.OpenExpeditionPanel();
+        // The scene's hall target calls this (its click event): the room of the explorations.
+        public void OpenExpeditions()=>FindFirstObjectByType<RegionalWorldHud>()?.OpenExploracoes();
         void BeginTravel(string scene)
         {
             if(travelling || world==null || !world.Hero.Health.IsAlive) return;

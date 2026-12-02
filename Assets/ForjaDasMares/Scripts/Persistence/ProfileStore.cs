@@ -108,10 +108,22 @@ namespace ForjaDasMares
                     var data = catalog.Find(item.definitionId);
                     // Saves from before the level ruler: the item gets the hero's level and new attributes on the new scale.
                     if (item.nivel <= 0) { item.nivel = nivelDoHeroi; item.atributos = false; }
+                    // 02/12/2026: Únicas follow the hero's level; common items come in bands (an old level-7 item is a
+                    // band-5 item now; its attributes come down to the new ceilings below).
+                    if (data != null) item.nivel = data.unique ? nivelDoHeroi : Atributos.Faixa(item.nivel);
                     if (!item.atributos)
                     {
                         int seed = 17; foreach (char c in item.instanceId ?? "") seed = unchecked(seed * 31 + c);
                         Atributos.Sortear(item, data, new System.Random(seed));
+                    }
+                    // 02/12/2026: refine per attribute (+0..+10) and, for common weapons, the rolled damage.
+                    if (item.refino == null || item.refino.Length != Atributos.Quantos) item.refino = new int[Atributos.Quantos];
+                    if (item.refinoBarra == null || item.refinoBarra.Length != Atributos.Quantos) item.refinoBarra = new int[Atributos.Quantos];
+                    for (int i = 0; i < Atributos.Quantos; i++) { item.refino[i] = Mathf.Clamp(item.refino[i], 0, Atributos.MaxRefino); item.refinoBarra[i] = Mathf.Clamp(item.refinoBarra[i], 0, Atributos.CristaisParaRefinar(item.refino[i]) - 1); }
+                    if (data != null && !data.unique && data.slot == EquipmentSlot.MainHand && item.danoSorteado <= 0)
+                    {
+                        int seed = 29; foreach (char c in item.instanceId ?? "") seed = unchecked(seed * 31 + c);
+                        item.danoSorteado = Atributos.SortearDano(new System.Random(seed));
                     }
                     // The old random affixes were replaced by the attributes; a ceiling lowered in a balance never
                     // makes a save invalid (the value comes down to it).

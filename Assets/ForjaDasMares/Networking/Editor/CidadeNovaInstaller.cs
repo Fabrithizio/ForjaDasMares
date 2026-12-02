@@ -306,7 +306,7 @@ namespace ForjaDasMares.Networking.Editor
                 else if (label.Contains("Luma")) to = new Vector3(-9, 0, -16);
                 else if (label.Contains("Téo")) to = new Vector3(19.5f, 0, 9);
                 else if (label.Contains("fonte")) to = new Vector3(9, 0, -7);
-                else if (label.Contains("Expedições")) { to = new Vector3(4.5f, 0, 19.5f); sign = "EXPEDIÇÕES"; }
+                else if (label.Contains("Expedições")) to = new Vector3(4.5f, 0, 19.5f); // the cathedral itself is the sign
                 else if (label.Contains("santuário")) { to = new Vector3(-13.5f, 0, 23); sign = "ESTAÇÃO ANTIGA"; }
                 else if (child.GetComponent<TownRoadPassage>() != null) to = new Vector3(0, 0, -38.5f);
                 else if (label.Contains("Costa")) { to = new Vector3(0, 0, -34.5f); sign = "SAÍDA · COSTA"; }

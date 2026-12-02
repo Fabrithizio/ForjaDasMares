@@ -241,30 +241,34 @@ namespace ForjaDasMares.Networking
         {
             DropItems(actor);
             if(!ownership.TryGetValue(actor,out int camp))return;ownership.Remove(actor);
-            regionalInventory?.Service?.GrantRegionalEnemyExperience();
-            if (!IsCatacombInstance) TryDropGold(camp, actor.transform.position);
+            int nivelDoInimigo = actor.Health != null ? actor.Health.Nivel : 1;
+            regionalInventory?.Service?.GrantRegionalEnemyExperience(nivelDoInimigo);
+            if (!IsCatacombInstance && LootGenerator.SoltaOuro(nivelDoInimigo, NivelDoHeroiNoMundo())) TryDropGold(camp, actor.transform.position, nivelDoInimigo);
             var members=residents[camp];for(int i=0;i<members.Length;i++)if(members[i]==actor){members[i]=null;timers[camp][i]=definition.camps[camp].respawnSeconds;if(!firstDefeated[camp][i]){firstDefeated[camp][i]=true;firstKills[camp]++;}break;}
             if(!cleared[camp]){if(firstKills[camp]>=members.Length){cleared[camp]=true;if(IsCatacombInstance && PortalReady)pendingCards=true;Changed?.Invoke();}}
         }
-        // Items from every enemy of the open world (camps, ambushes, bosses); the Catacumbas give their cards instead.
-        static readonly System.Random dropRandom = new System.Random();
+        // Items and Forge stones from every enemy of the open world (camps, ambushes, bosses), by its level against
+        // yours (LootGenerator); the Catacumbas give their cards instead. One random source for the server later.
+        static System.Random dropRandom => Autoridade.Sorteio;
+        int NivelDoHeroiNoMundo() { var h = hero != null ? hero.GetComponent<Health>() : null; return h != null && h.Nivel > 0 ? h.Nivel : 1; }
         void DropItems(EnemyActor actor)
         {
             if (IsCatacombInstance || actor == null || actor.Profile == null || regionalInventory?.Service == null) return;
             var data = actor.Profile;
-            int quantos = LootGenerator.Quantos(data.kind, data.miniboss, dropRandom);
+            int nivelDoHeroi = NivelDoHeroiNoMundo(), nivelDoInimigo = actor.Health != null ? actor.Health.Nivel : 1;
+            int pedra = LootGenerator.PedraDoInimigo(data.kind, data.miniboss, nivelDoInimigo, nivelDoHeroi, dropRandom);
+            if (pedra > 0) Saque.SoltarPedra(pedra, actor.transform.position, regionalInventory);
+            int quantos = LootGenerator.Quantos(data.kind, data.miniboss, nivelDoInimigo, nivelDoHeroi, dropRandom);
             if (quantos == 0) return;
-            var heroHealth = hero.GetComponent<Health>();
-            int nivelDoHeroi = heroHealth != null && heroHealth.Nivel > 0 ? heroHealth.Nivel : 1;
             var equipment = hero.GetComponent<HeroEquipment>();
             int sorte = equipment != null ? equipment.Stats.sorte : 0;
             for (int i = 0; i < quantos; i++)
             {
-                var item = LootGenerator.DropDoInimigo(regionalInventory.Catalog, actor.Health.Nivel, nivelDoHeroi, sorte, data.kind == EnemyKind.Boss, dropRandom);
+                var item = LootGenerator.DropDoInimigo(regionalInventory.Catalog, nivelDoInimigo, nivelDoHeroi, sorte, data.kind == EnemyKind.Boss || data.miniboss, dropRandom);
                 if (item != null) Saque.SoltarItem(item, actor.transform.position, regionalInventory);
             }
         }
-        void TryDropGold(int camp, Vector3 position)
+        void TryDropGold(int camp, Vector3 position, int nivelDoInimigo)
         {
             if (regionalInventory?.Service == null) return;
             // Alternate between two and three kills. The first kill starts a pile.
@@ -274,7 +278,8 @@ namespace ForjaDasMares.Networking
             // The coins jump out of the enemy and land a little away (Saque: arc + soft yellow glow).
             Vector3 from = position;
             position = Saque.Pouso(position);
-            int amount = 8 + Mathf.Min(4,camp) * 2;
+            // On the gold ruler: the same pile is worth more from a higher enemy (02/12/2026).
+            int amount = Atributos.Ouro(8 + Mathf.Min(4,camp) * 2, nivelDoInimigo);
             for (int offset = 0; offset < GoldCapacity; offset++)
             {
                 int slot = (goldCursor + offset) % GoldCapacity;

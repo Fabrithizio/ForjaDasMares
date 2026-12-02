@@ -20,6 +20,11 @@ namespace ForjaDasMares
         public bool vinculada;
         // Luck stored by failed +11 → +12 tries with Nv5 stones (+1% each, up to 10). Stays on the item, even if sold.
         public int sorteDaForja;
+        // Refine (02/12/2026): each of the 4 attributes can get +1..+10 (5% of its ceiling each, Atributos.RefinoBonus),
+        // paid with refine crystals into a bar (refinoBarra = crystals already put toward the next +).
+        public int[] refino = new int[4], refinoBarra = new int[4];
+        // Common weapons: their damage is rolled too, 70%..100% of the rarity's value (0 = old save, rolled on load).
+        public float danoSorteado;
     }
     [Serializable] public sealed class HeroLoadout
     { public string heroId; public string[] items = new string[EquipmentSlots.Count]; }
@@ -49,6 +54,8 @@ namespace ForjaDasMares
         // Forge stones by level: index 0 = Nv1 ... index 4 = Nv5.
         public int[] forgeStones = new int[5];
         public int luckCharms, protectionSeals;
+        // Refine crystals: from dismantling any item (Atributos.CristaisDoItem); spent to refine attributes.
+        public int cristais;
         public List<string> starterGranted=new List<string>();
         public List<ItemInstance> inventory = new List<ItemInstance>();
         // Rune items set in the rune sockets (Runas tab; ids of bag items, up to ProfileService.EncaixesDeRuna).

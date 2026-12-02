@@ -12,7 +12,9 @@ namespace ForjaDasMares
         public const int MaxStonesPerTry = 4;
         // 4 stones of one level make 1 of the next.
         public const int FusionCost = 4;
-        // From +5 on, a failure drops the item 1 level (unless a protection seal is used).
+        // From +5 on, a failure drops the item 1 level (unless a protection seal is used), but never below the start of
+        // its band (+3, +6, +9): Fabricio, 02/12/2026. Before, falling with no floor made +10 and up practically
+        // impossible without seals (~168 000 tries to +12); now a band once reached is never lost.
         public const int DropFromLevel = 5;
         // Lucky charm: a bit more chance on one try.
         public const float LuckBonus = 5f;
@@ -51,12 +53,16 @@ namespace ForjaDasMares
         // Stored luck only grows on the +11 → +12 try, and only with Nv5 stones.
         public static bool StoresLuck(int currentLevel, int stoneLevel) => currentLevel == MaxLevel - 1 && stoneLevel == StoneLevels;
 
-        public static bool DropsOnFailure(int currentLevel) => currentLevel >= DropFromLevel;
+        public static int AfterFailure(int currentLevel) => currentLevel < DropFromLevel ? currentLevel : Mathf.Max(currentLevel / 3 * 3, currentLevel - 1);
+        public static bool DropsOnFailure(int currentLevel) => AfterFailure(currentLevel) < currentLevel;
+        // The smith's pay for one try (02/12/2026: "tudo custa ouro, como na vida real"): grows with the level being
+        // reached and with the item's level (the gold ruler).
+        public static int Cost(int currentLevel, int itemLevel) => Atributos.Ouro(4f * (currentLevel + 1), itemLevel);
 
         // Visual version of a weapon: 1 from +0 to +7, 2 from +8 to +11, 3 (final) only at +12.
         public static int VisualVersion(int level) => level >= 12 ? 3 : level >= 8 ? 2 : 1;
 
-        // Each level adds 4% of the item's base value (see Atributos.Forja).
+        // The weapon curve (see Atributos.Forja): +12 = ×3.
         public static float DamageMultiplier(int level) => Atributos.Forja(level);
     }
 }

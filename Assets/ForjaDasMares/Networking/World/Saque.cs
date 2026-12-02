@@ -71,11 +71,14 @@ namespace ForjaDasMares.Networking
             Peca(visual, PrimitiveType.Cube, new Vector3(0, .1f, 0), new Vector3(0, 25, 0), new Vector3(.36f, .2f, .26f), new Color(.42f, .27f, .14f));
             Peca(visual, PrimitiveType.Cube, new Vector3(0, .23f, 0), new Vector3(0, 25, 0), new Vector3(.38f, .07f, .28f), color);
             var chao = root.AddComponent<SaqueNoChao>(); chao.Brilho(visual, color);
-            if (item.rarity >= ItemRarity.Epic) EfeitosDeHabilidade.Coluna(at, .45f, color);
+            // A PERFECT roll (02/12/2026) shines even when common: a white-gold column and the word on the name.
+            string rotulo = Atributos.RotuloDaQualidade(Atributos.Qualidade(d, item));
+            bool perfeita = rotulo == "PERFEITA" && !d.unique;
+            if (item.rarity >= ItemRarity.Epic || perfeita) EfeitosDeHabilidade.Coluna(at, perfeita ? .7f : .45f, perfeita ? new Color(1f, .93f, .7f) : color);
             Cair(visual, from + Vector3.up * .9f - at);
             var box = root.AddComponent<BoxCollider>(); box.center = Vector3.up * .3f; box.size = new Vector3(.8f, .6f, .8f); WorldClickTarget.Atravessavel(box);
             var target = root.AddComponent<WorldClickTarget>();
-            string nome = d.displayName + " (" + RusticHudTheme.RarityName(item.rarity) + ")";
+            string nome = d.displayName + " (" + RusticHudTheme.RarityName(item.rarity) + (rotulo != null && !d.unique ? " · " + rotulo : "") + ")";
             target.Configure("Pegar " + nome, 2.2f);
             target.HoverLabel = nome;
             target.Used.AddListener(() =>
@@ -86,6 +89,36 @@ namespace ForjaDasMares.Networking
                 inventory.SetNotice(service.Message);
                 if (!ok) return;
                 SonsDoJogo.Tocar("Saque_Pegar", .5f);
+                EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color);
+                Object.Destroy(root);
+            });
+            chao.Target = target; WorldClickTarget.Extras.Add(target);
+        }
+
+        // A Forge stone dropped by an enemy (02/12/2026): a small glowing gem, brighter the higher its level. Click/tap.
+        public static void SoltarPedra(int nivel, Vector3 from, RegionalInventory inventory)
+        {
+            if (nivel < 1 || inventory == null) return;
+            var at = Pouso(from);
+            var color = Color.Lerp(Material, Principal, (nivel - 1) / 4f);
+            var root = new GameObject("Saque_PedraNv" + nivel); root.transform.position = at;
+            var visual = new GameObject("Visual").transform; visual.SetParent(root.transform, false);
+            Peca(visual, PrimitiveType.Cube, new Vector3(0, .14f, 0), new Vector3(45, 20, 45), Vector3.one * (.16f + .02f * nivel), color);
+            var chao = root.AddComponent<SaqueNoChao>(); chao.Brilho(visual, color);
+            Cair(visual, from + Vector3.up * .9f - at);
+            var box = root.AddComponent<BoxCollider>(); box.center = Vector3.up * .3f; box.size = new Vector3(.8f, .6f, .8f); WorldClickTarget.Atravessavel(box);
+            var target = root.AddComponent<WorldClickTarget>();
+            string nome = "Pedra da Forja Nv" + nivel;
+            target.Configure("Pegar " + nome, 2.2f);
+            target.HoverLabel = nome;
+            target.Used.AddListener(() =>
+            {
+                var service = inventory.Service;
+                if (service == null) return;
+                bool ok = service.GanharPedra(nivel);
+                inventory.SetNotice(service.Message);
+                if (!ok) return;
+                SonsDoJogo.Tocar("Saque_Pegar", .45f);
                 EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color);
                 Object.Destroy(root);
             });

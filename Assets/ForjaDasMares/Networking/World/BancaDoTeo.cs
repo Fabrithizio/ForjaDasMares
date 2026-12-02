@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace ForjaDasMares.Networking
 {
     // Banca do Téo (30/11/2026): the forge hub of the Refúgio. On the left an illustrated banner with Téo; on the right
-    // three big doors: LOJA (buy starter gear), FORJA (strengthen pieces, compose stones) and FUSÃO (fuse equal items).
+    // three big doors: LOJA (buy starter gear), FORJA (strengthen pieces, compose stones) and REFINO (dismantle any piece into crystals, refine attributes).
     // The banner uses Resources/MenuArt/ForjaDoTeo when that picture exists; until then a warm-tinted backdrop.
     public sealed class BancaDoTeo : MonoBehaviour
     {
@@ -22,7 +22,9 @@ namespace ForjaDasMares.Networking
             "item-tunica-do-aprendiz", "item-elmo-do-templo", "item-botas-reforcadas",
             "item-luvas-runicas", "item-anel-de-cobre-simples", "item-anel-da-vitalidade",
         };
+        // Prices at level 1; on the gold ruler they grow with the band of the items sold (02/12/2026).
         static readonly int[] ShopPrices = { 45, 45, 45, 30, 35, 35, 40, 30, 45 };
+        int Preco(int i) => Atributos.Ouro(ShopPrices[i], Atributos.Faixa(inventory.Service.NivelDoHeroi));
         static readonly string[] Falas =
         {
             "\"Ferro bom aguenta o martelo. Gente boa também.\"",
@@ -78,8 +80,8 @@ namespace ForjaDasMares.Networking
             Door(home, 0, "LOJA", "Armas, roupas e anéis para começar a jornada.", ItemArt(weapon, out Rect uvA), uvA, OpenShopView);
             Door(home, 1, "FORJA", "Fortaleça arma, cabeça, armadura, luvas e botas até o +12. Junte pedras para subir de nível.",
                 Resources.Load<Texture2D>("Forge/pedra_nv5"), ForgeSlot.FullUv, () => OpenForge(ForgePanel.Fortalecer));
-            Door(home, 2, "FUSÃO", "Junte dois itens iguais: o seu ganha 20% dos atributos do outro. Nunca falha.",
-                ItemArt(ring, out Rect uvB), uvB, () => OpenForge(ForgePanel.Fusao));
+            Door(home, 2, "REFINO", "Desmonte peças em cristais e use-os para subir os atributos até +10. Nunca falha.",
+                ItemArt(ring, out Rect uvB), uvB, () => OpenForge(ForgePanel.Refino));
 
             BuildShopView(right);
             feedback = Label(right, "", 28, 548, 690, 40, 16, TextAnchor.MiddleCenter); feedback.color = RusticHudTheme.Parchment;
@@ -168,7 +170,7 @@ namespace ForjaDasMares.Networking
                 Picture(tile, ItemArt(item, out Rect uv), uv, new Vector2(3, -3), 68, 1);
                 var name = Label(card, item.displayName, 92, 8, 124, 40, 14, TextAnchor.UpperLeft); name.color = RusticHudTheme.Gold; name.fontStyle = FontStyle.Bold;
                 Label(card, RusticHudTheme.SlotName(item.slot), 92, 50, 124, 18, 13, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
-                var buy = RusticHudTheme.Button(card, "Comprar", Top, new Vector2(10, -92), new Vector2(202, 32), "COMPRAR · " + ShopPrices[i] + " OURO", () => Buy(index));
+                var buy = RusticHudTheme.Button(card, "Comprar", Top, new Vector2(10, -92), new Vector2(202, 32), "COMPRAR · " + Preco(i) + " OURO", () => Buy(index));
                 buy.GetComponentInChildren<Text>().fontSize = 13;
                 buy.GetComponent<RoundedHudGraphic>().borderColor = GoldBorder;
                 buyButtons.Add(buy);
@@ -195,7 +197,7 @@ namespace ForjaDasMares.Networking
         {
             var item = inventory.Catalog.Find(ShopItems[index]);
             if (item == null) return;
-            infoText.text = ItemDescriptions.ForSale(item, inventory.Service.NivelDoHeroi);
+            infoText.text = ItemDescriptions.ForSale(item, Atributos.Faixa(inventory.Service.NivelDoHeroi));
             info.gameObject.SetActive(true);
         }
         void HideInfo() => info.gameObject.SetActive(false);
@@ -254,7 +256,7 @@ namespace ForjaDasMares.Networking
         void Buy(int index)
         {
             var service = inventory.Service;
-            service.BuyCommonEquipment(ShopItems[index], ShopPrices[index]);
+            service.BuyCommonEquipment(ShopItems[index], Preco(index));
             feedback.text = service.Message;
             SonsDoJogo.Tocar("UI_Clique", .5f);
             Refresh();
@@ -279,7 +281,11 @@ namespace ForjaDasMares.Networking
             goldText.text = profile.coins.ToString("N0");
             bagText.text = used + "/" + capacity;
             for (int i = 0; i < buyButtons.Count; i++)
-                if (buyButtons[i] != null) buyButtons[i].interactable = profile.coins >= ShopPrices[i] && used < capacity && profile.expedition == null;
+                if (buyButtons[i] != null)
+                {
+                    buyButtons[i].interactable = profile.coins >= Preco(i) && used < capacity && profile.expedition == null;
+                    buyButtons[i].GetComponentInChildren<Text>().text = "COMPRAR · " + Preco(i) + " OURO";
+                }
         }
 
         void Update()

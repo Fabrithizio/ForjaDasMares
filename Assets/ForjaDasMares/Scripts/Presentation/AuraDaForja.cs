@@ -42,7 +42,11 @@ namespace ForjaDasMares
             int n = 0;
             foreach (var nivel in new[] { armadura, botas, luvas, cabeca })
             {
-                if (nivel > 0) { Fumaca(chao, CorDaFaixa(nivel), nivel, n, layer); Redemoinho(chao, CorDaFaixa(nivel), nivel, n, layer); Brilhos(chao, CorDaFaixa(nivel), nivel, n, layer); }
+                if (nivel > 0) {
+                    // MÍNIMO graphics (weak phones): only the smoke, no swirl or sparkles.
+                    Fumaca(chao, CorDaFaixa(nivel), nivel, n, layer);
+                    if (!PresentationQuality.Minimo) { Redemoinho(chao, CorDaFaixa(nivel), nivel, n, layer); Brilhos(chao, CorDaFaixa(nivel), nivel, n, layer); }
+                }
                 n++;
             }
             // The circle on the wall follows the weapon from +1: grey and small, growing and changing colour with every

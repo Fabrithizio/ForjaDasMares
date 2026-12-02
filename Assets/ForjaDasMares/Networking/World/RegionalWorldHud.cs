@@ -151,7 +151,8 @@ namespace ForjaDasMares.Networking
         // The journal content is built when it opens and after each click (missions do not change while it is open).
         void RefreshJournal() { }
 
-        GameObject storyModal, expeditionModal;
+        GameObject storyModal;
+        SalaoDasExploracoes salao;
         Text dialogueBody, dialogueContinue, areaName;
         int dialoguePage;
         static readonly string[] NaraLines =
@@ -180,11 +181,13 @@ namespace ForjaDasMares.Networking
                 storyModal.SetActive(false);
             }
             if (town == null) return;
-            var routes = BuildModal(root, "Expedições", out expeditionModal);
-            Label(routes,"ExpeditionInfo",new Vector2(28,-78),new Vector2(584,145),
-                "EM BREVE\n\nDesafios de combate para 1 a 4 jogadores.\nAs rotas estão sendo refeitas.",21);
-            RusticHudTheme.Button(routes,"CancelExpedition",Top,new Vector2(28,-228),new Vector2(235,52),"VOLTAR",() => CloseStoryModal());
-            expeditionModal.SetActive(false);
+            // The purple cathedral: the room of the explorations (SalaoDasExploracoes).
+            var source = world.GetComponent<RegionalInventory>();
+            if (source != null) salao = SalaoDasExploracoes.Build(root, source, blocked =>
+            {
+                world.Hero.GetComponent<ArenaInput>().BlockCommands(blocked);
+                if (blocked) world.Hero.GetComponent<PlayerMotor>().StopWalking();
+            });
         }
 
         void AdvanceDialogue()
@@ -221,7 +224,14 @@ namespace ForjaDasMares.Networking
             dialogueContinue.text = "CONTINUAR";
         }
 
-        public void OpenExpeditionPanel() => OpenModal(expeditionModal);
+        public void OpenExploracoes()
+        {
+            var input = world.Hero.GetComponent<ArenaInput>();
+            if (salao == null || input.CombatBlocked) return;
+            input.Desktop?.Cancel();
+            CloseJournal();
+            salao.Open();
+        }
 
         bool OpenModal(GameObject panel)
         {
@@ -237,7 +247,8 @@ namespace ForjaDasMares.Networking
 
         public bool CloseStoryModal()
         {
-            var panel = instanceModal != null && instanceModal.activeSelf ? instanceModal : storyModal != null && storyModal.activeSelf ? storyModal : expeditionModal;
+            if (salao != null && salao.IsOpen) { salao.Close(); return true; }
+            var panel = instanceModal != null && instanceModal.activeSelf ? instanceModal : storyModal;
             if (panel == null || !panel.activeSelf) return false;
             panel.SetActive(false);
             world.Hero.GetComponent<ArenaInput>().BlockCommands(false);
@@ -697,11 +708,21 @@ namespace ForjaDasMares.Networking
         }
 
         void OnInteract(InputAction.CallbackContext _){if((journalPanel==null||!journalPanel.activeSelf)&&!world.Hero.GetComponent<ArenaInput>().CombatBlocked)world.Interact();}
+        // The hero's parts, looked up once per hero (02/12/2026: this Update runs every frame on the phone).
+        Component heroiCacheado; HeroCombat HeroiCombate; PlayerMotor HeroiMotor; HeroPresentation HeroiVisual; ArenaInput HeroiEntrada;
+        void CacheDoHeroi()
+        {
+            if (world.Hero == heroiCacheado && HeroiCombate != null) return;
+            heroiCacheado = world.Hero;
+            HeroiCombate = world.Hero.GetComponent<HeroCombat>(); HeroiMotor = world.Hero.GetComponent<PlayerMotor>();
+            HeroiVisual = world.Hero.GetComponent<HeroPresentation>(); HeroiEntrada = world.Hero.GetComponent<ArenaInput>();
+        }
         void Update()
         {
             RefreshTouchSafeArea();
+            CacheDoHeroi();
             if (mountCaption != null) mountCaption.text = world.Chamando ? "CHAMANDO " + Mathf.RoundToInt(world.ChamandoProgresso * 100) + "%" : (world.IsMounted ? "DESCER" : "MONTAR") + (UnityEngine.Device.Application.isMobilePlatform ? "" : " · " + Teclas.Nome("montar"));
-            var combat=world.Hero.GetComponent<HeroCombat>();
+            var combat=HeroiCombate;
             if (attackMode != null)
             {
                 // The Super is the heavy blow: it charges by hitting enemies and is released with Q or this button.
@@ -729,7 +750,7 @@ namespace ForjaDasMares.Networking
                 }
                 if (dodgeButton != null)
                 {
-                    var motor = world.Hero.GetComponent<PlayerMotor>(); float wait = motor.DodgeCooldownRemaining;
+                    var motor = HeroiMotor; float wait = motor.DodgeCooldownRemaining;
                     dodgeMax = wait <= 0 ? 0 : Mathf.Max(dodgeMax, wait);
                     var folego = EnergiaInterior.Of(world.Hero);
                     bool tired = folego.Current + .01f < folego.dodgeCost * folego.DodgeMultiplier;
@@ -745,12 +766,12 @@ namespace ForjaDasMares.Networking
             healthCaption.text="VIDA  "+hero.Health.Current+" / "+hero.Health.Maximum;healthFill.sizeDelta=new Vector2(238f*hero.Health.Current/Mathf.Max(1,hero.Health.Maximum),14);
             var energia=EnergiaInterior.Of(hero);energyFill.sizeDelta=new Vector2(238*energia.Fraction,12);energyCaption.text=EnergiaInterior.Nome+"  "+Mathf.FloorToInt(energia.Current)+" / "+Mathf.RoundToInt(energia.maximum);
             energyImage.color=Time.time-energia.LastFail<.45f?new Color(.9f,.2f,.18f):new Color(.86f,.72f,.26f);
-            float focus=hero.GetComponent<HeroCombat>().SuperProgress;superFill.sizeDelta=new Vector2(238*focus,5);superCaption.text="SUPER "+Mathf.RoundToInt(focus*100)+"%";
-            portrait.Refresh(hero.GetComponent<HeroPresentation>(),world.GetComponent<RegionalInventory>()?.Service?.Profile??previewProfile,hero.Current.heroId);
+            float focus=HeroiCombate.SuperProgress;superFill.sizeDelta=new Vector2(238*focus,5);superCaption.text="SUPER "+Mathf.RoundToInt(focus*100)+"%";
+            portrait.Refresh(HeroiVisual,world.GetComponent<RegionalInventory>()?.Service?.Profile??previewProfile,hero.Current.heroId);
             // New places of the world (sketches): just the name and what to do there, no old challenge portal.
             if(AreasDoMundo.Selvagem(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name))objective.text=world.Definition.displayName.ToUpperInvariant()+"\nExplore. Siga as setas no chão para os lugares vizinhos.";
             else objective.text=world.Definition.displayName.ToUpperInvariant()+"\nPatrulhas derrotadas: "+world.ClearedCount+" / "+world.Definition.camps.Length+"\n"+(world.PortalReady?(world.IsCatacombInstance?"Escolha suas duas cartas.":"O portal dos desafios está aberto."):(world.IsCatacombInstance?"Derrote os dois inimigos da sala.":"Derrote a primeira patrulha de cada local."));
-            var navigationNotice=world.Hero.GetComponent<ArenaInput>().Desktop?.Notice;hint.text=string.IsNullOrEmpty(navigationNotice)?world.InteractionHint:navigationNotice;death.SetActive(!hero.Health.IsAlive);
+            var navigationNotice=HeroiEntrada.Desktop?.Notice;hint.text=string.IsNullOrEmpty(navigationNotice)?world.InteractionHint:navigationNotice;death.SetActive(!hero.Health.IsAlive);
             if(world.Journey!=null){objective.text=world.Journey.Definition.title.ToUpperInvariant()+"\n"+world.Journey.Objective;hint.text=string.IsNullOrEmpty(world.Journey.Hint)?world.InteractionHint:world.Journey.Hint;}
             FitStory(town!=null?town.CurrentNotice:Historia.Objetivo);
             if(town!=null){hint.text=town.Hint;bool established=world.Journey!=null&&world.Journey.Accepted;mapPanel.SetActive(false);mapLegend.SetActive(false);desktopLegend.SetActive(false);} if(world.Journey!=null){objective.transform.parent.gameObject.SetActive(false);desktopLegend.SetActive(false);RefreshJournal();}
@@ -761,7 +782,7 @@ namespace ForjaDasMares.Networking
             if(useButton!=null)
             {
                 bool near=hint.text.StartsWith("F · ")||hint.text.StartsWith("INTERAGIR · ");
-                useButton.gameObject.SetActive(near&&!world.Hero.GetComponent<ArenaInput>().CombatBlocked);
+                useButton.gameObject.SetActive(near&&!HeroiEntrada.CombatBlocked);
                 if(near&&useLabel!=null){useLabel.text=hint.text;hint.text="";}
             }
         }
@@ -895,17 +916,8 @@ namespace ForjaDasMares.Networking
             var near = world.Hero != null ? (world.Hero.transform.position - victim.transform.position).sqrMagnitude : 0;
             if (near > 20 * 20) return; // someone else's crit far away: just the number
             EfeitosDeHabilidade.Explosao(victim.transform.position + Vector3.up * 1.1f, .55f, new Color(1f, .78f, .25f), 16);
+            // No pause of time here (02/12/2026): the game is online, stopping the clock would stop everyone.
             EfeitosDeHabilidade.Tremer(.22f + .05f * criticalStreak);
-            if (hitStop == null && Time.timeScale > .5f) hitStop = StartCoroutine(HitStop());
-        }
-        Coroutine hitStop;
-        System.Collections.IEnumerator HitStop()
-        {
-            float before = Time.timeScale;
-            Time.timeScale = .05f;
-            yield return new WaitForSecondsRealtime(.055f);
-            if (Mathf.Approximately(Time.timeScale, .05f)) Time.timeScale = before;
-            hitStop = null;
         }
 
         void ShowCrystal(Health victim)

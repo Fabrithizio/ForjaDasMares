@@ -64,7 +64,7 @@ namespace ForjaDasMares.Networking
                 {
                     if (!Feito("nara")) return "Você acordou num lugar desconhecido.";
                     if (!Feito("teo")) return "A Nara mandou você procurar o Téo, na forja.";
-                    if (!Feito("no")) return "Antes de sair, toque a Raiz-Mãe do Refúgio (a árvore de raízes, ao lado das Expedições).";
+                    if (!Feito("no")) return "Antes de sair, toque a Raiz-Mãe do Refúgio (a árvore de raízes, ao lado do Salão das Explorações).";
                 }
                 if (!Feito("teo")) return null;
                 // Chapter 1: the missions followed in the journal (up to 3), plus who has a request for you.

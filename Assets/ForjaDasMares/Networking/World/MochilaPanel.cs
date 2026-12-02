@@ -66,7 +66,8 @@ namespace ForjaDasMares.Networking
         bool pendingReset;
         // Runas
         Text runeFeedback;
-        Text tooltipText, nameText, levelText, powerText, xpText, countText, goldText, noticeText, actionLabel, discardLabel, sortLabel;
+        FichaDoItem ficha;
+        Text nameText, levelText, powerText, xpText, countText, goldText, noticeText, actionLabel, discardLabel, sortLabel;
         RectTransform xpFill;
         readonly ForgeSlot[] equipSlots = new ForgeSlot[Spaces.Length];
         readonly List<ForgeSlot> bagSlots = new List<ForgeSlot>();
@@ -137,8 +138,7 @@ namespace ForjaDasMares.Networking
 
             tooltip = RusticHudTheme.Rect(window, "Detalhes", Top, Vector2.zero, new Vector2(330, 430));
             var tip = RusticHudTheme.Panel(tooltip, new Color(.02f, .045f, .055f, .98f), 14); tip.borderColor = GoldBorder; tip.border = 2;
-            tooltipText = RusticHudTheme.Label(tooltip, "Texto", Top, new Vector2(16, -12), new Vector2(298, 406), "", 14, TextAnchor.UpperLeft);
-            tooltipText.horizontalOverflow = HorizontalWrapMode.Wrap; tooltipText.supportRichText = true;
+            ficha = FichaDoItem.Criar(tooltip);   // the item card (FichaDoItem: option A + comparison)
             tooltip.gameObject.SetActive(false);
         }
 
@@ -730,7 +730,7 @@ namespace ForjaDasMares.Networking
             actionButton.interactable = chosen != null;
             discardButton.interactable = chosen != null && !equipped;
             discardLabel.text = chosen != null && pendingDiscard == chosen.instanceId
-                ? "CONFIRMAR +" + InventoryRules.SellValue(catalog, chosen)
+                ? "CONFIRMAR +" + InventoryRules.Cristais(catalog, chosen) + " CRISTAIS"
                 : "RECICLAR";
             paperDoll.Refresh(inventory.World.Hero.GetComponent<HeroPresentation>(), profile, HeroId);
         }
@@ -893,17 +893,15 @@ namespace ForjaDasMares.Networking
 
         // How much stronger or weaker the hero gets by wearing this bag item (Combat Power). The arrow never lies: it is
         // the same calculation as the hero's real numbers.
-        string PowerChange(ItemInstance item, bool fromBag)
+        int? PowerChange(ItemInstance item, bool fromBag)
         {
             var hero = inventory.World != null ? inventory.World.Hero.Current : null;
             var definition = inventory.Catalog.Find(item.definitionId);
-            if (!fromBag || hero == null || definition == null || definition.rune) return "";
-            if (!ProgressionStats.CanEquip(Profile, inventory.Catalog, HeroId, item, Destino(definition), out _)) return "";
+            if (!fromBag || hero == null || definition == null || definition.rune) return null;
+            if (!ProgressionStats.CanEquip(Profile, inventory.Catalog, HeroId, item, Destino(definition), out _)) return null;
             int before = ProgressionStats.Poder(ProgressionStats.Calculate(hero, Profile, inventory.Catalog));
             int after = ProgressionStats.Poder(ProgressionStats.Calculate(hero, Profile, inventory.Catalog, item.instanceId, Destino(definition), true));
-            int delta = after - before;
-            if (delta == 0) return "\n<b>Poder de combate</b>  sem mudança";
-            return "\n<b>Poder de combate</b>  <b><color=" + (delta > 0 ? "#7be07b>▲ +" : "#ff7a6e>▼ −") + Mathf.Abs(delta).ToString("N0") + "</color></b>";
+            return after - before;
         }
 
         void Unequip(string id)
@@ -950,7 +948,7 @@ namespace ForjaDasMares.Networking
                 var set = Profile.Loadout(HeroId);
                 if (set != null) compare = Profile.Item(set.items[(int)definition.slot]);
             }
-            tooltipText.text = ItemDescriptions.Describe(inventory.Catalog, item, compare) + PowerChange(item, fromBag);
+            ficha.Mostrar(inventory.Catalog, item, compare, PowerChange(item, fromBag));
             // Bag item: details over the character side. Equipped item: details over the bag side.
             tooltip.anchoredPosition = page == 3 ? new Vector2(830, -100) : fromBag ? new Vector2(236, -100) : new Vector2(614, -100);
             tooltip.gameObject.SetActive(true);

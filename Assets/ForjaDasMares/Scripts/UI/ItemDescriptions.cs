@@ -111,7 +111,7 @@ namespace ForjaDasMares
             if(d.ability!=null)text.AppendLine("Habilidade especial: "+d.ability.displayName);
             if(d.perk!=WeaponPerk.None)text.AppendLine("Efeito: "+CombatPerkDescriptions.Perk(d.perk));
             if(d.synergy!=BuildSynergy.None)text.AppendLine("Tem sinergia: consulte os detalhes.");
-            text.AppendLine();text.Append("Reciclar devolve "+InventoryRules.SellValue(catalog,item)+" ouro.");return text.ToString();
+            text.AppendLine();text.Append("Desmontar dá "+InventoryRules.Cristais(catalog,item)+" cristais de refino.");return text.ToString();
         }
         public static string QuickPreview(HeroDefinition hero,PlayerProfile profile,ProgressionCatalog catalog,ItemInstance item)
         {
@@ -163,7 +163,7 @@ namespace ForjaDasMares
             text.AppendLine("<color="+RarityColor(d,item)+">"+(d.unique?"Única":RusticHudTheme.RarityName(item.rarity))+"</color> · "+PieceName(d)+"  "+BindTag(item));
             text.AppendLine("<color=#f0a35e>Item nível "+Atributos.NivelDoItem(item)+"</color>");
             text.AppendLine();
-            if(d.rune){text.AppendLine(!string.IsNullOrEmpty(d.description)?"<color=#e8d9b0>"+d.description+"</color>":"<color=#9fb3b8>Runa: o efeito dela chega numa atualização.</color>");text.AppendLine("<color=#9fb3b8>Encaixe na aba Runas para usar.</color>");text.AppendLine("<color=#7d9095>Reciclagem: "+InventoryRules.SellValue(catalog,item)+" ouro</color>");return text.ToString();}
+            if(d.rune){text.AppendLine(!string.IsNullOrEmpty(d.description)?"<color=#e8d9b0>"+d.description+"</color>":"<color=#9fb3b8>Runa: o efeito dela chega numa atualização.</color>");text.AppendLine("<color=#9fb3b8>Encaixe na aba Runas para usar.</color>");text.AppendLine("<color=#7d9095>Desmontar: "+InventoryRules.Cristais(catalog,item)+" cristais de refino</color>");return text.ToString();}
             var other=compare!=null?catalog.Find(compare.definitionId):null;
             float main=Atributos.ValorDoBonus(d,item), mainOther=other!=null?Atributos.ValorDoBonus(other,compare):0;
             var bonus=Atributos.BonusDe(d.slot);
@@ -188,8 +188,8 @@ namespace ForjaDasMares
             if(!string.IsNullOrEmpty(super)){text.AppendLine();text.AppendLine("<b><color=#e8b04a>Super · "+super+"</color></b>");}
             text.AppendLine();
             if(d.unique)text.AppendLine("<color=#9fb3b8>Única: os atributos sobem com a Forja, até o máximo no +12.</color>");
-            else text.AppendLine("<color=#9fb3b8>Funda com outro "+d.displayName+" "+RusticHudTheme.RarityName(item.rarity).ToLowerInvariant()+" para subir os atributos.</color>");
-            text.AppendLine("<color=#7d9095>Reciclagem: "+InventoryRules.SellValue(catalog,item)+" ouro</color>");
+            else text.AppendLine("<color=#9fb3b8>Refine no Téo para subir os atributos até +"+Atributos.MaxRefino+".</color>");
+            text.AppendLine("<color=#7d9095>Desmontar: "+InventoryRules.Cristais(catalog,item)+" cristais de refino</color>");
             return text.ToString();
         }
         // Negociável = can still be sold to other players; Vinculada = equipped once, stays with you.
@@ -207,7 +207,11 @@ namespace ForjaDasMares
             float valor = Atributos.ValorDoBonus(d, sample);
             switch (Atributos.BonusDe(d.slot))
             {
-                case Atributos.Bonus.Dano: text.AppendLine("<b>Dano  " + Mathf.Max(1, Mathf.RoundToInt(valor)) + "</b>" + (d.slot == EquipmentSlot.MainHand ? " por golpe" : "")); break;
+                case Atributos.Bonus.Dano:
+                    // weapons roll their damage too (70%..100%): shown like the attributes
+                    if (d.slot == EquipmentSlot.MainHand && !d.unique) text.AppendLine("<b>Dano  <color=#e8b04a>?</color></b>   <color=#9fb3b8>(" + Mathf.Max(1, Mathf.RoundToInt(valor * Atributos.SorteioMinimo)) + " a " + Mathf.Max(1, Mathf.RoundToInt(valor)) + " por golpe)</color>");
+                    else text.AppendLine("<b>Dano  " + Mathf.Max(1, Mathf.RoundToInt(valor)) + "</b>" + (d.slot == EquipmentSlot.MainHand ? " por golpe" : ""));
+                    break;
                 case Atributos.Bonus.Armadura: text.AppendLine("<b>Armadura  " + Mathf.Max(1, Mathf.RoundToInt(valor)) + "</b>"); break;
                 case Atributos.Bonus.Vida: text.AppendLine("<b>Vida  " + Mathf.Max(1, Mathf.RoundToInt(valor)) + "</b>"); break;
                 case Atributos.Bonus.VelocidadeDeAtaque: text.AppendLine("<b>Velocidade de ataque  +" + Mathf.RoundToInt(valor * 100) + "%</b>"); break;
@@ -231,8 +235,8 @@ namespace ForjaDasMares
         }
 
         public static string AttributeName(Atributos.Tipo tipo)=>tipo==Atributos.Tipo.Ataque?"Ataque":tipo==Atributos.Tipo.Defesa?"Defesa":tipo==Atributos.Tipo.Agilidade?"Agilidade":"Sorte";
-        static string BonusName(Atributos.Bonus b)=>b==Atributos.Bonus.Dano?"Dano":b==Atributos.Bonus.Armadura?"Armadura":b==Atributos.Bonus.Vida?"Vida":b==Atributos.Bonus.VelocidadeDeAtaque?"Velocidade de ataque":b==Atributos.Bonus.VelocidadeDeMovimento?"Velocidade de movimento":"Chance de crítico";
-        static string BonusValue(Atributos.Bonus b,float v)=>b==Atributos.Bonus.Dano||b==Atributos.Bonus.Armadura||b==Atributos.Bonus.Vida?Mathf.RoundToInt(v).ToString():"+"+(v*100).ToString("0.#")+"%";
+        public static string BonusName(Atributos.Bonus b)=>b==Atributos.Bonus.Dano?"Dano":b==Atributos.Bonus.Armadura?"Armadura":b==Atributos.Bonus.Vida?"Vida":b==Atributos.Bonus.VelocidadeDeAtaque?"Velocidade de ataque":b==Atributos.Bonus.VelocidadeDeMovimento?"Velocidade de movimento":"Chance de crítico";
+        public static string BonusValue(Atributos.Bonus b,float v)=>b==Atributos.Bonus.Dano||b==Atributos.Bonus.Armadura||b==Atributos.Bonus.Vida?Mathf.RoundToInt(v).ToString():"+"+(v*100).ToString("0.#")+"%";
         static string Delta(float delta,string format,float scale)
         {
             float shown=delta*scale;if(Mathf.Abs(shown)<.05f)return "";
@@ -242,6 +246,6 @@ namespace ForjaDasMares
         public static string PieceName(EquipmentDefinition d)=>d.slot==EquipmentSlot.MainHand?"Arma · "+Category(d):d.slot==EquipmentSlot.Head?"Cabeça":d.slot==EquipmentSlot.Armor?"Armadura":d.rune?"Runa":d.slot==EquipmentSlot.Cloak?"Manto":d.slot==EquipmentSlot.Legs?"Calças":d.slot==EquipmentSlot.Hands?"Luvas":d.slot==EquipmentSlot.Feet?"Botas":d.slot==EquipmentSlot.Accessory||d.slot==EquipmentSlot.Ring2?"Anel":d.slot==EquipmentSlot.Artifact?"Colar":"Mão secundária";
         // Colour of the Forge level by band: iron, green, blue, purple, gold.
         public static string ForgeColor(int level)=>level>=12?"#ffcc4d":level>=10?"#b58cff":level>=7?"#62b6ff":level>=4?"#7be07b":"#c9c9c9";
-        static string RarityColor(EquipmentDefinition d,ItemInstance item)=>d.unique?"#ff9a3c":item.rarity==ItemRarity.Legendary?"#ffb347":item.rarity==ItemRarity.Epic?"#c58cff":item.rarity==ItemRarity.Rare?"#62b6ff":item.rarity==ItemRarity.Uncommon?"#7be07b":"#e6e6e6";
+        public static string RarityColor(EquipmentDefinition d,ItemInstance item)=>d.unique?"#ff9a3c":item.rarity==ItemRarity.Legendary?"#ffb347":item.rarity==ItemRarity.Epic?"#c58cff":item.rarity==ItemRarity.Rare?"#62b6ff":item.rarity==ItemRarity.Uncommon?"#7be07b":"#e6e6e6";
     }
 }

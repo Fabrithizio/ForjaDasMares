@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 namespace ForjaDasMares
 {
@@ -7,7 +7,10 @@ namespace ForjaDasMares
         public static ItemInstance Create(ProgressionCatalog catalog, string definitionId, ItemRarity rarity, Random random, int nivel)
         {
             if (catalog.Find(definitionId) == null || catalog.Rarity(rarity) == null) throw new ArgumentException("Unknown loot definition.");
-            var result = new ItemInstance { instanceId = Guid.NewGuid().ToString("N"), definitionId = definitionId, rarity = rarity, nivel = Math.Max(1, nivel) };
+            // Common items come in bands (1, 5, 10...); Únicas follow the hero's level, so they keep the level given.
+            var definition = catalog.Find(definitionId);
+            nivel = definition.unique ? Math.Max(1, nivel) : Atributos.Faixa(Math.Max(1, nivel));
+            var result = new ItemInstance { instanceId = Guid.NewGuid().ToString("N"), definitionId = definitionId, rarity = rarity, nivel = nivel };
             // The 4 attributes (70% to 100% of the piece's ceilings for this rarity). The old random affixes are gone.
             Atributos.Sortear(result, catalog.Find(definitionId), random);
             return result;
@@ -19,42 +22,84 @@ namespace ForjaDasMares
             int value = random.Next(weight); foreach (var rule in catalog.rarities) if (rule.rarity >= minimum) { value -= rule.weight; if (value < 0) return rule.rarity; }
             throw new InvalidOperationException("Invalid weighted roll.");
         }
-        // ---- Drops of the enemies (30/11/2026) ----
-        // Common enemies drop an item sometimes, elites always 1, bosses 2. The higher the enemy is above you, the
-        // better the rarity; Legendaries only from enemies 5 or more levels above you. Sorte helps a little.
-        public const float ChanceDoComum = .15f;
-        static readonly int[][] PesosPorDiferenca =
+        // ---- Drops of the map's enemies (decided with Fabricio on 01–02/12/2026) ----
+        // Everything is measured by the enemy's level against yours (enemy − you), for each player:
+        //  - more than 5 levels below you: nothing;
+        //  - 1 to 5 below: only gold (no items, no stones);
+        //  - your level or above: items and stones, more and rarer the higher the enemy is.
+        // Any rarity can come from any enemy (never Únicas: those come from the instances). Elites always drop 1 item and
+        // bosses 2, rolling the rarity as if they were 2 levels higher. Sorte helps a little (+20% at most).
+        public static bool SoltaItens(int nivelDoInimigo, int nivelDoHeroi) => nivelDoInimigo >= nivelDoHeroi;
+        public static bool SoltaOuro(int nivelDoInimigo, int nivelDoHeroi) => nivelDoHeroi - nivelDoInimigo <= 5;
+        // Chance of an item from a common enemy: 12% at your level · 15 · 18 · 22 · 26 · 30% from 5 above.
+        static readonly float[] ChancePorDiferenca = { .12f, .15f, .18f, .22f, .26f, .30f };
+        static float ChanceDeItem(int diferenca) => ChancePorDiferenca[Math.Max(0, Math.Min(5, diferenca))];
+        //                                   Comum Incomum Rara Épica Lendária   (% of the items that drop)
+        static readonly float[] NoNivel  = { 70f, 22f, 6.5f, 1.3f, .2f };
+        static readonly float[] DoisAcima = { 55f, 28f, 12f, 4f, 1f };
+        static readonly float[] CincoAcima = { 35f, 30f, 20f, 10f, 5f };
+        static float[] Pesos(int diferenca)
         {
-            //          Comum Incomum Rara Épica Lendária
-            new[] { 80, 18, 2, 0, 0 },   // 2 or more levels below you
-            new[] { 65, 27, 7, 1, 0 },   // your level or 1 below
-            new[] { 50, 32, 14, 4, 0 },  // 1 or 2 above
-            new[] { 36, 36, 20, 8, 0 },  // 3 or 4 above
-            new[] { 25, 33, 24, 13, 5 }, // 5 or more above
-        };
-        public static int Quantos(EnemyKind kind, bool elite, Random random) =>
-            kind == EnemyKind.Boss ? 2 : elite ? 1 : random.NextDouble() < ChanceDoComum ? 1 : 0;
-        public static ItemRarity RaridadeDoDrop(int nivelDoInimigo, int nivelDoHeroi, int sorte, bool chefe, Random random)
+            var w = new float[5];
+            int d = Math.Max(0, Math.Min(5, diferenca));
+            for (int i = 0; i < 5; i++)
+                w[i] = d <= 2 ? NoNivel[i] + (DoisAcima[i] - NoNivel[i]) * d / 2f : DoisAcima[i] + (CincoAcima[i] - DoisAcima[i]) * (d - 2) / 3f;
+            return w;
+        }
+        public static int Quantos(EnemyKind kind, bool elite, int nivelDoInimigo, int nivelDoHeroi, Random random)
         {
-            int diferenca = nivelDoInimigo - nivelDoHeroi;
-            int linha = diferenca <= -2 ? 0 : diferenca <= 0 ? 1 : diferenca <= 2 ? 2 : diferenca <= 4 ? 3 : 4;
-            if (chefe && linha < 3) linha++; // a boss is always a bit more generous (still no Legendary below +5)
-            var pesos = PesosPorDiferenca[linha];
+            if (!SoltaItens(nivelDoInimigo, nivelDoHeroi)) return 0;
+            return kind == EnemyKind.Boss ? 2 : elite ? 1 : random.NextDouble() < ChanceDeItem(nivelDoInimigo - nivelDoHeroi) ? 1 : 0;
+        }
+        public static ItemRarity RaridadeDoDrop(int nivelDoInimigo, int nivelDoHeroi, int sorte, bool forte, Random random)
+        {
+            var w = Pesos(nivelDoInimigo - nivelDoHeroi + (forte ? 2 : 0));
             float sorteExtra = 1 + Atributos.Copo(Atributos.TetoSorteDrop, sorte, nivelDoHeroi);
-            float total = 0; var w = new float[pesos.Length];
-            for (int i = 0; i < pesos.Length; i++) { w[i] = pesos[i] * (i == 0 ? 1 : sorteExtra); total += w[i]; }
+            float total = 0;
+            for (int i = 0; i < w.Length; i++) { if (i > 0) w[i] *= sorteExtra; total += w[i]; }
             double valor = random.NextDouble() * total;
             for (int i = 0; i < w.Length; i++) { valor -= w[i]; if (valor < 0) return (ItemRarity)i; }
             return ItemRarity.Common;
         }
-        // Pieces that can drop: worn gear and weapons. The item has the enemy's level, but never above yours, so you can
+
+        // ---- Forge stones from the map's enemies (02/12/2026) ----
+        // About 1 stone every 8 enemies of your level or above (an elite 1 in 2, a boss always). The stone's level comes
+        // from the enemy's level (Nv1 up to level 6, Nv2 up to 12, Nv3 up to 18, Nv4 up to 24, Nv5 from 25), and the high
+        // ones are rare even there: most come as lower stones, to be joined 4 → 1 in the Forge. Enemies 3+ levels above
+        // you give higher stones more often. Aim (Fabricio): all gear +12 in about 3 to 4 months of serious play, with
+        // the instances' cards adding their own stones. Tune here.
+        public const float ChanceDePedra = .125f, ChanceDePedraElite = .5f;
+        static readonly float[][] PesosDaPedra =
+        {
+            new[] { 100f },
+            new[] { 70f, 30f },
+            new[] { 55f, 30f, 15f },
+            new[] { 45f, 30f, 17f, 8f },
+            new[] { 40f, 30f, 20f, 9f, 1f },
+        };
+        // Returns the stone level (1..5) or 0 when no stone drops.
+        public static int PedraDoInimigo(EnemyKind kind, bool elite, int nivelDoInimigo, int nivelDoHeroi, Random random)
+        {
+            if (!SoltaItens(nivelDoInimigo, nivelDoHeroi)) return 0;
+            float chance = kind == EnemyKind.Boss ? 1f : elite ? ChanceDePedraElite : ChanceDePedra;
+            if (random.NextDouble() >= chance) return 0;
+            int faixa = Math.Max(1, Math.Min(ForgeRules.StoneLevels, 1 + (nivelDoInimigo - 1) / 6));
+            var pesos = (float[])PesosDaPedra[faixa - 1].Clone();
+            bool forte = kind == EnemyKind.Boss || nivelDoInimigo - nivelDoHeroi >= 3;
+            float total = 0;
+            for (int i = 0; i < pesos.Length; i++) { if (forte && i > 0) pesos[i] *= 1.5f; total += pesos[i]; }
+            double valor = random.NextDouble() * total;
+            for (int i = 0; i < pesos.Length; i++) { valor -= pesos[i]; if (valor < 0) return i + 1; }
+            return 1;
+        }
+        // Pieces that can drop: worn gear and weapons. The item has the band of your level (never above you), so you can
         // always wear what drops. Any piece can come in any rarity; the piece's suggested level only keeps the fanciest
         // ones (suggested 6+ levels above) for later areas. Not the starter weapons, the higher levels of a weapon, the
         // Únicas or the runes (those come from special places).
-        public static ItemInstance DropDoInimigo(ProgressionCatalog catalog, int nivelDoInimigo, int nivelDoHeroi, int sorte, bool chefe, Random random)
+        public static ItemInstance DropDoInimigo(ProgressionCatalog catalog, int nivelDoInimigo, int nivelDoHeroi, int sorte, bool forte, Random random)
         {
-            var rarity = RaridadeDoDrop(nivelDoInimigo, nivelDoHeroi, sorte, chefe, random);
-            int nivel = Math.Max(1, Math.Min(nivelDoInimigo, nivelDoHeroi));
+            var rarity = RaridadeDoDrop(nivelDoInimigo, nivelDoHeroi, sorte, forte, random);
+            int nivel = Atributos.Faixa(Math.Max(1, nivelDoHeroi));
             var candidates = new List<EquipmentDefinition>();
             foreach (var item in catalog.equipment)
                 if (item != null && !item.starter && !item.unique && !item.rune && !IsHigherLevel(catalog, item) && item.minimumLevel <= nivel + 5) candidates.Add(item);

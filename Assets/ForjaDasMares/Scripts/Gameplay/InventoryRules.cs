@@ -12,7 +12,7 @@ namespace ForjaDasMares
         }
         public static int BagCount(PlayerProfile profile)
         {int count=0;foreach(var item in profile.inventory)if(!Equipped(profile,item.instanceId))count++;return count;}
-        public static int SellValue(ProgressionCatalog catalog,ItemInstance item)
-        {if(item==null)return 0;var definition=catalog.Find(item.definitionId);return definition==null?0:Mathf.Clamp(catalog.salvageBase*(1+(int)item.rarity*2)+definition.minimumLevel,1,1000);}
+        // Dismantling a piece (recycling) gives refine crystals (02/12/2026; it used to give gold).
+        public static int Cristais(ProgressionCatalog catalog,ItemInstance item)=>item==null?0:Atributos.CristaisDoItem(catalog.Find(item.definitionId),item);
     }
 }

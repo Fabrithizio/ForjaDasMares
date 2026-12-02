@@ -84,9 +84,15 @@ namespace ForjaDasMares
         bool Transaction(Action<PlayerProfile> mutate, string message)
         {
             var next = ProfileSerialization.Clone(Profile);
-            try { mutate(next); store.Save(next, catalog); }
+            try { mutate(next); AcompanharUnicas(next); store.Save(next, catalog); }
             catch (Exception error) { Message = "Não foi possível salvar: " + error.Message; return false; }
             Profile = next; Message = message; Changed?.Invoke(); return true;
+        }
+        // Únicas follow the hero's level, always (02/12/2026): they never get old; a lucky early one stays the best.
+        void AcompanharUnicas(PlayerProfile p)
+        {
+            int nivel = ProgressionStats.Level(p.experience, catalog.maximumLevel);
+            foreach (var item in p.inventory) { var d = item != null ? catalog.Find(item.definitionId) : null; if (d != null && d.unique) item.nivel = nivel; }
         }
         public bool MarkCampaignClear(int level)
         {if(level<0||level>23)return false;uint bit=1u<<level;if((Profile.campaignCleared&bit)!=0)return true;return Transaction(next=>next.campaignCleared|=bit,"Fase concluída na campanha.");}
@@ -131,10 +137,11 @@ namespace ForjaDasMares
         }
         public bool Discard(string itemId, bool confirmed)
         {
+            // Recycling = dismantling (02/12/2026): any item becomes refine crystals (Atributos.CristaisDoItem).
             if (!confirmed) { Message = "Confirme o descarte."; return false; }
             if (Profile.Item(itemId) == null) return false;
             foreach (var set in Profile.loadouts) foreach (var id in set.items) if (id == itemId) { Message = "Desequipe de todos os heróis antes de descartar."; return false; }
-            return Transaction(next => {next.inventory.RemoveAll(item => item.instanceId == itemId);next.expedition?.items.RemoveAll(item=>item.instanceId==itemId);next.coins=Mathf.Min(100000000,next.coins+InventoryRules.SellValue(catalog,Profile.Item(itemId)));}, "Item reciclado por "+InventoryRules.SellValue(catalog,Profile.Item(itemId))+" ouro.");
+            return Transaction(next => {next.inventory.RemoveAll(item => item.instanceId == itemId);next.expedition?.items.RemoveAll(item=>item.instanceId==itemId);next.cristais=Mathf.Min(99999999,next.cristais+Atributos.CristaisDoItem(catalog.Find(Profile.Item(itemId).definitionId),Profile.Item(itemId)));}, "Peça desmontada: +"+Atributos.CristaisDoItem(catalog.Find(Profile.Item(itemId).definitionId),Profile.Item(itemId))+" cristais de refino.");
         }
         public bool BuyCommonEquipment(string definitionId,int price)
         {
@@ -161,8 +168,7 @@ namespace ForjaDasMares
             return Transaction(next=>next.inventory.Add(LootGenerator.Create(catalog,definitionId,rarity,new System.Random(),NivelDoHeroi)),
                 definition.displayName+" foi para a mochila. Abra com I para equipar.");
         }
-        // ---- Forja (melhoria de armas). Quando houver servidor, o sorteio passa a ser feito lá. ----
-        static readonly System.Random forgeRandom = new System.Random();
+        // ---- Forja (melhoria de armas). Quando houver servidor, o sorteio passa a ser feito lá (Autoridade). ----
         public float LastForgeRoll { get; private set; } = -1f;
         public float LastForgeChance { get; private set; }
         public int ForgeStoneCount(int level) =>
@@ -182,8 +188,10 @@ namespace ForjaDasMares
             float chance = ForgeRules.Chance(level, stoneLevel, stoneCount, useLuck, item.sorteDaForja);
             bool stores = ForgeRules.StoresLuck(level, stoneLevel);
             if (chance <= 0f) { Message = "Pedras Nv" + stoneLevel + " são fracas demais para chegar ao +" + (level + 1) + "."; return false; }
+            int pay = ForgeRules.Cost(level, Atributos.NivelDoItem(item));
+            if (Profile.coins < pay) { Message = "Falta ouro: o Téo cobra " + pay + " por esta tentativa."; return false; }
             // Pure luck: one random number from 0 to 100, compared with the chance shown on screen. Nothing forces a result.
-            float roll = (float)(forgeRandom.NextDouble() * 100.0);
+            float roll = Autoridade.Rolar100();
             LastForgeRoll = roll; LastForgeChance = chance;
             bool won = roll < chance;
             bool drops = !won && ForgeRules.DropsOnFailure(level);
@@ -192,7 +200,7 @@ namespace ForjaDasMares
             var evolved = won && definition.evolvesInto != null && definition.evolveAtForge > 0 && level + 1 >= definition.evolveAtForge && catalog.Find(definition.evolvesInto.itemId) != null ? definition.evolvesInto : null;
             string message = evolved != null ? "SUCESSO! +" + (level + 1) + " · A ARMA EVOLUIU: " + evolved.displayName + "!"
                 : won ? "SUCESSO! " + name + " agora está +" + (level + 1) + "."
-                : drops && !sealUsed ? "Falhou. " + name + " caiu para +" + (level - 1) + "."
+                : drops && !sealUsed ? "Falhou. " + name + " caiu para +" + ForgeRules.AfterFailure(level) + "."
                 : sealUsed ? "Falhou, mas o Selo protegeu: " + name + " continua +" + level + "."
                 : "Falhou. " + name + " continua +" + level + ". As pedras foram gastas.";
             if (!won && stores && item.sorteDaForja < ForgeRules.MaxStoredLuck) message += " Sorte acumulada: +" + (item.sorteDaForja + 1) + "%.";
@@ -200,13 +208,14 @@ namespace ForjaDasMares
             bool saved = Transaction(next =>
             {
                 next.forgeStones[stoneLevel - 1] -= count;
+                next.coins -= pay;
                 if (useLuck) next.luckCharms--;
                 if (sealUsed) next.protectionSeals--;
                 var target = next.inventory.Find(x => x.instanceId == instanceId);
                 if (won) { target.forgeLevel = level + 1; target.sorteDaForja = 0; }
                 else if (stores) target.sorteDaForja = Mathf.Min(ForgeRules.MaxStoredLuck, target.sorteDaForja + 1);
                 if (evolved != null) target.definitionId = evolved.itemId;
-                else if (drops && !sealUsed) target.forgeLevel = Mathf.Max(0, level - 1);
+                else if (drops && !sealUsed) target.forgeLevel = ForgeRules.AfterFailure(level);
             }, message);
             success = saved && won;
             return saved;
@@ -220,7 +229,7 @@ namespace ForjaDasMares
         // Únicas too (Fabricio, 30/11): only the level moves; a weapon whose look changes with the level (Bumerangue
         // Nv 1/2/3) takes the look of its new level, and the one that goes back to +0 its first look. A bound piece binds
         // the one that receives.
-        public static int CustoDaTransferencia(int nivelDaForja) => 30 * nivelDaForja * nivelDaForja;
+        public static int CustoDaTransferencia(ItemInstance from) => from == null ? 0 : Atributos.Ouro(30f * from.forgeLevel * from.forgeLevel, Atributos.NivelDoItem(from));
         public string MotivoSemTransferencia(string fromId, string toId)
         {
             if (Profile.expedition != null) return "Finalize a expedição antes de usar a Forja.";
@@ -228,13 +237,13 @@ namespace ForjaDasMares
             if (a == null) return "Coloque à esquerda a peça forjada que vai passar o nível.";
             var da = catalog.Find(a.definitionId);
             if (da == null || !Atributos.UsaForja(da.slot)) return "Essa peça não usa a Forja.";
-            if (a.forgeLevel <= 0) return da.displayName + " está +0: não tem Forja para passar.";
+            bool refinada = false; for (int i = 0; i < Atributos.Quantos; i++) if (Atributos.Refino(a, (Atributos.Tipo)i) > 0 || Atributos.BarraDoRefino(a, (Atributos.Tipo)i) > 0) refinada = true;
+            if (a.forgeLevel <= 0 && !refinada) return da.displayName + " não tem Forja nem refino para passar.";
             if (b == null) return "Agora coloque à direita a peça que vai receber o +" + a.forgeLevel + ".";
             var db = catalog.Find(b.definitionId);
             if (a == b) return "Escolha duas peças diferentes.";
             if (db == null || db.slot != da.slot) return "Só passa para uma peça do mesmo tipo (" + ItemDescriptionsTipo(da) + ").";
-            if (b.forgeLevel >= a.forgeLevel) return db.displayName + " já está +" + b.forgeLevel + ".";
-            if (Profile.coins < CustoDaTransferencia(a.forgeLevel)) return "Falta ouro: custa " + CustoDaTransferencia(a.forgeLevel) + ".";
+            if (Profile.coins < CustoDaTransferencia(a)) return "Falta ouro: custa " + CustoDaTransferencia(a) + ".";
             return null;
         }
         // The look of a weapon for a Forge level: back to its first version, then forward one step at +8 and at +12.
@@ -257,53 +266,63 @@ namespace ForjaDasMares
             string motivo = MotivoSemTransferencia(fromId, toId);
             if (motivo != null) { Message = motivo; return false; }
             var a = Profile.inventory.Find(x => x.instanceId == fromId); var db = catalog.Find(Profile.inventory.Find(x => x.instanceId == toId).definitionId);
-            int nivel = a.forgeLevel, custo = CustoDaTransferencia(nivel);
+            int nivel = a.forgeLevel, custo = CustoDaTransferencia(a);
             return Transaction(next =>
             {
                 var from = next.inventory.Find(x => x.instanceId == fromId); var to = next.inventory.Find(x => x.instanceId == toId);
+                // A swap: nothing is ever lost (Fabricio, 02/12/2026). Forge, its stored luck and the refine change places.
+                int nivelDoOutro = to.forgeLevel, sorteDoOutro = to.sorteDaForja;
                 to.forgeLevel = nivel; to.sorteDaForja = from.sorteDaForja;
-                from.forgeLevel = 0; from.sorteDaForja = 0;
+                from.forgeLevel = nivelDoOutro; from.sorteDaForja = sorteDoOutro;
+                var refino = to.refino; to.refino = from.refino; from.refino = refino;
+                var barra = to.refinoBarra; to.refinoBarra = from.refinoBarra; from.refinoBarra = barra;
                 to.definitionId = VersaoDoNivel(to.definitionId, nivel);
-                from.definitionId = VersaoDoNivel(from.definitionId, 0);
+                from.definitionId = VersaoDoNivel(from.definitionId, nivelDoOutro);
                 if (from.vinculada) to.vinculada = true;
                 next.coins -= custo;
             }, "Forja transferida! " + db.displayName + " agora está +" + nivel + ".");
         }
 
-        // Item fusion (Atributos.Fundido): the sacrificed item disappears; yours gains 20% of each of its attributes.
-        public string MotivoSemFusao(string targetId, string sacrificeId)
+        // Refine (Atributos.Refino, 02/12/2026): pour crystals into one attribute's bar; when it fills, the attribute
+        // gets +1 (and the smith is paid). Partial bars stay on the item. Never fails, never goes back.
+        public string MotivoSemRefino(string itemId, Atributos.Tipo tipo)
         {
-            if (Profile.expedition != null) return "Finalize a expedição antes de usar a Fusão.";
-            var a = Profile.inventory.Find(x => x.instanceId == targetId); var b = Profile.inventory.Find(x => x.instanceId == sacrificeId);
-            if (a == null) return "Coloque o seu item no espaço da esquerda.";
-            var d = catalog.Find(a.definitionId);
-            if (!Atributos.Fundivel(d)) return "Armas Únicas e runas não usam a Fusão.";
-            if (b == null) return "Agora coloque um " + d.displayName + " " + RarityWord(a.rarity) + " para sacrificar.";
-            if (a == b) return "Escolha dois itens diferentes.";
-            if (b.definitionId != a.definitionId || b.rarity != a.rarity || Atributos.NivelDoItem(b) != Atributos.NivelDoItem(a)) return "Precisa ser o mesmo item, da mesma raridade e do mesmo nível.";
-            if (InventoryRules.Equipped(Profile, b.instanceId) || (Profile.runas != null && Profile.runas.Contains(b.instanceId))) return "O item sacrificado está no herói. Tire ele antes.";
-            bool cheio = true;
-            for (int i = 0; i < Atributos.Quantos; i++) if (Atributos.Valor(a, (Atributos.Tipo)i) < Atributos.Teto(d, a, (Atributos.Tipo)i)) cheio = false;
-            if (cheio) return d.displayName + " já está com todos os atributos no máximo.";
-            if (Profile.coins < Atributos.CustoDaFusao(a.rarity)) return "Falta ouro: a Fusão custa " + Atributos.CustoDaFusao(a.rarity) + ".";
+            if (Profile.expedition != null) return "Finalize a expedição antes de refinar.";
+            var a = Profile.inventory.Find(x => x.instanceId == itemId);
+            var d = a != null ? catalog.Find(a.definitionId) : null;
+            if (d == null) return "Escolha uma peça na mochila.";
+            if (d.rune) return "Runas não são refinadas.";
+            if (Atributos.Teto(d, a, tipo) <= 0) return "Esta peça não tem esse atributo.";
+            int n = Atributos.Refino(a, tipo);
+            if (n >= Atributos.MaxRefino) return ItemDescriptions.AttributeName(tipo) + " já está no máximo (+" + Atributos.MaxRefino + ").";
+            if (Profile.cristais <= 0) return "Sem cristais: desmonte peças para conseguir.";
+            int falta = Atributos.CristaisParaRefinar(n) - Atributos.BarraDoRefino(a, tipo);
+            if (Profile.cristais >= falta && Profile.coins < Atributos.OuroDoRefino(n, a)) return "Falta ouro: o Téo cobra " + Atributos.OuroDoRefino(n, a) + " para firmar o +" + (n + 1) + ".";
             return null;
         }
-        static string RarityWord(ItemRarity r) => r == ItemRarity.Common ? "comum" : r == ItemRarity.Uncommon ? "incomum" : r == ItemRarity.Rare ? "raro" : r == ItemRarity.Epic ? "épico" : "lendário";
-        public bool FundirItens(string targetId, string sacrificeId)
+        // Returns true when the attribute went up a +.
+        public bool Refinar(string itemId, Atributos.Tipo tipo, out bool subiu)
         {
-            string motivo = MotivoSemFusao(targetId, sacrificeId);
+            subiu = false;
+            string motivo = MotivoSemRefino(itemId, tipo);
             if (motivo != null) { Message = motivo; return false; }
-            var a = Profile.inventory.Find(x => x.instanceId == targetId); var d = catalog.Find(a.definitionId);
-            int cost = Atributos.CustoDaFusao(a.rarity);
-            return Transaction(next =>
+            var a = Profile.inventory.Find(x => x.instanceId == itemId);
+            int i = (int)tipo, n = Atributos.Refino(a, tipo);
+            int falta = Atributos.CristaisParaRefinar(n) - Atributos.BarraDoRefino(a, tipo);
+            int usa = Mathf.Min(falta, Profile.cristais);
+            bool completa = usa >= falta;
+            int ouro = completa ? Atributos.OuroDoRefino(n, a) : 0;
+            bool ok = Transaction(next =>
             {
-                var target = next.inventory.Find(x => x.instanceId == targetId); var other = next.inventory.Find(x => x.instanceId == sacrificeId);
-                for (int i = 0; i < Atributos.Quantos; i++) Atributos.Definir(target, (Atributos.Tipo)i, Atributos.Fundido(d, target, other, (Atributos.Tipo)i));
-                // A bound item can't be washed into a tradeable one.
-                if (other.vinculada) target.vinculada = true;
-                next.inventory.Remove(other);
-                next.coins -= cost;
-            }, "Fusão feita! " + d.displayName + " ficou mais forte.");
+                var item = next.inventory.Find(x => x.instanceId == itemId);
+                if (item.refino == null || item.refino.Length != Atributos.Quantos) item.refino = new int[Atributos.Quantos];
+                if (item.refinoBarra == null || item.refinoBarra.Length != Atributos.Quantos) item.refinoBarra = new int[Atributos.Quantos];
+                next.cristais -= usa;
+                if (completa) { item.refino[i] = n + 1; item.refinoBarra[i] = 0; next.coins -= ouro; }
+                else item.refinoBarra[i] += usa;
+            }, completa ? ItemDescriptions.AttributeName(tipo) + " refinado para +" + (n + 1) + "!" : "Cristais colocados: " + (Atributos.BarraDoRefino(a, tipo) + usa) + " / " + Atributos.CristaisParaRefinar(n) + ".");
+            subiu = ok && completa;
+            return ok;
         }
         // Fusion: 4 stones of one level become 1 stone of the next level.
         public bool FuseStones(int level)
@@ -426,14 +445,23 @@ namespace ForjaDasMares
             return CollectRegionalGold(reward);
         }
 
-        public bool GrantRegionalEnemyExperience()
+        // XP of a map enemy: all of it at your level or above, −20% per level below, nothing more than 5 below
+        // (Atributos.FatorDeXp). When there is a server, every player who hurt the enemy gets his own (02/12/2026).
+        public bool GrantRegionalEnemyExperience(int nivelDoInimigo)
         {
-            int amount = catalog.enemy.experience;
+            int amount = Mathf.RoundToInt(catalog.enemy.experience * Atributos.FatorDeXp(nivelDoInimigo, NivelDoHeroi));
             if (amount <= 0 || Profile.experience >= 1000000) return false;
             return Transaction(next => next.experience = Mathf.Min(1000000, next.experience + amount),
                 "+" + amount + " XP por inimigo derrotado.");
         }
 
+        // A Forge stone picked up from the ground (enemy drop).
+        public bool GanharPedra(int nivel)
+        {
+            if (nivel < 1 || nivel > ForgeRules.StoneLevels) return false;
+            return Transaction(next => next.forgeStones[nivel - 1] = Mathf.Clamp(next.forgeStones[nivel - 1], 0, 999998) + 1,
+                "Pedra da Forja Nv" + nivel + " recebida.");
+        }
         // An item picked up from the ground (enemy drop).
         public bool GanharItem(ItemInstance item)
         {

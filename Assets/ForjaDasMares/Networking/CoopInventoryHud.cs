@@ -280,7 +280,7 @@ namespace ForjaDasMares.Networking
             if(detailViewport!=null)detail.rectTransform.sizeDelta=new Vector2(450,Mathf.Max(165,detail.preferredHeight+20));
             bool canEquip=value!=null&&ProgressionStats.CanEquip(profile,channel.Catalog,actor.Roster.Current.heroId,value,channel.Catalog.Find(value.definitionId).slot,out _);
             equip.interactable=!results&&management&&(deliveries?value!=null&&InventoryRules.BagCount(profile)<channel.Catalog.inventoryCapacity:canEquip);remove.interactable=!results&&!deliveries&&management&&value!=null;discard.interactable=remove.interactable&&!(channel.HomeMode&&channel.Hub.UsingRemote);if(channel.HomeMode&&channel.Hub.UsingRemote&&deliveries)equip.interactable=false;
-            discard.GetComponentInChildren<Text>().text = pendingDiscard == selected && selected != null ? "CONFIRMAR RECICLAGEM" : "RECICLAR · "+InventoryRules.SellValue(channel.Catalog,value)+" OURO";
+            discard.GetComponentInChildren<Text>().text = pendingDiscard == selected && selected != null ? "CONFIRMAR RECICLAGEM" : "RECICLAR · "+InventoryRules.Cristais(channel.Catalog,value)+" CRISTAIS";
             if(itemPopup!=null)
             {
                 sheet.SetOverviewVisible(!results);detailViewport.gameObject.SetActive(false);
@@ -424,7 +424,7 @@ namespace ForjaDasMares.Networking
             inspectedIcon.gameObject.SetActive(advancedDetails);comparedIcon.gameObject.SetActive(advancedDetails);comparisonHeading.gameObject.SetActive(advancedDetails);itemPopup.transform.Find("Title").gameObject.SetActive(advancedDetails);
             visualComparison.Refresh(channel.Catalog,profile,actor.Roster.Current,value,other,(EquipmentSlot)slot,deliveries);
             itemContextBlocked=false;
-            if(pendingDiscard==selected&&selected!=null){itemContextNotice="Reciclar este item remove a peça e devolve "+InventoryRules.SellValue(channel.Catalog,value)+" ouro. Clique em CONFIRMAR RECICLAGEM.";return;}
+            if(pendingDiscard==selected&&selected!=null){itemContextNotice="Reciclar este item remove a peça e devolve "+InventoryRules.Cristais(channel.Catalog,value)+" cristais de refino. Clique em CONFIRMAR RECICLAGEM.";return;}
             if(deliveries)
             {
                 bool full=InventoryRules.BagCount(profile)>=channel.Catalog.inventoryCapacity;

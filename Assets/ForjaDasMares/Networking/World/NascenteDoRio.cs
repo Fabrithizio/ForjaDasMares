@@ -279,7 +279,7 @@ namespace ForjaDasMares.Networking
         void Morreu(EnemyActor actor)
         {
             if (actor == null) return;
-            if (emboscada.Remove(actor)) world.GetComponent<RegionalInventory>()?.Service?.GrantRegionalEnemyExperience();
+            if (emboscada.Remove(actor)) world.GetComponent<RegionalInventory>()?.Service?.GrantRegionalEnemyExperience(actor.Health != null ? actor.Health.Nivel : 1);
             if (actor.Profile != null && actor.Profile.kind == EnemyKind.Boss) StartCoroutine(ChefeCaiu(actor.transform.position));
         }
 
