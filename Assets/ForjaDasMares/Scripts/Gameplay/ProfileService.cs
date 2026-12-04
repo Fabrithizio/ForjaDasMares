@@ -364,6 +364,46 @@ namespace ForjaDasMares
             for (int i = 0; i < next.forgeStones.Length; i++) next.forgeStones[i] += 12;
             next.luckCharms += 3; next.protectionSeals += 3;
         }, "TESTE: +12 pedras de cada nível, 3 Amuletos da Sorte e 3 Selos.");
+        // ---- Test panel (03/12/2026): put things straight where we want them, no luck involved ----
+        // The hero straight to a level (1..maximum).
+        public bool TestNivel(int nivel)
+        {
+            nivel = Mathf.Clamp(nivel, 1, catalog.maximumLevel);
+            int xp = 0; for (int l = 1; l < nivel; l++) xp += ProgressionStats.RequiredExperience(l);
+            return Transaction(next => next.experience = xp, "TESTE: nível " + nivel + ".");
+        }
+        // Changes the items (only the worn ones, or the whole bag): Forge (-1 = keep), rarity (-1 = keep), perfect rolls,
+        // refine at +10 everywhere, item level = the hero's level.
+        public bool TestAjustarItens(bool soEquipados, int forja, int raridade, bool perfeito, bool refinoMaximo, bool nivelDoHeroi)
+        {
+            int mexidos = 0;
+            bool ok = Transaction(next =>
+            {
+                int nivel = ProgressionStats.Level(next.experience, catalog.maximumLevel);
+                var worn = new System.Collections.Generic.HashSet<string>();
+                foreach (var set in next.loadouts) if (set?.items != null) foreach (var id in set.items) if (!string.IsNullOrEmpty(id)) worn.Add(id);
+                foreach (var it in next.inventory)
+                {
+                    if (soEquipados && !worn.Contains(it.instanceId)) continue;
+                    var def = catalog.Find(it.definitionId); if (def == null) continue;
+                    mexidos++;
+                    if (forja >= 0) it.forgeLevel = Mathf.Clamp(forja, 0, ForgeRules.MaxLevel);
+                    if (raridade >= 0 && !def.unique) it.rarity = (ItemRarity)Mathf.Clamp(raridade, 0, 4);
+                    if (nivelDoHeroi) it.nivel = nivel;
+                    if (perfeito && !def.unique)
+                    {
+                        for (int i = 0; i < 4; i++) Atributos.Definir(it, (Atributos.Tipo)i, Atributos.Teto(def.slot, it.rarity, (Atributos.Tipo)i, Atributos.NivelDoItem(it)));
+                        if (def.slot == EquipmentSlot.MainHand) it.danoSorteado = 1;
+                        it.atributos = true;
+                    }
+                    if (refinoMaximo) { it.refino = new[] { Atributos.MaxRefino, Atributos.MaxRefino, Atributos.MaxRefino, Atributos.MaxRefino }; it.refinoBarra = new int[4]; }
+                }
+            }, "");
+            Message = ok ? "TESTE: " + mexidos + (soEquipados ? " itens equipados" : " itens") + " ajustados." : Message;
+            return ok;
+        }
+        public bool TestCristais(int quantos) => Transaction(next => next.cristais += Mathf.Max(0, quantos), "TESTE: +" + quantos + " cristais de refino.");
+        public bool TestDevolverTalentos(string heroId) => Transaction(next => next.talents?.RemoveAll(x => x.heroId == heroId), "TESTE: pontos de talento devolvidos (de graça).");
 #endif
         public bool ClaimDelivery(string id)
         {
@@ -383,11 +423,16 @@ namespace ForjaDasMares
                 next.deliveries.RemoveRange(0,count);next.inventory.AddRange(received);
             },(count==1?"Recebido 1 item na mochila. ":"Recebidos "+count+" itens na mochila. ")+(remaining==0?"Todas as entregas foram recebidas.":remaining==1?"1 entrega continua guardada por falta de espaço.":remaining+" entregas continuam guardadas por falta de espaço."));
         }
-        public bool SpendTalent(string heroId,TalentId id)
+        // The old attribute talents are closed (03/12/2026): the points go to the talent tree (EscolherTalento).
+        public bool SpendTalent(string heroId,TalentId id){Message="Os talentos agora mudam as habilidades: escolha na árvore.";return false;}
+        // Buys one talent of the tree (ArvoreDeTalentos): points from the level, rules of the tree checked here.
+        public bool EscolherTalento(string heroId,string talentoId)
         {
-            if(catalog.Hero(heroId)==null||!Enum.IsDefined(typeof(TalentId),id))return false;
-            var rule=catalog.talents[(int)id];if(HeroTalents.Available(Profile,heroId,catalog)<=0||HeroTalents.Rank(Profile,heroId,id)>=rule.maximumRank){Message="Sem pontos disponíveis ou melhoria no limite.";return false;}
-            return Transaction(next=>{next.talents??=new System.Collections.Generic.List<HeroTalentAllocation>();var set=HeroTalents.Allocation(next,heroId);if(set==null){set=new HeroTalentAllocation{heroId=heroId};next.talents.Add(set);}set.ranks[(int)id]++;},"Melhoria aprendida: "+rule.displayName);
+            if(catalog.Hero(heroId)==null)return false;
+            var t=ArvoreDeTalentos.Find(talentoId);
+            string motivo=ArvoreDeTalentos.MotivoSem(HeroTalents.Escolhas(Profile,heroId),talentoId,HeroTalents.Available(Profile,heroId,catalog));
+            if(motivo!=null){Message=motivo;return false;}
+            return Transaction(next=>{next.talents??=new System.Collections.Generic.List<HeroTalentAllocation>();var set=HeroTalents.Allocation(next,heroId);if(set==null){set=new HeroTalentAllocation{heroId=heroId};next.talents.Add(set);}set.escolhas??=new System.Collections.Generic.List<string>();set.escolhas.Add(talentoId);},"Talento aprendido: "+t.nome);
         }
         public bool ResetTalents(string heroId,bool confirmed)
         {

@@ -6,6 +6,8 @@ namespace ForjaDasMares.Networking
     // Test panel (decided with Fabricio, 28/11/2026): gives resources to try things quickly.
     // Opens with F1 on the PC, or the small "TESTE" button on the left edge (phone).
     // Exists only in the Editor and in test builds (Development Build): the final game does not have it.
+    // 03/12/2026: everything straight to where we want it, no luck: the hero to any level, the items to any Forge and
+    // rarity, perfect rolls and full refine, free talent points, and abilities without waiting or Fôlego.
     public sealed class PainelDeTeste : MonoBehaviour
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -19,10 +21,24 @@ namespace ForjaDasMares.Networking
         }
 
         bool aberto; Vector2 rolagem; string aviso = "";
+        string nivelTexto = "10";
+        int forja = 12, raridade = 4; bool soEquipados = true;
+        // Abilities without waiting and Fôlego always full (to try combos on the dummy).
+        static bool semEspera;
+        static readonly string[] Raridades = { "Com", "Inc", "Rara", "Épi", "Lend" };
 
         void Update()
         {
             if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) aberto = !aberto;
+            if (semEspera)
+            {
+                var c = FindFirstObjectByType<HeroCombat>();
+                if (c != null)
+                {
+                    for (int i = 0; i < 3; i++) { var a = c.RegionalSkill(i); if (a != null && c.EsperaDe(a) > 0) c.DefinirEspera(a, 0); }
+                    EnergiaInterior.Of(c).Refill();
+                }
+            }
         }
 
         void OnGUI()
@@ -40,41 +56,89 @@ namespace ForjaDasMares.Networking
             var inventory = FindFirstObjectByType<RegionalInventory>();
             var service = inventory != null ? inventory.Service : null;
             var hero = inventory != null && inventory.World != null ? inventory.World.Hero : null;
+            var titulo = new GUIStyle(GUI.skin.label) { richText = true };
 
-            GUILayout.BeginArea(new Rect(10, 70, 300, Mathf.Min(620, h - 90)), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(10, 70, 320, Mathf.Min(720, h - 90)), GUI.skin.box);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("<b>PAINEL DE TESTE</b>  (F1)", new GUIStyle(GUI.skin.label) { richText = true });
+            GUILayout.Label("<b>PAINEL DE TESTE</b>  (F1)", titulo);
             if (GUILayout.Button("X", GUILayout.Width(28))) aberto = false;
             GUILayout.EndHorizontal();
-            if (service == null) { GUILayout.Label("Entre no jogo (mundo) primeiro."); GUILayout.EndArea(); return; }
+            if (service == null || hero == null || hero.Current == null) { GUILayout.Label("Entre no jogo (mundo) primeiro."); GUILayout.EndArea(); return; }
             rolagem = GUILayout.BeginScrollView(rolagem);
 
-            GUILayout.Label("Recursos");
+            // ---- Hero ----
+            int nivelAtual = ProgressionStats.Level(service.Profile.experience, inventory.Catalog.maximumLevel);
+            GUILayout.Label("<b>Herói</b> · nível " + nivelAtual + " · " + HeroTalents.Available(service.Profile, hero.Current.heroId, inventory.Catalog) + " pontos de talento livres", titulo);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("+1.000 ouro")) Fazer(service, service.GrantTestCoins(1000));
-            if (GUILayout.Button("+10.000 ouro")) Fazer(service, service.GrantTestCoins(10000));
+            GUILayout.Label("Ir para o nível", GUILayout.Width(92));
+            nivelTexto = GUILayout.TextField(nivelTexto, 3, GUILayout.Width(40));
+            if (GUILayout.Button("IR") && int.TryParse(nivelTexto, out int escolhido)) Fazer(service, service.TestNivel(escolhido));
+            if (GUILayout.Button("Máx")) { nivelTexto = inventory.Catalog.maximumLevel.ToString(); Fazer(service, service.TestNivel(inventory.Catalog.maximumLevel)); }
             GUILayout.EndHorizontal();
-            if (GUILayout.Button("Subir 1 nível")) Fazer(service, service.GrantTestLevel());
-            if (GUILayout.Button("Materiais da forja (pedras, amuletos, selos)")) Fazer(service, service.GrantTestForgeMaterials());
+            GUILayout.BeginHorizontal();
+            foreach (int alvo in new[] { 1, 5, 10, 15, 20, 25, 30 })
+                if (GUILayout.Button(alvo.ToString())) { nivelTexto = alvo.ToString(); Fazer(service, service.TestNivel(alvo)); }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Curar vida")) { hero.Health.Heal(hero.Health.Maximum); aviso = "TESTE: vida cheia."; }
+            if (GUILayout.Button("Encher Super")) { hero.GetComponent<HeroCombat>()?.AddSuper(100); aviso = "TESTE: Super cheio."; }
+            GUILayout.EndHorizontal();
+
+            // ---- Abilities and talents ----
+            GUILayout.Space(6);
+            GUILayout.Label("<b>Habilidades e talentos</b>", titulo);
+            if (GUILayout.Button("Liberar todas as habilidades"))
+            {
+                int novas = 0;
+                foreach (var hab in HabilidadesReais.Todas) if (!Habilidades.Aprendeu(hab.scriptId)) { Habilidades.Aprender(hab.scriptId); novas++; }
+                aviso = novas > 0 ? "TESTE: " + novas + " habilidade(s) liberada(s). Monte as barras na mochila, aba Habilidades." : "TESTE: você já tem todas as habilidades.";
+            }
+            bool antes = semEspera;
+            semEspera = GUILayout.Toggle(semEspera, " Sem espera e Fôlego infinito");
+            if (antes != semEspera) aviso = semEspera ? "TESTE: habilidades sem espera e Fôlego sempre cheio." : "TESTE: espera e Fôlego normais.";
+            if (GUILayout.Button("Devolver pontos de talento (de graça)")) Fazer(service, service.TestDevolverTalentos(hero.Current.heroId));
+
+            // ---- Items ----
+            GUILayout.Space(6);
+            GUILayout.Label("<b>Itens</b>", titulo);
+            soEquipados = GUILayout.Toggle(soEquipados, soEquipados ? " Só os equipados" : " A mochila toda");
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Forja +" + forja, GUILayout.Width(70));
+            forja = Mathf.RoundToInt(GUILayout.HorizontalSlider(forja, 0, ForgeRules.MaxLevel));
+            GUILayout.EndHorizontal();
+            raridade = GUILayout.Toolbar(raridade, Raridades);
+            if (GUILayout.Button("Aplicar forja +" + forja))
+                Fazer(service, service.TestAjustarItens(soEquipados, forja, -1, false, false, false));
+            if (GUILayout.Button("Aplicar raridade " + Raridades[raridade] + " (atributos no máximo)"))
+                Fazer(service, service.TestAjustarItens(soEquipados, -1, raridade, true, false, false));
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Atributos PERFEITOS")) Fazer(service, service.TestAjustarItens(soEquipados, -1, -1, true, false, false));
+            if (GUILayout.Button("Refino +10")) Fazer(service, service.TestAjustarItens(soEquipados, -1, -1, false, true, false));
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button("Nível dos itens = nível do herói")) Fazer(service, service.TestAjustarItens(soEquipados, -1, -1, false, false, true));
+            if (GUILayout.Button("TUDO NO MÁXIMO (+12, Lendária, perfeito, refino +10)"))
+                Fazer(service, service.TestAjustarItens(soEquipados, ForgeRules.MaxLevel, 4, true, true, true));
+            if (GUILayout.Button("Todas as armas")) { service.GrantTestAllEquipment(i => i.slot == EquipmentSlot.MainHand); aviso = service.Message; }
+            if (GUILayout.Button("Roupas, escudos e acessórios")) { service.GrantTestAllEquipment(i => i.slot != EquipmentSlot.MainHand); aviso = service.Message; }
+            if (GUILayout.Button("Esvaziar mochila (fica o equipado)")) Fazer(service, service.ClearTestBag());
+
+            // ---- Resources ----
+            GUILayout.Space(6);
+            GUILayout.Label("<b>Recursos</b>", titulo);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("+10.000 ouro")) Fazer(service, service.GrantTestCoins(10000));
+            if (GUILayout.Button("+1.000.000")) Fazer(service, service.GrantTestCoins(1000000));
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("+500 cristais")) Fazer(service, service.TestCristais(500));
+            if (GUILayout.Button("Pedras e selos")) Fazer(service, service.GrantTestForgeMaterials());
+            GUILayout.EndHorizontal();
             if (GUILayout.Button("+10 de cada material e poção"))
             {
                 foreach (var id in new[] { Recursos.ErvaLuz, Recursos.Couro, Recursos.Carne, Recursos.Chifre, Recursos.PocaoCura })
                     service.GanharRecurso(id, 10, "");
                 aviso = "TESTE: +10 de erva, couro, carne, chifre e poção de cura.";
             }
-
-            GUILayout.Space(6);
-            GUILayout.Label("Itens");
-            if (GUILayout.Button("Todas as armas")) { service.GrantTestAllEquipment(i => i.slot == EquipmentSlot.MainHand); aviso = service.Message; }
-            if (GUILayout.Button("Roupas, escudos e acessórios")) { service.GrantTestAllEquipment(i => i.slot != EquipmentSlot.MainHand); aviso = service.Message; }
-            if (GUILayout.Button("Esvaziar mochila (fica o equipado)")) Fazer(service, service.ClearTestBag());
-
-            GUILayout.Space(6);
-            GUILayout.Label("Herói");
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Curar vida") && hero != null) { hero.Health.Heal(hero.Health.Maximum); aviso = "TESTE: vida cheia."; }
-            if (GUILayout.Button("Encher Super") && hero != null) { hero.GetComponent<HeroCombat>()?.AddSuper(100); aviso = "TESTE: Super cheio."; }
-            GUILayout.EndHorizontal();
 
             GUILayout.EndScrollView();
             if (!string.IsNullOrEmpty(aviso)) GUILayout.Label(aviso, new GUIStyle(GUI.skin.label) { wordWrap = true });

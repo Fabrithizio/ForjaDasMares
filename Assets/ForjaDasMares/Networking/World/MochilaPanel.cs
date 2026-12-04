@@ -60,9 +60,6 @@ namespace ForjaDasMares.Networking
         // Talentos
         Text talentPoints, talentFeedback, resetLabel;
         Button resetButton;
-        readonly Text[] talentRanks = new Text[6], talentTotals = new Text[6];
-        readonly Button[] talentButtons = new Button[6];
-        readonly RoundedHudGraphic[][] talentPips = new RoundedHudGraphic[6][];
         bool pendingReset;
         // Runas
         Text runeFeedback;
@@ -329,101 +326,184 @@ namespace ForjaDasMares.Networking
 
 
         // ---------- Talentos ----------
+        // The talent tree (03/12/2026): on the left the abilities (the ones not discovered show "?"); on the right the
+        // tree of the chosen one — the ability on top, its 3 upgrades (1 point each) and, below, its 2 big choices
+        // (3 points, only one, after 2 upgrades). Points: 1 per level. Redistributing gives them all back for gold.
 
-        static readonly HudSymbol[] TalentIcons = { HudSymbol.Heart, HudSymbol.Sword, HudSymbol.Shield, HudSymbol.Dodge, HudSymbol.Target, HudSymbol.Hourglass };
-        static readonly Color[] TalentColors =
-        {
-            new Color(.95f, .35f, .38f), new Color(1f, .62f, .25f), new Color(.35f, .65f, 1f),
-            new Color(.35f, .9f, .55f), new Color(.75f, .45f, 1f), new Color(1f, .85f, .35f)
-        };
+        static readonly Color TalentoComprado = new Color(.35f, .9f, .75f), TalentoGrande = new Color(1f, .72f, .3f);
+        string talentoHabilidade;
+        readonly List<Button> talentoLista = new List<Button>();
+        readonly List<string> talentoListaIds = new List<string>();
+        RectTransform talentoArvore;
+        Image talentoIcone; Text talentoNome, talentoDescricao, talentoGrandeTitulo;
+        readonly Text[] talentoCardNome = new Text[5], talentoCardTexto = new Text[5], talentoCardEstado = new Text[5];
+        readonly Button[] talentoCardBotao = new Button[5];
+        readonly RoundedHudGraphic[] talentoCardFundo = new RoundedHudGraphic[5];
+        readonly Image[] talentoLinhas = new Image[5];
 
         void BuildTalentPage()
         {
             talentPage = Area(window, "Talentos");
             var box = Box(talentPage, "Quadro", 0, 80, 1180, 640, 22);
-            Label(box, "TALENTOS", 26, 14, 400, 32, 22, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
-            Label(box, "Ganhe 1 ponto a cada nível e fortaleça o seu personagem.", 28, 44, 600, 20, 14, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
-            var pointsBox = RusticHudTheme.Rect(box, "Pontos", Top, new Vector2(760, -16), new Vector2(390, 52));
+            Label(box, "ÁRVORE DE TALENTOS", 26, 14, 500, 32, 22, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
+            Label(box, "Cada ponto muda como uma habilidade funciona. Os pontos não dão para tudo: escolha o seu jeito.", 28, 44, 700, 20, 14, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
+            var pointsBox = RusticHudTheme.Rect(box, "Pontos", Top, new Vector2(800, -16), new Vector2(350, 52));
             var pointsBack = RusticHudTheme.Panel(pointsBox, new Color(.03f, .11f, .12f, 1), 14); pointsBack.borderColor = new Color(.4f, .9f, .95f, .6f); pointsBack.border = 2;
-            talentPoints = Label(pointsBox, "", 0, 0, 390, 52, 22, TextAnchor.MiddleCenter);
+            talentPoints = Label(pointsBox, "", 0, 0, 350, 52, 22, TextAnchor.MiddleCenter);
             talentPoints.color = Cyan; talentPoints.fontStyle = FontStyle.Bold;
 
-            var rules = inventory.Catalog.talents;
-            for (int i = 0; i < 6 && i < rules.Length; i++)
+            // Left: the abilities.
+            var lista = Box(box, "Habilidades", 20, 84, 290, 470, 16);
+            var todas = HabilidadesReais.Todas;
+            // A grid of pictures (4 per row) with the rarity frame and a short name under each.
+            for (int i = 0; i < todas.Length; i++)
             {
-                int index = i, column = i % 3, row = i / 3;
-                var card = RusticHudTheme.Rect(box, "Talento" + i, Top, new Vector2(24 + column * 380, -88 - row * 214), new Vector2(368, 200));
-                var back = RusticHudTheme.Panel(card, new Color(.035f, .075f, .09f, 1), 16);
-                back.gradient = true; back.topColor = new Color(.06f, .12f, .14f, 1);
-                back.borderColor = Color.Lerp(TalentColors[i], GoldBorder, .5f); back.border = 2;
-                var tile = RusticHudTheme.Rect(card, "Icone", Top, new Vector2(16, -16), new Vector2(78, 78));
-                var tileBack = tile.gameObject.AddComponent<RoundedHudGraphic>();
-                tileBack.radius = 16; tileBack.border = 2.5f; tileBack.color = new Color(TalentColors[i].r * .2f, TalentColors[i].g * .2f, TalentColors[i].b * .2f, 1);
-                tileBack.borderColor = TalentColors[i]; tileBack.raycastTarget = false;
-                var icon = RusticHudTheme.Icon(tile, TalentIcons[i], Vector2.one * .5f, Vector2.zero, 46); icon.color = TalentColors[i];
-                Label(card, rules[i].displayName, 108, 14, 180, 30, 22, TextAnchor.MiddleLeft).color = RusticHudTheme.Parchment;
-                talentRanks[i] = Label(card, "", 270, 14, 82, 30, 18, TextAnchor.MiddleRight);
-                Label(card, "+" + TalentValue(rules[i], 1) + " " + StatName(rules[i].stat) + " por ponto", 108, 46, 250, 22, 14, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
-                talentPips[i] = new RoundedHudGraphic[Mathf.Max(1, rules[i].maximumRank)];
-                for (int p = 0; p < talentPips[i].Length; p++)
-                {
-                    var pip = RusticHudTheme.Rect(card, "Ponto" + p, Top, new Vector2(108 + p * 48, -78), new Vector2(42, 12));
-                    var g = pip.gameObject.AddComponent<RoundedHudGraphic>(); g.radius = 6; g.border = 1; g.raycastTarget = false;
-                    talentPips[i][p] = g;
-                }
-                talentTotals[i] = Label(card, "", 16, 104, 336, 26, 16, TextAnchor.MiddleLeft);
-                talentButtons[i] = RusticHudTheme.Button(card, "Melhorar", Top, new Vector2(16, -142), new Vector2(336, 44), "MELHORAR",
-                    () => { pendingReset = false; inventory.Request(CoopInventoryAction.SpendTalent, null, EquipmentSlot.MainHand, false, (int)inventory.Catalog.talents[index].id); });
-                talentButtons[i].GetComponent<RoundedHudGraphic>().borderColor = TalentColors[i];
+                string id = todas[i].scriptId;
+                var b = RusticHudTheme.Button(lista, "Hab_" + id, Top, new Vector2(8 + (i % 4) * 69, -8 - (i / 4) * 90), new Vector2(64, 86), "", () => { talentoHabilidade = id; Refresh(); });
+                var t = b.GetComponentInChildren<Text>(); t.alignment = TextAnchor.LowerCenter; t.fontSize = 12; t.resizeTextForBestFit = true; t.resizeTextMinSize = 9; t.resizeTextMaxSize = 12;
+                t.rectTransform.anchorMin = Vector2.zero; t.rectTransform.anchorMax = Vector2.one; t.rectTransform.offsetMin = new Vector2(2, 3); t.rectTransform.offsetMax = new Vector2(-2, 0);
+                t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
+                var ic = RusticHudTheme.Rect(b.transform, "Icone", new Vector2(.5f, 1), new Vector2(0, -6), new Vector2(46, 46)).gameObject.AddComponent<Image>();
+                ic.rectTransform.pivot = new Vector2(.5f, 1);
+                ic.raycastTarget = false; ic.preserveAspect = true; ic.sprite = IconesDeHabilidade.De(todas[i]);
+                talentoLista.Add(b); talentoListaIds.Add(id);
             }
 
-            resetButton = RusticHudTheme.Button(box, "Redistribuir", Top, new Vector2(24, -530), new Vector2(360, 46), "", ResetTalents);
+            // Right: the tree of the chosen ability.
+            talentoArvore = Box(box, "Arvore", 324, 84, 836, 470, 16);
+            var topo = RusticHudTheme.Rect(talentoArvore, "Topo", Top, new Vector2(18, -12), new Vector2(800, 76));
+            var iconRect = RusticHudTheme.Rect(topo, "Icone", Top, new Vector2(0, 0), new Vector2(72, 72));
+            talentoIcone = iconRect.gameObject.AddComponent<Image>(); talentoIcone.preserveAspect = true; talentoIcone.raycastTarget = false;
+            talentoNome = Label(topo, "", 88, 2, 700, 28, 22, TextAnchor.MiddleLeft); talentoNome.color = RusticHudTheme.Gold;
+            talentoDescricao = Label(topo, "", 88, 30, 710, 46, 14, TextAnchor.UpperLeft); talentoDescricao.color = RusticHudTheme.Parchment;
+            talentoDescricao.verticalOverflow = VerticalWrapMode.Overflow; talentoDescricao.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            // Connections (behind the cards): ability → each upgrade, upgrades → big choices.
+            for (int i = 0; i < 3; i++) talentoLinhas[i] = Linha(talentoArvore, 18 + 128 + i * 270, 92, 4, 24);
+            talentoLinhas[3] = Linha(talentoArvore, 18 + 128, 116, 540, 4);
+            talentoLinhas[4] = Linha(talentoArvore, 18 + 398, 246, 4, 36);
+
+            for (int i = 0; i < 5; i++)
+            {
+                bool grande = i >= 3;
+                float x = grande ? 18 + (i - 3) * 404 : 18 + i * 270, y = grande ? 284 : 120, w = grande ? 396 : 260, h = grande ? 140 : 126;
+                var card = RusticHudTheme.Rect(talentoArvore, "Talento" + i, Top, new Vector2(x, -y), new Vector2(w, h));
+                var back = RusticHudTheme.Panel(card, new Color(.035f, .075f, .09f, 1), 14);
+                back.gradient = true; back.topColor = new Color(.06f, .12f, .14f, 1); back.border = 2;
+                talentoCardFundo[i] = back;
+                talentoCardNome[i] = Label(card, "", 12, 6, w - 24, 26, 18, TextAnchor.MiddleLeft);
+                talentoCardTexto[i] = Label(card, "", 12, 32, w - 24, h - 76, 15, TextAnchor.UpperLeft);
+                talentoCardTexto[i].resizeTextForBestFit = true; talentoCardTexto[i].resizeTextMinSize = 12; talentoCardTexto[i].resizeTextMaxSize = 15;
+                talentoCardTexto[i].color = RusticHudTheme.Parchment; talentoCardTexto[i].verticalOverflow = VerticalWrapMode.Truncate; talentoCardTexto[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                talentoCardEstado[i] = Label(card, "", 12, h - 40, w - 150, 34, 13, TextAnchor.MiddleLeft);
+                talentoCardEstado[i].color = RusticHudTheme.Muted; talentoCardEstado[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                int pick = i;
+                talentoCardBotao[i] = RusticHudTheme.Button(card, "Aprender", Top, new Vector2(w - 134, -(h - 42)), new Vector2(122, 34), "APRENDER", () => AprenderTalento(pick));
+                talentoCardBotao[i].GetComponentInChildren<Text>().fontSize = 13;
+            }
+            talentoGrandeTitulo = Label(talentoArvore, "GRANDE ESCOLHA · só uma das duas · precisa de 2 melhorias", 18, 254, 600, 24, 15, TextAnchor.MiddleLeft);
+            talentoGrandeTitulo.color = TalentoGrande;
+
+            resetButton = RusticHudTheme.Button(box, "Redistribuir", Top, new Vector2(24, -568), new Vector2(360, 46), "", ResetTalents);
             resetLabel = resetButton.GetComponentInChildren<Text>();
             resetButton.GetComponent<RoundedHudGraphic>().borderColor = GoldBorder;
-            talentFeedback = Label(box, "", 404, 522, 750, 62, 15, TextAnchor.MiddleLeft);
+            talentFeedback = Label(box, "", 404, 560, 750, 62, 14, TextAnchor.MiddleLeft);
             talentFeedback.color = RusticHudTheme.Muted;
         }
 
-        static string StatName(ItemStat stat) =>
-            stat == ItemStat.Health ? "Vida" : stat == ItemStat.Damage ? "Dano" : stat == ItemStat.Defense ? "Defesa"
-            : stat == ItemStat.AttackSpeed ? "Vel. de ataque" : stat == ItemStat.CriticalChance ? "Crítico"
-            : stat == ItemStat.CooldownReduction ? "Recarga" : stat == ItemStat.MoveSpeed ? "Movimento" : "Bônus";
-
-        static string TalentValue(TalentRule rule, int ranks)
+        static Image Linha(RectTransform parent, float x, float y, float w, float h)
         {
-            float value = rule.perRank * ranks;
-            bool flat = rule.stat == ItemStat.Health || rule.stat == ItemStat.Defense;
-            return flat ? Mathf.RoundToInt(value).ToString() : (value * 100).ToString("0.#") + "%";
+            var r = RusticHudTheme.Rect(parent, "Linha", Top, new Vector2(x, -y), new Vector2(w, h));
+            var img = r.gameObject.AddComponent<Image>(); img.raycastTarget = false; img.color = new Color(.3f, .35f, .35f, .8f);
+            r.SetAsFirstSibling();
+            return img;
+        }
+
+        // Opens the TALENTOS tab on one ability (the HABILIDADES card's button).
+        public void AbrirTalentos(string id) { talentoHabilidade = id; SetPage(2); }
+
+        List<Talento> TalentosDaVez() => ArvoreDeTalentos.DaHabilidade(talentoHabilidade ?? "");
+
+        void AprenderTalento(int i)
+        {
+            var lista = TalentosDaVez();
+            // The list is ordered m1, m2, m3, g1, g2 (ArvoreDeTalentos).
+            if (i >= lista.Count) return;
+            pendingReset = false;
+            inventory.Request(CoopInventoryAction.EscolherTalento, lista[i].id, EquipmentSlot.MainHand, false, 0);
+            SonsDoJogo.Tocar("Aprender_Habilidade", .4f);
+            Refresh();
         }
 
         void RefreshTalents(PlayerProfile profile, ProgressionCatalog catalog)
         {
             int free = HeroTalents.Available(profile, HeroId, catalog);
             talentPoints.text = free == 1 ? "1 PONTO LIVRE" : free + " PONTOS LIVRES";
-            var rules = catalog.talents;
-            for (int i = 0; i < 6 && i < rules.Length; i++)
+            var escolhas = HeroTalents.Escolhas(profile, HeroId);
+            var todas = HabilidadesReais.Todas;
+            // Default: the first ability the hero knows.
+            if (talentoHabilidade == null || !Habilidades.Aprendeu(talentoHabilidade))
+            { talentoHabilidade = null; foreach (var a in todas) if (Habilidades.Aprendeu(a.scriptId)) { talentoHabilidade = a.scriptId; break; } }
+            for (int i = 0; i < talentoLista.Count; i++)
             {
-                int rank = HeroTalents.Rank(profile, HeroId, rules[i].id), max = rules[i].maximumRank;
-                talentRanks[i].text = rank + " / " + max;
-                talentRanks[i].color = rank >= max ? RusticHudTheme.Gold : RusticHudTheme.Parchment;
-                for (int p = 0; p < talentPips[i].Length; p++)
+                string id = talentoListaIds[i]; bool sabe = Habilidades.Aprendeu(id);
+                int compradas = 0; foreach (var e in escolhas) if (e.StartsWith(id + ".")) compradas++;
+                talentoLista[i].interactable = sabe;
+                var nomeCurto = todas[i].displayName.Split(' ')[0];
+                talentoLista[i].GetComponentInChildren<Text>().text = sabe ? nomeCurto + (compradas > 0 ? "\n<color=#7FE0C8>" + compradas + "/4</color>" : "") : "?";
+                talentoLista[i].GetComponentInChildren<Text>().supportRichText = true;
+                var icon = talentoLista[i].transform.Find("Icone")?.GetComponent<Image>();
+                if (icon != null) icon.color = sabe ? Color.white : new Color(.2f, .2f, .2f, .6f);
+                Highlight(talentoLista[i], id == talentoHabilidade);
+                // Rarity frame (gold when it is the one open).
+                var moldura = talentoLista[i].GetComponent<RoundedHudGraphic>();
+                if (moldura != null && id != talentoHabilidade) { moldura.borderColor = sabe ? HabilidadesReais.CorDaRaridade(id) : new Color(.25f, .25f, .25f, .6f); moldura.border = 2; moldura.SetVerticesDirty(); }
+            }
+            talentoArvore.gameObject.SetActive(talentoHabilidade != null);
+            if (talentoHabilidade == null)
+            {
+                talentFeedback.text = "Você ainda não conhece nenhuma habilidade. Descubra habilidades no mundo para abrir a árvore delas.";
+            }
+            else
+            {
+                AbilityDefinition hab = null; foreach (var a in todas) if (a.scriptId == talentoHabilidade) hab = a;
+                talentoIcone.sprite = IconesDeHabilidade.De(hab);
+                talentoNome.text = hab.displayName;
+                talentoDescricao.text = "Perto: " + hab.descricaoEspada + "\nLonge: " + hab.descricaoCajado;
+                var lista = TalentosDaVez();
+                int melhorias = ArvoreDeTalentos.MelhoriasCompradas(escolhas, talentoHabilidade);
+                string grande = ArvoreDeTalentos.GrandeEscolhida(escolhas, talentoHabilidade);
+                for (int i = 0; i < 5; i++)
                 {
-                    bool on = p < rank;
-                    talentPips[i][p].color = on ? TalentColors[i] : new Color(.06f, .1f, .12f, 1);
-                    talentPips[i][p].borderColor = on ? Color.white * .9f : new Color(.4f, .45f, .45f, .5f);
-                    talentPips[i][p].SetVerticesDirty();
+                    bool existe = i < lista.Count;
+                    talentoCardFundo[i].gameObject.SetActive(existe);
+                    if (!existe) continue;
+                    var t = lista[i]; bool tem = escolhas.Contains(t.id);
+                    string motivo = tem ? null : ArvoreDeTalentos.MotivoSem(escolhas, t.id, free);
+                    bool fechadoPorOutra = t.grande && grande != null && grande != t.id;
+                    talentoCardNome[i].text = t.nome;
+                    talentoCardNome[i].color = tem ? TalentoComprado : t.grande ? TalentoGrande : RusticHudTheme.Parchment;
+                    talentoCardTexto[i].text = t.texto;
+                    talentoCardFundo[i].borderColor = tem ? TalentoComprado : fechadoPorOutra ? new Color(.3f, .3f, .3f, .6f) : t.grande ? TalentoGrande : RusticHudTheme.Copper;
+                    talentoCardFundo[i].color = fechadoPorOutra ? new Color(.03f, .04f, .05f, 1) : new Color(.035f, .075f, .09f, 1);
+                    talentoCardFundo[i].SetVerticesDirty();
+                    talentoCardEstado[i].text = tem ? "APRENDIDO" : fechadoPorOutra ? "Você escolheu a outra" : motivo ?? ("Custa " + t.Custo + (t.Custo == 1 ? " ponto" : " pontos"));
+                    talentoCardEstado[i].color = tem ? TalentoComprado : RusticHudTheme.Muted;
+                    talentoCardBotao[i].gameObject.SetActive(!tem && !fechadoPorOutra);
+                    talentoCardBotao[i].interactable = motivo == null;
                 }
-                talentTotals[i].text = "Atual: <color=#7EE8F0>+" + TalentValue(rules[i], rank) + " " + StatName(rules[i].stat) + "</color>";
-                talentTotals[i].supportRichText = true;
-                bool can = free > 0 && rank < max;
-                talentButtons[i].interactable = can;
-                talentButtons[i].GetComponentInChildren<Text>().text = rank >= max ? "NÍVEL MÁXIMO" : free > 0 ? "MELHORAR  +" + TalentValue(rules[i], 1) : "SEM PONTOS LIVRES";
+                for (int i = 0; i < 3; i++) talentoLinhas[i].color = i < lista.Count && escolhas.Contains(lista[i].id) ? TalentoComprado : new Color(.3f, .35f, .35f, .8f);
+                talentoLinhas[3].color = melhorias > 0 ? TalentoComprado : new Color(.3f, .35f, .35f, .8f);
+                talentoLinhas[4].color = melhorias >= ArvoreDeTalentos.MelhoriasParaGrande ? TalentoGrande : new Color(.3f, .35f, .35f, .8f);
+                talentFeedback.text = lista.Count == 0 ? "Habilidade secreta: ela não tem talentos. Já é forte do jeito que é (e tem o seu preço)."
+                    : "1 ponto por nível. Melhorias custam 1 ponto; a grande escolha custa " + ArvoreDeTalentos.CustoGrande + ". Redistribuir devolve todos os pontos e custa ouro.";
+                talentoGrandeTitulo.gameObject.SetActive(lista.Count > 0);
+                foreach (var linha in talentoLinhas) linha.gameObject.SetActive(lista.Count > 0);
             }
             int cost = HeroTalents.ResetCost(profile, HeroId, catalog);
             bool spent = HeroTalents.Spent(profile, HeroId) > 0;
             resetButton.interactable = spent;
             resetLabel.text = !spent ? "REDISTRIBUIR PONTOS" : pendingReset ? "CONFIRMAR · " + cost + " OURO" : "REDISTRIBUIR · " + cost + " OURO";
-            talentFeedback.text = "1 ponto por nível depois do primeiro. Redistribuir devolve todos os pontos e custa ouro.";
         }
 
         void ResetTalents()

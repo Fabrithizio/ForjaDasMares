@@ -19,6 +19,11 @@ namespace ForjaDasMares
         readonly System.Collections.Generic.List<AbilityDefinition> cooldownKeys = new System.Collections.Generic.List<AbilityDefinition>();
         float CooldownOf(AbilityDefinition a) => a != null && abilityCooldowns.TryGetValue(a, out var v) ? v : 0;
 
+        // Sets what is left of an ability's wait (talents: second use, faster wait after a hit). 0 = ready now.
+        public void DefinirEspera(AbilityDefinition a, float seconds)
+        { if (a == null) return; if (seconds <= 0) abilityCooldowns.Remove(a); else abilityCooldowns[a] = seconds; }
+        public float EsperaDe(AbilityDefinition a) => CooldownOf(a);
+        public float MultiplicadorDeEspera => cooldownMultiplier;
         public void ConfigureRegionalSkills(AbilityDefinition[] skills, System.Func<int> unlocked)
         {
             regionalSkills = skills;
@@ -30,15 +35,40 @@ namespace ForjaDasMares
         public bool RegionalSkillUnlocked(int slot) => RegionalSkill(slot) != null && slot < (regionalSkillCount?.Invoke() ?? 0);
         public float RegionalSkillCooldown(int slot) => CooldownOf(RegionalSkill(slot));
 
+        // Abilities answer at once (Fabricio, 03/12/2026: full control, no stuck actions): pressed during a basic attack,
+        // the attack is cut and the ability starts, turned to where the player aims; pressed during another ability, it is
+        // kept for a moment and starts as soon as that one ends. Where it lands (jumps, thrown things) is the aimed point.
+        int guardada = -1; float guardadaAte; Vector3 miraGuardada; Vector3? pontoGuardado, miraForcada;
+        public Vector3? PontoMirado { get; private set; }
+        bool PodeHabilidade => profile != null && health.IsAlive && !health.IsStunned && !(active && special) && !motor.IsDodging && !motor.IsCharging;
         public bool TryRegionalSkill(int slot)
         {
-            if (!RegionalSkillUnlocked(slot) || !CanStart || CooldownOf(regionalSkills[slot]) > 0) return false;
+            if (!RegionalSkillUnlocked(slot) || CooldownOf(regionalSkills[slot]) > 0) return false;
+            if (active && special && health.IsAlive)
+            {
+                guardada = slot; guardadaAte = Time.time + .45f;
+                miraGuardada = motor.Commands is IWorldAimCommands aimed ? aimed.AimDirection : facing;
+                pontoGuardado = motor.Commands is IWorldAimPoint ap && ap.PontoAlvo(out var p) ? p : (Vector3?)null;
+                return true;
+            }
+            if (!PodeHabilidade) return false;
+            PontoMirado = motor.Commands is IWorldAimPoint mira && mira.PontoAlvo(out var ponto) ? ponto : (Vector3?)null;
+            return Lancar(slot);
+        }
+        bool Lancar(int slot)
+        {
             var ability = regionalSkills[slot];
-            if (!EnergiaInterior.Of(this).TrySpend(ability.energyCost)) return false;
-            abilityCooldowns[ability] = ability.cooldown * cooldownMultiplier;
+            // Pacto de Sangue: abilities cost life instead of Fôlego (1 point of Fôlego = 0,2% of the life).
+            var estados = GetComponent<EstadosDeCombate>();
+            if (estados != null && estados.Pacto) health.PerderVida(Mathf.Max(1, Mathf.RoundToInt(health.Maximum * HabilidadesReais.Custo(ability) * .002f)));
+            else if (!EnergiaInterior.Of(this).TrySpend(HabilidadesReais.Custo(ability))) return false;
+            active = false; // a basic attack in progress is cut
+            abilityCooldowns[ability] = HabilidadesReais.Espera(ability) * cooldownMultiplier;
             StartAbility(ability);
             return true;
         }
+        // Damage of one basic blow of the weapon in hand (what "1 golpe" means on the ability cards).
+        public float DanoDoGolpe => BasicAttack != null ? BasicAttack.damage * damageMultiplier : 0;
         System.Func<bool> hasRegionalWeapon, hasRegionalSkill;
         public bool CanUseWeapon=>hasRegionalWeapon?.Invoke()??true;
         public bool CanUseSkill=>hasRegionalSkill?.Invoke()??true;
@@ -240,7 +270,7 @@ namespace ForjaDasMares
         {
             active = true; special = ability; elapsed = 0; length = Mathf.Max(0.05f, duration); resolved = chargeWindow = false;
             heavy = ultimate = false; AnimationVariant = 0; ActionVersion++;
-            var desired = motor.Commands is IWorldAimCommands aimed ? aimed.AimDirection : Vector3.zero;
+            var desired = miraForcada ?? (motor.Commands is IWorldAimCommands aimed ? aimed.AimDirection : Vector3.zero);
             desired.y = 0;
             facing = desired.sqrMagnitude > .0001f ? desired.normalized : transform.forward;
             facing.y = 0; facing.Normalize();
@@ -253,6 +283,13 @@ namespace ForjaDasMares
         public void Simulate(float deltaTime)
         {
             mecanica?.Passo(this, Mathf.Max(0, deltaTime));
+            // An ability pressed during another one starts as soon as that one ends.
+            if (guardada >= 0 && !(active && special))
+            {
+                int slot = guardada; guardada = -1;
+                if (Time.time <= guardadaAte && PodeHabilidade && RegionalSkillUnlocked(slot) && CooldownOf(regionalSkills[slot]) <= 0)
+                { miraForcada = miraGuardada; PontoMirado = pontoGuardado; Lancar(slot); miraForcada = null; }
+            }
             heavyBuffer=Mathf.Max(0,heavyBuffer-Mathf.Max(0,deltaTime));furyRemaining=Mathf.Max(0,furyRemaining-Mathf.Max(0,deltaTime));
             // Super: taking a hit costs charge; out of the fight it slowly drains.
             if (health != null)

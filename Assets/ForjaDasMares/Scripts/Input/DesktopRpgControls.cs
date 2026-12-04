@@ -64,6 +64,14 @@ namespace ForjaDasMares
                 Vector3 movement=motor.WorldDirection(input!=null?input.RawMove:Vector2.zero);return movement.sqrMagnitude>.001f?movement.normalized:motor.transform.forward;
             }
         }
+        // The ground point under the mouse (or the enemy pointed at); on the phone, the auto-aimed enemy.
+        public bool PontoAlvo(out Vector3 ponto)
+        {
+            ponto=default;if(motor==null)return false;
+            if(UnityEngine.Device.Application.isMobilePlatform){var alvo=Travado!=null&&Travado.IsAlive?Travado:autoAimTarget;if(alvo!=null&&alvo.IsAlive){ponto=alvo.transform.position;return true;}return false;}
+            if(input!=null&&input.HasPointer&&TryPointer(out var p,out var e)){ponto=e!=null?e.transform.position:p;return true;}
+            return false;
+        }
         static Vector3 Flat(Vector3 value){value.y=0;return value.sqrMagnitude>.0001f?value.normalized:Vector3.zero;}
         // The first thing under the cursor, skipping scenery that stands between the camera and the hero (a tree
         // the camera looks through is see-through: clicking "on" it means the ground behind it).

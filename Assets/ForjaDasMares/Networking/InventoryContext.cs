@@ -4,7 +4,7 @@ namespace ForjaDasMares.Networking
     // What the old inventory screens (CoopInventoryHud, CampaignCharacterSheet) read about the hero and the profile.
     // Only the regional game (this device) is left; the old online expeditions were removed.
     public enum CoopPhase { Offline, Connecting, Lobby, Loading, Playing, Defeat, Victory, Closed }
-    public enum CoopInventoryAction { Equip, Unequip, ClaimDelivery, Discard, SpendTalent, ResetTalents, ClaimAllDeliveries }
+    public enum CoopInventoryAction { Equip, Unequip, ClaimDelivery, Discard, SpendTalent, ResetTalents, ClaimAllDeliveries, EscolherTalento }
     public sealed class InventoryHeroView
     {
         readonly HeroRoster regional;

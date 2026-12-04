@@ -129,6 +129,7 @@ namespace ForjaDasMares.Networking
                 case CoopInventoryAction.Discard:Service.Discard(item,confirmed);break;
                 case CoopInventoryAction.SpendTalent:Service.SpendTalent(hero,(TalentId)talent);break;
                 case CoopInventoryAction.ResetTalents:Service.ResetTalents(hero,confirmed);break;
+                case CoopInventoryAction.EscolherTalento:Service.EscolherTalento(hero,item);break;
                 default:SetNotice("Ação de inventário inválida.");return;
             }
             SetNotice(Service.Message);

@@ -116,7 +116,8 @@ namespace ForjaDasMares
             cooldownRemaining = Mathf.Max(0f, cooldownRemaining - deltaTime);
             facingLock = Mathf.Max(0, facingLock - deltaTime);
             if (health != null && !health.IsAlive) { move = Vector2.zero; velocity = Vector3.zero; dodgeRemaining = 0; }
-            Vector3 desired = WorldDirection(Vector2.ClampMagnitude(move, 1f)) * (TravelSpeed * WaterMultiplier) * (health != null ? health.ControlMultiplier : 1f);
+            if (estados == null && health != null) estados = health.GetComponent<EstadosDeCombate>();
+            Vector3 desired = WorldDirection(Vector2.ClampMagnitude(move, 1f)) * (TravelSpeed * WaterMultiplier * (estados != null ? estados.Velocidade : 1f)) * (health != null ? health.ControlMultiplier : 1f);
             float rate = move.sqrMagnitude > 0.0001f ? acceleration : deceleration;
             velocity = Vector3.MoveTowards(velocity, desired, rate * deltaTime);
             float dashTime = Mathf.Min(deltaTime, dodgeRemaining);
@@ -140,6 +141,14 @@ namespace ForjaDasMares
             {safeGround=ground.point+Vector3.up*.06f;hasSafeGround=true;}
         }
 
+        EstadosDeCombate estados;
+        // An ability's jump or blink: moves at once, keeps the dodge's waiting time (Teleport clears it).
+        public void Blink(Vector3 position)
+        {
+            float keep = cooldownRemaining;
+            Teleport(position, transform.rotation);
+            cooldownRemaining = keep;
+        }
         public void Teleport(Vector3 position, Quaternion rotation)
         {
             bool wasEnabled = controller.enabled;

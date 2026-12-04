@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace ForjaDasMares
 {
     [DefaultExecutionOrder(-200)]
-    public sealed class ArenaInput : MonoBehaviour, IHeroCommands, IContinuousCombatCommands, IWorldAimCommands
+    public sealed class ArenaInput : MonoBehaviour, IHeroCommands, IContinuousCombatCommands, IWorldAimCommands, IWorldAimPoint
     {
         [SerializeField] InputActionAsset actions;
         InputActionAsset runtimeActions;
@@ -25,6 +25,7 @@ namespace ForjaDasMares
         public bool AutoAttack { get; set; }
         public bool AttackHeld => !blocked && (uiAttackHeld || AutoAttack || deviceAttackHeld&&PointerAttackAllowed);
         public Vector3 AimDirection=>desktop!=null?desktop.AimDirection:transform.forward;
+        public bool PontoAlvo(out Vector3 ponto){ponto=default;return desktop!=null&&desktop.PontoAlvo(out ponto);}
         public void ConfigureDesktop(PlayerMotor player,Camera view,HeroCombat attacks)
         {if(desktop==null)desktop=GetComponent<DesktopRpgControls>()??gameObject.AddComponent<DesktopRpgControls>();desktop.Configure(this,player,view,attacks);}
         public bool CombatBlocked => blocked;

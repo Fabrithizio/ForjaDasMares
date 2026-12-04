@@ -741,6 +741,9 @@ namespace ForjaDasMares.Networking
                     if (skillArt[i] != null)
                     {
                         skillArt[i].sprite = picture; skillArt[i].transform.parent.gameObject.SetActive(picture != null);
+                        // The ability's rarity in the frame of the button (03/12/2026).
+                        var frame = skillButtons[i].GetComponent<RoundedHudGraphic>();
+                        if (frame != null && learned != null) { var rc = HabilidadesReais.CorDaRaridade(learned.scriptId); if (frame.borderColor != rc) { frame.borderColor = rc; frame.border = 2.5f; frame.SetVerticesDirty(); } }
                         if (skillSymbols[i] != null) skillSymbols[i].enabled = picture == null;
                     }
                     // With a picture: only the key (or the seconds left). Without: key and short name.

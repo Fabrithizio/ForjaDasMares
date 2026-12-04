@@ -44,6 +44,8 @@ namespace ForjaDasMares.Networking
         static int versao = 1; int vista;
         public static void Aprender(string id)
         {
+            // 03/12/2026: the Rajada left the game (the Investida does that job better); whoever would learn it gets the Investida.
+            if (id == "rajada") id = "investida";
             if (Aprendeu(id)) return;
             AbilityDefinition a = null; foreach (var x in HabilidadesReais.Todas) if (x.scriptId == id) a = x;
             if (a == null) return;
@@ -53,7 +55,7 @@ namespace ForjaDasMares.Networking
             var w = FindFirstObjectByType<RegionalWorld>();
             if (w != null && w.Hero != null)
             {
-                var c = EfeitosDeHabilidade.Cor(a.elemento); var p = w.Hero.transform.position;
+                var c = HabilidadesReais.Cor(a.scriptId, a.elemento); var p = w.Hero.transform.position;
                 EfeitosDeHabilidade.Coluna(p, 1.1f, c); EfeitosDeHabilidade.Explosao(p + Vector3.up, 1.4f, c, 40);
             }
             AvisoNaTela.Mostrar("Nova habilidade: " + a.displayName + "  ·  monte na mochila, aba Habilidades", 5);
@@ -68,6 +70,7 @@ namespace ForjaDasMares.Networking
                 if (Historia.Feito("m1_feita")) Historia.Marcar("hab_brotar");
                 if (Historia.Feito("m3_feita")) Historia.Marcar("hab_brasa");
                 if (!string.IsNullOrEmpty(Historia.CenaDoNo)) Historia.Marcar("hab_raizes");
+                if (Historia.Feito("hab_rajada")) Historia.Marcar("hab_investida");
             }
             var before = new List<AbilityDefinition>(learned);
             learned.Clear();
@@ -99,7 +102,9 @@ namespace ForjaDasMares.Networking
             hit.control = control; hit.controlDuration = controlTime;
             return ability;
         }
-        AbilityDefinition Find(string name) => learned.Find(a => a != null && a.displayName == name);
+        // The bars are saved by the ability's id (03/12/2026); older saves used the shown name, also the old names.
+        AbilityDefinition Find(string name) => learned.Find(a => a != null && (a.scriptId == name || a.displayName == name || NomeAntigo(a.scriptId) == name));
+        static string NomeAntigo(string id) => id == "brotar" ? "Brotar" : id == "investida" ? "Investida" : id == "salto" ? "Pulo de Ataque" : null;
 
         // ---------- Saving (per account) ----------
         string Key => "Habilidades.Barras." + CampaignHome.LocalAccountId;
@@ -126,7 +131,7 @@ namespace ForjaDasMares.Networking
         void Save()
         {
             var saved = new Salvo { ativa = active };
-            for (int i = 0; i < PorBarra * 2; i++) saved.nomes[i] = bars[i / PorBarra][i % PorBarra]?.displayName ?? "";
+            for (int i = 0; i < PorBarra * 2; i++) saved.nomes[i] = bars[i / PorBarra][i % PorBarra]?.scriptId ?? "";
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(saved)); PlayerPrefs.Save();
         }
         void Apply() { for (int i = 0; i < PorBarra; i++) kit[i] = bars[active][i]; RefreshHud(); RefreshPanel(); }
@@ -172,7 +177,7 @@ namespace ForjaDasMares.Networking
             if (page != null && page.gameObject.activeInHierarchy)
             {
                 if (!panelOpen) { panelOpen = true; selected = null; RefreshPanel(); }
-                if (notice != null) notice.text = inventory != null && !inventory.CanManage ? inventory.BlockReason : selected != null ? Detalhe(selected) : Hint;
+                if (notice != null) notice.text = inventory != null && !inventory.CanManage ? inventory.BlockReason : selected != null ? "Agora toque num espaço da barra para colocar " + selected.displayName + "." : Hint;
             }
             else panelOpen = false;
         }
@@ -182,7 +187,7 @@ namespace ForjaDasMares.Networking
         RectTransform page; bool panelOpen; RectTransform list; Text notice; RectTransform dragRoot;
         readonly Slot[][] slots = { new Slot[PorBarra], new Slot[PorBarra] };
         readonly Text[] barTitles = new Text[2];
-        AbilityDefinition selected;
+        AbilityDefinition selected; FichaDaHabilidade ficha;
         // Builds the HABILIDADES page inside the backpack window (called by MochilaPanel).
         public void MontarNa(RectTransform area)
         {
@@ -203,9 +208,13 @@ namespace ForjaDasMares.Networking
                     slots[b][i] = slot;
                 }
             }
-            var create = RusticHudTheme.Button(box, "Criar", top, new Vector2(640, -460), new Vector2(500, 46), "CRIAR HABILIDADE · em breve", () => { });
-            create.interactable = false;
-            notice = RusticHudTheme.Label(box, "Aviso", top, new Vector2(30, -560), new Vector2(1120, 60), Hint, 15);
+            var create = RusticHudTheme.Button(box, "Criar", top, new Vector2(900, -14), new Vector2(250, 32), "CRIAR HABILIDADE · em breve", () => { });
+            create.interactable = false; create.GetComponentInChildren<Text>().fontSize = 12;
+            ficha = FichaDaHabilidade.Criar(box, new Vector2(640, -412), new Vector2(516, 220));
+            // The card's "TALENTOS" opens this ability's tree (the two tabs work together: here you build the kit,
+            // there you shape each ability).
+            ficha.AoVerTalentos = id => FindFirstObjectByType<MochilaPanel>()?.AbrirTalentos(id);
+            notice = RusticHudTheme.Label(box, "Aviso", top, new Vector2(30, -544), new Vector2(560, 80), Hint, 16);
             notice.horizontalOverflow = HorizontalWrapMode.Wrap; notice.verticalOverflow = VerticalWrapMode.Overflow;
             var root = area.GetComponentInParent<Canvas>();
             dragRoot = root != null ? (RectTransform)root.rootCanvas.transform : canvas;
@@ -220,7 +229,7 @@ namespace ForjaDasMares.Networking
                 RusticHudTheme.Label(list, "Vazio", new Vector2(0, 1), Vector2.zero, new Vector2(540, 80), "Você ainda não aprendeu nenhuma habilidade.", 17);
             for (int i = 0; i < learned.Count; i++)
             {
-                var r = RusticHudTheme.Rect(list, "Hab" + i, new Vector2(0, 1), new Vector2((i % 2) * 280, -(i / 2) * 84), new Vector2(268, 74));
+                var r = RusticHudTheme.Rect(list, "Hab" + i, new Vector2(0, 1), new Vector2((i % 3) * 188, -(i / 3) * 67), new Vector2(182, 62));
                 r.gameObject.AddComponent<Card>().Build(this, learned[i]);
             }
             for (int b = 0; b < 2; b++)
@@ -228,6 +237,7 @@ namespace ForjaDasMares.Networking
                 barTitles[b].text = "BARRA " + (b + 1) + (b == active ? "  · em uso" : "");
                 for (int i = 0; i < PorBarra; i++) slots[b][i].Show(bars[b][i]);
             }
+            ficha?.Mostrar(selected, combat);
         }
         bool CanEdit()
         {
@@ -267,7 +277,7 @@ namespace ForjaDasMares.Networking
         internal static string Describe(AbilityDefinition a)
         {
             if (a == null) return "";
-            string what = a.elemento != Elemento.Nenhum ? Nome(a.elemento) + " · " + Nome(a.subtipo) : a.hit != null && a.hit.control == ControlEffect.Root ? "Prende" : "Área";
+            string what = a.subtipo != Subtipo.Nenhum ? Nome(a.subtipo) : a.hit != null && a.hit.control == ControlEffect.Root ? "Prende" : "Área"; // 03/12: no elements shown (Fabricio)
             return what + " · " + a.cooldown.ToString("0") + "s · " + a.energyCost.ToString("0") + " fôlego";
         }
 
@@ -284,7 +294,7 @@ namespace ForjaDasMares.Networking
             return image;
         }
         static string Nome(Elemento e) => e == Elemento.Agua ? "Água" : e.ToString();
-        static string Nome(Subtipo s) => s == Subtipo.Protecao ? "Proteção" : s.ToString();
+        internal static string Nome(Subtipo s) => s == Subtipo.Protecao ? "Proteção" : s.ToString();
 
         // A learned ability: drag it to a slot, or tap it and then tap the slot.
         sealed class Card : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
@@ -294,13 +304,15 @@ namespace ForjaDasMares.Networking
             {
                 owner = h; ability = a;
                 var rect = (RectTransform)transform;
-                var g = RusticHudTheme.Panel(rect, h.selected == a ? new Color(.16f, .26f, .2f, .97f) : RusticHudTheme.Surface, 14);
-                g.raycastTarget = true; g.borderColor = h.selected == a ? RusticHudTheme.Gold : RusticHudTheme.Copper;
+                var g = RusticHudTheme.Panel(rect, h.selected == a ? new Color(.16f, .26f, .2f, .97f) : RusticHudTheme.Surface, 12);
+                // Border in the colour of the ability's rarity (thicker when chosen).
+                g.raycastTarget = true; g.borderColor = h.selected == a ? RusticHudTheme.Gold : HabilidadesReais.CorDaRaridade(a.scriptId); g.border = h.selected == a ? 3 : 2;
                 var top = new Vector2(0, 1);
-                // Clean card: picture and name; the details show at the bottom when it is chosen.
-                Picture(rect, a, new Vector2(8, -8), 58, 10);
-                RusticHudTheme.Label(rect, "Nome", top, new Vector2(76, -10), new Vector2(184, 30), a.displayName, 18).color = RusticHudTheme.Gold;
-                RusticHudTheme.Label(rect, "Tipo", top, new Vector2(76, -40), new Vector2(184, 22), Nome(a.elemento) + " · " + Nome(a.subtipo), 13).color = RusticHudTheme.Muted;
+                Picture(rect, a, new Vector2(7, -8), 46, 9);
+                var nome = RusticHudTheme.Label(rect, "Nome", top, new Vector2(60, -4), new Vector2(120, 32), a.displayName, 18);
+                nome.color = RusticHudTheme.Gold; nome.horizontalOverflow = HorizontalWrapMode.Wrap; nome.resizeTextForBestFit = true; nome.resizeTextMinSize = 13; nome.resizeTextMaxSize = 18;
+                var tipoTexto = RusticHudTheme.Label(rect, "Tipo", top, new Vector2(60, -37), new Vector2(120, 22), HabilidadesReais.NomesDeRaridade[HabilidadesReais.Raridade(a.scriptId)] + " · " + Nome(a.subtipo), 14);
+                tipoTexto.color = HabilidadesReais.CorDaRaridade(a.scriptId); tipoTexto.resizeTextForBestFit = true; tipoTexto.resizeTextMinSize = 11; tipoTexto.resizeTextMaxSize = 14;
             }
             public void OnPointerClick(PointerEventData e) { if (!e.dragging) owner.Pick(ability); }
             public void OnBeginDrag(PointerEventData e)
@@ -340,7 +352,7 @@ namespace ForjaDasMares.Networking
                 back = RusticHudTheme.Panel(rect, new Color(.03f, .06f, .08f, .97f), 16); back.raycastTarget = true;
                 RusticHudTheme.Label(rect, "Numero", new Vector2(0, 1), new Vector2(12, -8), new Vector2(60, 24), UnityEngine.Device.Application.isMobilePlatform ? (i + 1).ToString() : Teclas.Nome("hab" + (i + 1)), 16).color = RusticHudTheme.Muted;
                 picture = Picture(rect, null, new Vector2(30, -12), 100, 14);
-                rotulo = RusticHudTheme.Label(rect, "Nome", new Vector2(.5f, 0), new Vector2(0, 6), new Vector2(150, 30), "", 15, TextAnchor.MiddleCenter);
+                rotulo = RusticHudTheme.Label(rect, "Nome", new Vector2(.5f, 0), new Vector2(0, 6), new Vector2(150, 30), "", 17, TextAnchor.MiddleCenter);
                 rotulo.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
             public void Show(AbilityDefinition a)
@@ -348,7 +360,8 @@ namespace ForjaDasMares.Networking
                 rotulo.text = a != null ? a.displayName : "vazio"; rotulo.color = a != null ? RusticHudTheme.Gold : RusticHudTheme.Muted;
                 var sprite = IconesDeHabilidade.De(a);
                 picture.sprite = sprite; picture.transform.parent.gameObject.SetActive(sprite != null);
-                back.borderColor = owner.selected != null ? RusticHudTheme.Gold : RusticHudTheme.Copper;
+                back.borderColor = owner.selected != null ? RusticHudTheme.Gold : a != null ? HabilidadesReais.CorDaRaridade(a.scriptId) : RusticHudTheme.Copper;
+                back.border = a != null ? 2.5f : 1.5f; back.SetVerticesDirty();
             }
             public void OnPointerClick(PointerEventData e) => owner.Place(bar, index, null);
         }

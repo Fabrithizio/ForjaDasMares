@@ -36,6 +36,9 @@ namespace ForjaDasMares.Networking
             if (world == null || Time.time < readyAt) return;
             var hp = world.Hero.Health;
             if (!hp.IsAlive || hp.Current >= hp.Maximum) return;
+            // Pacto de Sangue (secret ability): no potion while it lasts.
+            var pacto = hp.GetComponent<EstadosDeCombate>();
+            if (pacto != null && pacto.Pacto) { AvisoNaTela.Mostrar("O Pacto de Sangue não deixa a poção funcionar.", 2); return; }
             var s = Recursos.Servico; if (s == null || !s.GastarRecurso(Recursos.PocaoCura, 1, "Poção de cura usada.")) return;
             int cura = Atributos.Cura(hp, Cura); // 40 of the old 200 of life = 20% of today's life
             hp.Heal(cura); readyAt = Time.time + Espera;

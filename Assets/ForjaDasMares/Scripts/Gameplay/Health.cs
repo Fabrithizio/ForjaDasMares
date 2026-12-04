@@ -22,6 +22,12 @@ namespace ForjaDasMares
         public bool IsAlive => current > 0;
         public float ControlMultiplier => stunTime > 0 ? 0 : controlTime <= 0f ? 1f : rooted ? 0f : slow;
         public bool IsStunned => stunTime > 0;
+        // Readouts for the training dummy (BonecoDeTreino): what holds this body and for how long.
+        public float ControlRemaining => controlTime;
+        public float StunRemaining => stunTime;
+        public bool IsRooted => rooted && controlTime > 0;
+        public float Armor => armor;
+        public float SlowMultiplier => controlTime > 0 && !rooted ? slow : 1f;
         public float ProtectionRemaining => protectionTime;
         public CombatFaction Faction => faction;
         public static event Action<Health, int, bool> DamageTaken;
@@ -29,6 +35,9 @@ namespace ForjaDasMares
         public event Action Damaged;
         public event Action<Vector3, float> Impact;
         public event Action<Health> DealtHit;
+        // Every hit that landed (target, source, attack, damage before armour): the enchanted weapon, splinters and the
+        // other talents of the abilities listen here (HabilidadesReais).
+        public static event Action<Health, Health, AttackDefinition, int> GolpeAplicado;
         void Awake() { defense = defenseSource as IHitDefense; Restore(); }
         void Update()
         {
@@ -50,15 +59,19 @@ namespace ForjaDasMares
         Vector3 carriedTo; float carriedUntil;
         public bool Carried => IsAlive && Time.time < carriedUntil;
         public Vector3 CarriedTo => carriedTo;
+        // Avatar do Breu: nothing holds this body (no root, slow, stun or being carried).
+        bool Livre { get { var e = GetComponent<EstadosDeCombate>(); return e != null && e.Breu; } }
         public void Carry(Vector3 point, float duration)
-        { if (!IsAlive) return; carriedTo = point; carriedUntil = Time.time + Mathf.Max(0, duration); stunTime = Mathf.Max(stunTime, duration); }
-        public void Stun(float duration) { stunTime = Mathf.Max(stunTime, Mathf.Max(0, duration)); Changed?.Invoke(); }
+        { if (!IsAlive || Livre) return; carriedTo = point; carriedUntil = Time.time + Mathf.Max(0, duration); stunTime = Mathf.Max(stunTime, duration); }
+        // Frees this body from what holds it (root, slow, stun): Brotar's "Raiz Amiga".
+        public void Soltar() { controlTime = 0; stunTime = 0; crystalOwner = null; Changed?.Invoke(); }
+        public void Stun(float duration) { if (Livre) return; stunTime = Mathf.Max(stunTime, Mathf.Max(0, duration)); Changed?.Invoke(); }
         public void Protect(float reduction, float duration)
         { protection = Mathf.Clamp(reduction, 0, 0.8f); protectionTime = Mathf.Max(0, duration); Changed?.Invoke(); }
         // Root or slow from an ability without a hit (frost on the weapon, roots...).
         public void ApplyControl(ControlEffect effect, float duration, float slowMultiplier = .5f)
         {
-            if (!IsAlive || effect == ControlEffect.None || duration <= 0) return;
+            if (!IsAlive || effect == ControlEffect.None || duration <= 0 || Livre) return;
             rooted = effect == ControlEffect.Root; crystalOwner = null; slow = Mathf.Clamp(slowMultiplier, .05f, 1f);
             controlTime = Mathf.Max(controlTime, duration); Changed?.Invoke();
         }
@@ -86,10 +99,14 @@ namespace ForjaDasMares
                 CrystalShattered?.Invoke(this);
                 Changed?.Invoke();
             }
-            if (attack.control != ControlEffect.None && attack.controlDuration > 0f)
+            if (attack.control != ControlEffect.None && attack.controlDuration > 0f && !Livre)
             { rooted = attack.control == ControlEffect.Root; crystalOwner = rooted && attack.prismaticEffect == PrismaticEffect.Imprison ? source : null; slow = Mathf.Clamp(attack.slowMultiplier, 0.05f, 1f); controlTime = attack.controlDuration; if (IsCrystallized) CrystalApplied?.Invoke(this); Changed?.Invoke(); }
             if (attack.knockback > 0) Impact?.Invoke(direction, attack.knockback);
             if (source != null) source.DealtHit?.Invoke(this);
+            if (estados != null) estados.Apanhou(source, planned);
+            var dele = source != null ? source.GetComponent<EstadosDeCombate>() : null;
+            if (dele != null && dele.RouboPorDano > 0) source.Heal(Mathf.Max(1, Mathf.RoundToInt(planned * dele.RouboPorDano)));
+            GolpeAplicado?.Invoke(this, source, attack, planned);
             if (source != null) source.GetComponent<EstadosDeCombate>()?.Acertou(this);
             if (EstadosDeCombate.AoAcertar.TryGetValue(attack, out var hook)) hook(this, source);
             return true;
@@ -106,13 +123,24 @@ namespace ForjaDasMares
         {
             if(damage<=0||current<=0)return false;if(dodgeSource!=null&&dodgeSource.IsInvulnerable){dodgeSource.ConfirmPerfectDodge();return false;}
             var shield=GetComponent<EstadosDeCombate>();if(shield!=null){damage=shield.Absorve(damage);if(damage<=0){Changed?.Invoke();return true;}}
-            int finalDamage = ProgressionStats.MitigatedDamage(damage,armor*(GetComponent<CombatAilments>()?.DefenseScale??1),Mathf.Max(protectionTime>0?protection:0,GetComponent<CombatBuildEffects>()?.Shelter??0));
+            int finalDamage = ProgressionStats.MitigatedDamage(damage,armor*(GetComponent<CombatAilments>()?.DefenseScale??1)*(shield!=null?shield.Armadura:1),Mathf.Max(protectionTime>0?protection:0,GetComponent<CombatBuildEffects>()?.Shelter??0));
+            // Coração de Pedra: nothing gets through while it lasts; it is kept for later (half of it, at the end).
+            if (shield != null && shield.Pedra) { shield.GuardarNaPedra(finalDamage); DamageTaken?.Invoke(this, 0, critical); Changed?.Invoke(); return true; }
             int lost = Mathf.Min(current, finalDamage);
             current -= lost;
             DamageTaken?.Invoke(this, lost, critical);
             Damaged?.Invoke();
             Changed?.Invoke();
             return true;
+        }
+        // Life lost straight away (no armour, no shield): the price of the Pacto de Sangue and of the Coração de Pedra.
+        // Never below 1 unless 'podeMatar'.
+        public void PerderVida(int quanto, bool podeMatar = false)
+        {
+            if (quanto <= 0 || current <= 0) return;
+            int lost = Mathf.Min(quanto, podeMatar ? current : current - 1);
+            if (lost <= 0) return;
+            current -= lost; DamageTaken?.Invoke(this, lost, false); Damaged?.Invoke(); Changed?.Invoke();
         }
         public void Restore() { GetComponent<CombatAilments>()?.Clear();current = maximum; crystalOwner = null; protectionTime = controlTime = stunTime = 0f; Changed?.Invoke(); }
         public void ApplyAttributes(int hitPoints, float reduction)

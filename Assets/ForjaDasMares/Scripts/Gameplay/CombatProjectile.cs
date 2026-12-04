@@ -29,6 +29,8 @@ namespace ForjaDasMares
         int targets, geometry;
         public Color Tint => attack != null ? attack.color : Color.white;
         public bool OwnedBy(Health source) => gameObject.activeSelf && owner == source;
+        // Who shot it (the Parede de Vento destroys the enemies' shots).
+        public Health Dono => gameObject.activeSelf ? owner : null;
         void OnDisable() { if (countedInFlight && owner != null && inFlight.TryGetValue(owner, out int count)) { if (count <= 1) inFlight.Remove(owner); else inFlight[owner] = count - 1; } countedInFlight = false; owner = null; attack = null; struck.Clear(); resolver.Clear(); System.Array.Clear(hits, 0, hits.Length); }
         public void Fire(Vector3 position, Vector3 forward, AttackDefinition data, Health source, int targetMask, int wallMask, float scale = 1, bool critical = false, ProjectileLook look = ProjectileLook.Ball)
         {

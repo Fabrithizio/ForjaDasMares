@@ -42,6 +42,10 @@ namespace ForjaDasMares
         }
 
         public void Refill() { current = maximum; pause = 0; }
+        // Energy back (Sopro's "Fôlego Roubado").
+        public void Ganhar(float quanto) { current = Mathf.Min(maximum, Current + Mathf.Max(0, quanto)); }
+        // Empties the energy and holds it empty for a while (the price of the Avatar do Breu).
+        public void Esvaziar(float segundos) { current = 0; pause = Mathf.Max(regenDelay, segundos); LastFail = Time.time; }
 
         void Update()
         {
