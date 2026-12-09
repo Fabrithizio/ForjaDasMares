@@ -92,6 +92,26 @@ namespace ForjaDasMares
             if (renderer == null) return; renderer.gameObject.SetActive(weapon != null); if (weapon == null) return;
             var mesh=renderer.GetComponent<EquipmentMeshView>()??renderer.gameObject.AddComponent<EquipmentMeshView>();mesh.Apply(weapon);
         }
+        // Another player's copy (RedeDoJogo, 09/12/2026): only the look of his weapon, no stats.
+        public void MostrarArmasRemotas(EquipmentDefinition principal)
+        {
+            var pres = GetComponent<HeroPresentation>(); if (pres == null) return;
+            MainWeapon = principal; pres.SetWeapon(principal);
+            var visual = pres.Visible;
+            if (visual != null)
+            {
+                var model = visual.GetComponentInChildren<HeroModelView>(true);
+                Mount(mainVisual, model != null ? model.PrimarySocket : visual, model != null, mainRestPosition, mainRestRotation, principal);
+                Mount(secondaryVisual, model != null ? model.SecondarySocket : visual, model != null, offRestPosition, offRestRotation, null);
+            }
+            Visual(mainVisual, principal); Visual(secondaryVisual, null);
+        }
+        // Moves the weapon pieces out of a body that is about to be destroyed (the copy for another player).
+        public void SoltarArmas(Transform para)
+        {
+            if (mainVisual != null) mainVisual.transform.SetParent(para, false);
+            if (secondaryVisual != null) secondaryVisual.transform.SetParent(para, false);
+        }
         public float DamageMultiplier(Vector3 direction, Health source, AttackDefinition attack)
         { return Stats.block > 0 && Vector3.Dot(-direction.normalized, transform.forward) > .5f ? 1 - Stats.block : 1; }
         void LateUpdate(){if(heroes==null)return;if(mainVisual!=null)mainVisual.enabled=heroes.Health.IsAlive&&!CombatProjectile.HasReturningInFlight(heroes.Health)&&!(combat!=null&&combat.ArmaLancada);if(secondaryVisual!=null)secondaryVisual.enabled=heroes.Health.IsAlive;}

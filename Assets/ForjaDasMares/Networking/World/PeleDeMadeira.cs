@@ -348,12 +348,16 @@ namespace ForjaDasMares.Networking
                 Linha("RegionalSettingsButton", new Vector2(ColA, Linha1), "ICO_Ajustes", "Ajustes", "");
                 Linha("OpenJournal", new Vector2(ColB, Linha1), "ICO_Diario", "Diário", "");
                 Linha("RegionalInventoryButton", new Vector2(ColC, Linha1), "ICO_Mochila", "Mochila", "");
+                Linha("BotaoRede", new Vector2(ColC - 64, Linha1), null, "Jogar junto", ""); // 09/12: rooms / PvP (PainelDeRede)
+                Linha("BotaoConversa", new Vector2(ColC, Linha2), null, "Conversa", ""); // 09/12: chat (PainelSocial), only in a room
                 return;
             }
             Linha("RegionalInventoryButton", 3, "ICO_Mochila", "Mochila", Teclas.Nome("mochila"));
             Linha("OpenJournal", 2, "ICO_Diario", "Diário", "");
             Linha("MapaMundo", 1, "ICO_Mapa", "Mapa", Teclas.Nome("mapa"));
             Linha("RegionalSettingsButton", 0, "ICO_Ajustes", "Ajustes", "Esc");
+            Linha("BotaoRede", 4, null, "Jogar junto", "");
+            Linha("BotaoConversa", 5, null, "Conversa", "Enter");
         }
         void Linha(string nome, int i, string icone, string rotulo, string tecla) => Linha(nome, new Vector2(-44 - 68 * i, 52), icone, rotulo, tecla, new Vector2(1, 0));
         void Linha(string nome, Vector2 pos, string icone, string rotulo, string tecla) => Linha(nome, pos, icone, rotulo, tecla, Vector2.one);

@@ -402,7 +402,7 @@ namespace ForjaDasMares
         {
             var view = visible.GetComponentInChildren<HeroModelView>(true);
             if (!hero.ReplicaMode && AccountService.Character == null) AccountService.SignIn();
-            int gender = hero.ReplicaMode ? 0 : Mathf.Clamp(AccountService.Character != null ? AccountService.Character.gender : 0, 0, 1);
+            int gender = hero.ReplicaMode ? Mathf.Clamp(hero.ReplicaGender, 0, 1) : Mathf.Clamp(AccountService.Character != null ? AccountService.Character.gender : 0, 0, 1);
             var prefab = Resources.Load<GameObject>("Personagens/" + (gender == 1 ? "Feminino" : "Masculino"));
             if (view == null || prefab == null) { swappedFor = visible; return; }
 

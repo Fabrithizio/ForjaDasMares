@@ -21,7 +21,8 @@ namespace ForjaDasMares
         public MecanicaDeArma Mecanica=>ReplicaMode||combat==null?null:combat.Mecanica;
         public int WallMask=>combat!=null?combat.WallMask:0;
         public float ActionProgress=>ReplicaMode?replicaAnimation:State==HeroState.Dodge?(motor.IsDodging?motor.DodgeProgress:1):State==HeroState.Hit?Mathf.Clamp01(1-hitTime/.2f):combat.NormalizedTime;
-        void Start(){var feedback=GetComponent<ActorImpactFeedback>()??gameObject.AddComponent<ActorImpactFeedback>();feedback.Configure(health,GetComponent<HeroRoster>().Current.feedback,this);var reach=GetComponent<HeroAttackArea>()??gameObject.AddComponent<HeroAttackArea>();reach.Configure(this,combat,GetComponent<HeroRoster>());}
+        void Start(){if(ReplicaMode)return; // another player's copy has no roster/combat (09/12 fix)
+            var feedback=GetComponent<ActorImpactFeedback>()??gameObject.AddComponent<ActorImpactFeedback>();feedback.Configure(health,GetComponent<HeroRoster>().Current.feedback,this);var reach=GetComponent<HeroAttackArea>()??gameObject.AddComponent<HeroAttackArea>();reach.Configure(this,combat,GetComponent<HeroRoster>());}
         public int ActionVariant=>ReplicaMode?replicaVariant:combat.AnimationVariant;
         public int ActionVersion=>ReplicaMode?replicaVersion:combat.ActionVersion;
         public float ActionImpact=>ReplicaMode?replicaImpact:combat.ImpactTime;
@@ -34,6 +35,16 @@ namespace ForjaDasMares
         public HeroState State { get; private set; }
         public Transform Visible => visible;
         public bool ReplicaMode { get; set; }
+        // Another player's copy (RedeDoJogo, 09/12/2026): his body (0 Expedicionário, 1 Expedicionária) and the slot to show.
+        public int ReplicaGender { get; set; }
+        public void MostrarComoReplica(int slot)
+        {
+            ReplicaMode = true;
+            if (models == null || models.Length == 0) return;
+            for (int i = 0; i < models.Length; i++) if (models[i] != null) models[i].gameObject.SetActive(i == slot);
+            visible = models[Mathf.Clamp(slot, 0, models.Length - 1)]; visibleView = visible != null ? visible.GetComponentInChildren<HeroModelView>(true) : null;
+            ResetPose(); hasPosition = false;
+        }
         public float ChargeProgress=>ReplicaMode?replicaCharge:combat.ChargeProgress;
         float replicaCharge;
         float replicaAnimation,replicaImpact=.25f;int replicaVariant,replicaVersion;
