@@ -49,10 +49,16 @@ namespace ForjaDasMares.Networking
                 RusticHudTheme.Button(dialogue,"ToggleStory",Vector2.one,new Vector2(-7,-4),new Vector2(42,29),"−",() =>
                 {
                     storyCollapsed = !storyCollapsed;
+                    PlayerPrefs.SetInt(MissaoFechadaKey, storyCollapsed ? 1 : 0); // 09/12: kept between places (and games)
                     storyNotice.gameObject.SetActive(!storyCollapsed);
                     FitStory(storyNotice.text);
                     dialogue.Find("ToggleStory").GetComponentInChildren<Text>().text = storyCollapsed ? "+" : "−";
                 });
+                if (PlayerPrefs.GetInt(MissaoFechadaKey, 0) == 1)
+                {
+                    storyCollapsed = true; storyNotice.gameObject.SetActive(false);
+                    dialogue.Find("ToggleStory").GetComponentInChildren<Text>().text = "+";
+                }
                 movementMode.gameObject.SetActive(false);
                 controlHint.gameObject.SetActive(false);
             }
@@ -87,6 +93,7 @@ namespace ForjaDasMares.Networking
             var inventory=world.GetComponent<RegionalInventory>();if(inventory!=null)gameObject.AddComponent<CoopInventoryHud>().Configure(inventory,root);
             if(town!=null&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-runTests")<0)StartCoroutine(PlayWorldIntro(root));
             StartCoroutine(MontarFileira(root));
+            PeleDeMadeira.Vestir(root,this); // 08/12/2026: the painted Raizheim pieces on the PC
             gameObject.AddComponent<LayoutDoHud>().Configurar(root,world);
         }
         // Phone only: MONTAR/VOLTAR, mochila, diário and settings in one row at the bottom middle, between the
@@ -95,6 +102,7 @@ namespace ForjaDasMares.Networking
         {
             if (!UnityEngine.Device.Application.isMobilePlatform) yield break;
             yield return null; yield return null; // the mochila button is made in CoopInventoryHud.Start
+            if (PeleDeMadeira.Ativa) yield break; // 09/12/2026: the wooden skin puts them next to the minimap
             var fila = RusticHudTheme.Rect(root,"AcoesBaixo",new Vector2(.5f,0),new Vector2(0,14),new Vector2(10,54));
             var row = fila.gameObject.AddComponent<FileiraDeAcoes>();
             int lugar = int.MaxValue; // where the first of them was among the HUD pieces: windows made later still cover the row
@@ -107,20 +115,29 @@ namespace ForjaDasMares.Networking
                     }
             if (lugar != int.MaxValue) fila.SetSiblingIndex(lugar);
         }
-        bool storyCollapsed;
+        bool storyCollapsed; const string MissaoFechadaKey = "ForjaHudMissaoFechada";
         // ACOMPANHAMENTO: only while there is something to follow; as tall as its lines.
         RectTransform storyPanel;
         void FitStory(string text)
         {
             if (storyPanel == null || storyNotice == null) return;
             text = text ?? "";
+            if (PeleDeMadeira.Ativa) text = text.Replace("#E8BD6E", "#7A3A08"); // gold is unreadable on the parchment
             if (storyNotice.text != text) storyNotice.text = text;
             bool show = text.Length > 0;
             if (storyPanel.gameObject.activeSelf != show) storyPanel.gameObject.SetActive(show);
             if (!show) return;
+            if (PeleDeMadeira.Ativa)
+            {
+                // small parchment card (PeleDeMadeira): height from the real wrapped text
+                var nr = (RectTransform)storyNotice.transform; nr.sizeDelta = new Vector2(PeleDeMadeira.CartaoL - 20, nr.sizeDelta.y);
+                float alto = Mathf.Ceil(storyNotice.preferredHeight) + 2; nr.sizeDelta = new Vector2(PeleDeMadeira.CartaoL - 20, alto);
+                storyPanel.sizeDelta = new Vector2(PeleDeMadeira.CartaoL, storyCollapsed ? 30 : 36 + alto);
+                return;
+            }
             int lines = 1; foreach (char ch in text) if (ch == '\n') lines++;
             var r = (RectTransform)storyNotice.transform; r.sizeDelta = new Vector2(289, lines * 20 + 4);
-            storyPanel.sizeDelta = new Vector2(315, storyCollapsed ? 38 : 44 + lines * 20);
+            storyPanel.sizeDelta = new Vector2(315, storyCollapsed ? 38 : (PeleDeMadeira.Ativa ? 58 : 44) + lines * 20);
         }
         GameObject journalPanel;
         DiarioDeMissoes diario; GameObject mapPanel,mapLegend,desktopLegend; public bool JournalOpen=>journalPanel!=null&&journalPanel.activeSelf;
@@ -533,48 +550,117 @@ namespace ForjaDasMares.Networking
         // rest of it); the inner groove holds the Fôlego (blue, the right half). The left half of the inner groove is free for
         // something later. Beside it, the name plate (name, level, life and Fôlego) and the coins under it; the little
         // knob at the bottom left opens the talents. The XP runs in a thin bar at the bottom of the screen.
-        Image vidaArco, folegoArco, superArco; Text moedasTexto, nivelTexto; RectTransform xpFill; Text xpTexto;
-        const float Anel = 122f;
+        Image vidaArco, folegoArco, superArco; Text moedasTexto, cristaisTexto, nivelTexto; RectTransform xpFill, nivelRect; Text xpTexto; float textoX, xpLargura = 558;
+        static float Anel = 122f;
         void BuildVitals(RectTransform root)
         {
-            // 08/12/2026 (second version): drawn in code in the game's look, wood + gold (HudMadeira), thick tubes.
-            var panel=RusticHudTheme.Rect(root,"HeroVitals",Top,new Vector2(8,-6),new Vector2(400,124));
+            // 08/12/2026 (third version): the painted pieces (Resources/HUD/Madeira, PC01–PC03 and PC11) when they are there.
+            // Ring with the portrait and the bars in its tubes; a wooden plate behind it with name, level, life · Fôlego and money.
+            bool celular = UnityEngine.Device.Application.isMobilePlatform;
+            Anel = celular ? 122f : 150f; float k = Anel / 150f;
+            var panel=RusticHudTheme.Rect(root,"HeroVitals",Top,new Vector2(8,-6),new Vector2(Anel+330*k,Anel+6));
             float cx=Anel*.5f, cy=Anel*.5f;
-            // the plate first (the ring sits over its left end): name + level plaque, life · Fôlego, coins
-            var placa=RusticHudTheme.Rect(panel,"Placa",Top,new Vector2(Anel-22,-(cy-40)),new Vector2(286,80));
-            var p=placa.gameObject.AddComponent<RawImage>();p.texture=HudMadeira.Placa();p.raycastTarget=false;
-            life=RusticHudTheme.Label(placa,"HeroName",Top,new Vector2(32,-9),new Vector2(150,26),"",19);life.color=new Color(.98f,.93f,.8f);life.fontStyle=FontStyle.Bold;
+            // 09/12/2026 (Fabricio): no wooden plate — a dark band that fades out to the right (it starts under the ring),
+            // thin gold lines that fade the same way; name, level, life · Fôlego and money lined up on it.
+            float placaX=Anel*.5f, placaH=Anel*.58f, placaW=330*k;
+            var placa=RusticHudTheme.Rect(panel,"Placa",Top,new Vector2(placaX,-Anel*.14f),new Vector2(placaW,placaH));
+            var fundo=placa.gameObject.AddComponent<RawImage>();fundo.texture=Degrade(new Color(.07f,.045f,.025f),.88f);fundo.raycastTarget=false;
+            foreach(float y in new[]{0f,-placaH+2*k})
+            {
+                var fio=RusticHudTheme.Rect(placa,"Fio",Top,new Vector2(0,y),new Vector2(placaW,2*k));
+                var fi=fio.gameObject.AddComponent<RawImage>();fi.texture=Degrade(new Color(.86f,.66f,.3f),1f);fi.raycastTarget=false;
+            }
+            textoX=Anel-placaX+10*k;
+            Font titulo=Resources.Load<Font>("Fontes/Cinzel/static/Cinzel-Bold"),texto=Resources.Load<Font>("Fontes/Alegreya/static/Alegreya-Medium");
+            float l1=-placaH*.08f, l2=-placaH*.42f, l3=-placaH*.7f;
+            life=RusticHudTheme.Label(placa,"HeroName",Top,new Vector2(textoX,l1),new Vector2(190*k,26*k),"",Mathf.RoundToInt(20*k));life.color=new Color(.99f,.94f,.82f);life.fontStyle=FontStyle.Bold;life.horizontalOverflow=HorizontalWrapMode.Overflow;
+            if(titulo!=null){life.font=titulo;life.fontStyle=FontStyle.Normal;}
             life.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.8f);
-            var nv=RusticHudTheme.Rect(placa,"Nivel",Top,new Vector2(182,-11),new Vector2(52,22));var nvArte=nv.gameObject.AddComponent<RawImage>();nvArte.texture=HudMadeira.Plaquinha();nvArte.raycastTarget=false;
-            nivelTexto=RusticHudTheme.Label(nv,"Texto",Vector2.one*.5f,Vector2.zero,new Vector2(52,22),"",12,TextAnchor.MiddleCenter);nivelTexto.color=new Color(1f,.88f,.55f);nivelTexto.fontStyle=FontStyle.Bold;
-            healthCaption=RusticHudTheme.Label(placa,"HealthValue",Top,new Vector2(32,-35),new Vector2(220,18),"",13);healthCaption.supportRichText=true;
-            moedasTexto=RusticHudTheme.Label(placa,"Moedas",Top,new Vector2(32,-54),new Vector2(220,18),"",13);moedasTexto.supportRichText=true;
+            nivelRect=RusticHudTheme.Rect(placa,"Nivel",Top,new Vector2(textoX+150*k,l1-1*k),new Vector2(52*k,24*k));var nvArte=nivelRect.gameObject.AddComponent<RawImage>();nvArte.texture=HudMadeira.Plaquinha();nvArte.raycastTarget=false;
+            nivelTexto=RusticHudTheme.Label(nivelRect,"Texto",Vector2.one*.5f,Vector2.zero,new Vector2(52*k,24*k),"",Mathf.RoundToInt(13*k),TextAnchor.MiddleCenter);nivelTexto.color=new Color(1f,.9f,.62f);nivelTexto.fontStyle=FontStyle.Bold;
+            if(titulo!=null){nivelTexto.font=titulo;}
+            nivelTexto.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.8f);
+            healthCaption=RusticHudTheme.Label(placa,"HealthValue",Top,new Vector2(textoX,l2),new Vector2(240*k,18*k),"",Mathf.RoundToInt(15*k));healthCaption.supportRichText=true;healthCaption.horizontalOverflow=HorizontalWrapMode.Overflow;
+            if(texto!=null)healthCaption.font=texto;
+            healthCaption.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.7f);
+            // money: each picture centred on its number's line
+            float ic=16*k;
+            if(HudMadeira.Figura(placa,"IcoMoeda","ICO_Moeda",Top,new Vector2(textoX,l3-1*k),new Vector2(ic,ic))!=null)
+            {
+                moedasTexto=RusticHudTheme.Label(placa,"Moedas",Top,new Vector2(textoX+ic+5*k,l3),new Vector2(70*k,ic+2*k),"",Mathf.RoundToInt(15*k));
+                HudMadeira.Figura(placa,"IcoCristal","ICO_Cristal",Top,new Vector2(textoX+90*k,l3-1*k),new Vector2(ic,ic));
+                cristaisTexto=RusticHudTheme.Label(placa,"Cristais",Top,new Vector2(textoX+90*k+ic+5*k,l3),new Vector2(70*k,ic+2*k),"",Mathf.RoundToInt(15*k));
+                if(texto!=null)cristaisTexto.font=texto;
+                cristaisTexto.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.7f);
+            }
+            else moedasTexto=RusticHudTheme.Label(placa,"Moedas",Top,new Vector2(textoX,l3),new Vector2(220*k,18*k),"",Mathf.RoundToInt(13*k));
+            if(texto!=null)moedasTexto.font=texto;
+            moedasTexto.supportRichText=true;moedasTexto.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.7f);
+            foreach(var t in new[]{life,healthCaption,moedasTexto,cristaisTexto,nivelTexto})if(t!=null){t.verticalOverflow=VerticalWrapMode.Overflow;t.alignment=t==nivelTexto?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;}
             // the ring, the portrait in its hole and the bars in its tubes
             var anel=RusticHudTheme.Rect(panel,"Anel",Top,Vector2.zero,new Vector2(Anel,Anel));
             var a=anel.gameObject.AddComponent<RawImage>();a.texture=HudMadeira.Anel();a.raycastTarget=false;
             float furo=Anel*(HudMadeira.Furo-2)/512f;
             var frame=RusticHudTheme.Rect(anel,"Portrait",Top,new Vector2(cx-furo,-(cy-furo)),new Vector2(furo*2,furo*2));RusticHudTheme.Panel(frame,new Color(.1f,.07f,.05f),furo);frame.gameObject.AddComponent<Mask>().showMaskGraphic=true;
             var image=RusticHudTheme.Rect(frame,"Hero",Vector2.one*.5f,Vector2.zero,new Vector2(furo*2,furo*2)).gameObject.AddComponent<RawImage>();image.raycastTarget=false;portrait=frame.gameObject.AddComponent<EquipmentPaperDoll>();portrait.Configure(image,true);
-            vidaArco=Arco(anel,"Vida",cx,cy,HudMadeira.Fora0+1,HudMadeira.Fora1-1,new Color(.9f,.2f,.17f),Image.Origin360.Bottom,true);
+            vidaArco=Arco(anel,"Vida",cx,cy,HudMadeira.Fora0+1,HudMadeira.Fora1-1,new Color(.9f,.2f,.17f),Image.Origin360.Bottom,false); // 09/12: the outer tube all round, counter-clockwise, starting just past the talent knob (bottom left)
+            {var vr=vidaArco.rectTransform;var meio=vr.anchoredPosition+new Vector2(vr.sizeDelta.x*.5f,-vr.sizeDelta.y*.5f);vr.pivot=new Vector2(.5f,.5f);vr.anchoredPosition=meio;vr.localEulerAngles=new Vector3(0,0,-34);} // turn around its own centre
             superArco=Arco(anel,"Super",cx,cy,HudMadeira.Fora0+1,HudMadeira.Fora1-1,new Color(.66f,.4f,.95f),Image.Origin360.Bottom,false);
             folegoArco=Arco(anel,"Folego",cx,cy,HudMadeira.Dentro0+1,HudMadeira.Dentro1-1,new Color(.2f,.75f,.85f),Image.Origin360.Top,true);
-            energyImage=folegoArco;
-            var enfeites=RusticHudTheme.Rect(anel,"Enfeites",Top,Vector2.zero,new Vector2(Anel,Anel)).gameObject.AddComponent<RawImage>();enfeites.texture=HudMadeira.Enfeites();enfeites.raycastTarget=false;
+            energyImage=folegoArco;superArco.gameObject.SetActive(false); // the Super lives on its own button now
+            // marks every tenth, so you see at a glance how much is left; the inner tube's left half is kept for later
+            if(!HudMadeira.ComArte){var marcas=RusticHudTheme.Rect(anel,"Marcas",Top,Vector2.zero,new Vector2(Anel,Anel)).gameObject.AddComponent<RawImage>();marcas.texture=Marcas();marcas.raycastTarget=false;} // the painted ring has its own dividers
+            var enf=HudMadeira.Enfeites();
+            if(enf!=null){var enfeites=RusticHudTheme.Rect(anel,"Enfeites",Top,Vector2.zero,new Vector2(Anel,Anel)).gameObject.AddComponent<RawImage>();enfeites.texture=enf;enfeites.raycastTarget=false;}
             // the knob at the bottom left: talents
-            var botao=RusticHudTheme.Rect(anel,"Talentos",Top,new Vector2(Anel*.05f,-Anel*.76f),new Vector2(Anel*.2f,Anel*.2f));
+            var botao=RusticHudTheme.Rect(anel,"Talentos",Top,HudMadeira.ComArte?new Vector2(Anel*.13f,-Anel*.71f):new Vector2(Anel*.05f,-Anel*.76f),new Vector2(Anel*.17f,Anel*.17f));
             var alvo=botao.gameObject.AddComponent<Image>();alvo.color=new Color(0,0,0,0);
             botao.gameObject.AddComponent<Button>().onClick.AddListener(()=>FindFirstObjectByType<MochilaPanel>()?.OpenPage(2));
             // compatibility with the old bars (other code still sets them)
             var oculto=RusticHudTheme.Rect(panel,"Antigo",Top,Vector2.zero,Vector2.zero);oculto.gameObject.SetActive(false);
             healthFill=RusticHudTheme.Rect(oculto,"Vida",Top,Vector2.zero,Vector2.zero);energyFill=RusticHudTheme.Rect(oculto,"Folego",Top,Vector2.zero,Vector2.zero);superFill=RusticHudTheme.Rect(oculto,"Super",Top,Vector2.zero,Vector2.zero);
             energyCaption=RusticHudTheme.Label(oculto,"EnergyValue",Top,Vector2.zero,Vector2.zero,"",11);superCaption=RusticHudTheme.Label(oculto,"SuperValue",Top,Vector2.zero,Vector2.zero,"",11);
-            // XP: a thin gold bar at the bottom of the screen
-            var xp=RusticHudTheme.Rect(root,"BarraXP",new Vector2(.5f,0),new Vector2(0,4),new Vector2(560,8));
-            var trilho=xp.gameObject.AddComponent<RoundedHudGraphic>();trilho.color=new Color(.1f,.06f,.03f,.9f);trilho.radius=4f;trilho.border=1.5f;trilho.borderColor=new Color(.78f,.58f,.26f);trilho.raycastTarget=false;
-            xpFill=RusticHudTheme.Rect(xp,"Cheio",new Vector2(0,.5f),new Vector2(1,0),new Vector2(0,5));
-            var cheio=xpFill.gameObject.AddComponent<RoundedHudGraphic>();cheio.color=new Color(.98f,.78f,.32f);cheio.radius=2.5f;cheio.raycastTarget=false;
-            xpTexto=RusticHudTheme.Label(xp,"Texto",new Vector2(.5f,1),new Vector2(0,9),new Vector2(300,14),"",10,TextAnchor.MiddleCenter);xpTexto.color=new Color(.98f,.88f,.6f,.9f);
+            // XP: a purple bar at the bottom of the screen, in a bronze frame (PC11)
+            xpLargura=celular?558:600;
+            var moldura=RusticHudTheme.Rect(root,"MolduraXP",new Vector2(.5f,0),new Vector2(0,0),new Vector2(xpLargura+24,22));
+            bool comMoldura=HudMadeira.Peca(moldura,"PC11_MolduraXP",new Vector4(60,20,60,20),.3f)!=null;
+            if(!comMoldura)moldura.gameObject.SetActive(false);
+            var xp=RusticHudTheme.Rect(root,"BarraXP",new Vector2(.5f,0),new Vector2(0,comMoldura?7:4),new Vector2(xpLargura,8));
+            var trilho=xp.gameObject.AddComponent<RoundedHudGraphic>();trilho.color=new Color(.06f,.04f,.03f,.95f);trilho.radius=4f;trilho.border=comMoldura?0:1.5f;trilho.borderColor=new Color(.78f,.58f,.26f);trilho.raycastTarget=false;
+            xpFill=RusticHudTheme.Rect(xp,"Cheio",new Vector2(0,.5f),new Vector2(1,0),new Vector2(0,6));
+            var cheio=xpFill.gameObject.AddComponent<RoundedHudGraphic>();cheio.color=new Color(.62f,.42f,.95f);cheio.gradient=true;cheio.topColor=new Color(.82f,.66f,1f);cheio.radius=3f;cheio.border=0;cheio.raycastTarget=false;
+            xpTexto=RusticHudTheme.Label(xp,"Texto",new Vector2(.5f,1),new Vector2(0,11),new Vector2(300,14),"",10,TextAnchor.MiddleCenter);xpTexto.color=new Color(.98f,.88f,.6f,.9f);
             xpTexto.gameObject.AddComponent<Outline>().effectColor=new Color(0,0,0,.8f);
+        }
+        // Thin dark lines across the tubes: the life tube in 10 parts (90% of the circle, from the bottom, counter-clockwise),
+        // the Fôlego half in 10 parts, a thicker divider at the top and bottom of the inner tube.
+        static Texture2D marcasTex;
+        static Texture2D Marcas()
+        {
+            if(marcasTex!=null)return marcasTex;
+            const int n=512;float c=255.5f;var px=new Color32[n*n];var tinta=new Color32(22,13,6,235);
+            float f0=HudMadeira.Fora0,f1=HudMadeira.Fora1,d0=HudMadeira.Dentro0,d1=HudMadeira.Dentro1;
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+            {
+                float dx=x-c,dy=y-c,r=Mathf.Sqrt(dx*dx+dy*dy);bool fora=r>=f0&&r<=f1,dentro=r>=d0&&r<=d1;if(!fora&&!dentro)continue;
+                float ang=Mathf.Atan2(dy,dx)*Mathf.Rad2Deg;
+                float larg=1.3f*512f/Mathf.Max(60f,Anel)/r*Mathf.Rad2Deg; // about 1.3 screen px wide
+                bool linha=false;
+                if(fora){float a=Mathf.Repeat(ang+90f,360f);for(int i=0;i<=10;i++){if(Mathf.Abs(Mathf.DeltaAngle(a,32.4f*i))<larg){linha=true;break;}}}
+                if(dentro){float a=Mathf.Repeat(90f-ang,360f);if(a<=180f+larg){for(int i=0;i<=10;i++){float w=(i==0||i==10)?larg*2.2f:larg;if(Mathf.Abs(Mathf.DeltaAngle(a,18f*i))<w){linha=true;break;}}}}
+                if(linha)px[y*n+x]=tinta;
+            }
+            marcasTex=new Texture2D(n,n,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear};marcasTex.SetPixels32(px);marcasTex.Apply(true,true);
+            return marcasTex;
+        }
+        // A colour that stays solid for the first half and fades to nothing on the right.
+        static readonly System.Collections.Generic.Dictionary<Color,Texture2D> degrades=new System.Collections.Generic.Dictionary<Color,Texture2D>();
+        static Texture2D Degrade(Color cor,float alfa)
+        {
+            if(degrades.TryGetValue(cor,out var t)&&t!=null)return t;
+            t=new Texture2D(256,1,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            for(int x=0;x<256;x++){float u=x/255f;var c=cor;c.a=alfa*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.45f,1f,u)));t.SetPixel(x,0,c);}
+            t.Apply();degrades[cor]=t;return t;
         }
         // One bar in a groove of the ring: a filled annulus between two radii (measured on the 1024 px art).
         static readonly System.Collections.Generic.Dictionary<string,Sprite> arcos=new System.Collections.Generic.Dictionary<string,Sprite>();
@@ -645,6 +731,31 @@ namespace ForjaDasMares.Networking
         }
 
         Button attackMode;
+        // 09/12/2026: the Super's picture fills its circle and follows the weapon in hand (Resources/HUD/Super/SUP_*.png).
+        RawImage superArte; HeroEquipment equipamento; string superArteNome;
+        void SuperArte()
+        {
+            if (attackMode == null) return;
+            if (equipamento == null) equipamento = world.Hero != null ? world.Hero.GetComponentInChildren<HeroEquipment>() : null;
+            if (equipamento == null) equipamento = FindFirstObjectByType<HeroEquipment>();
+            var arma = equipamento != null ? equipamento.MainWeapon : null;
+            string nome = arma == null ? "SUP_Padrao" : !string.IsNullOrEmpty(arma.itemId) && arma.itemId.StartsWith("netuno") ? "SUP_Touro"
+                : !string.IsNullOrEmpty(arma.itemId) && arma.itemId.StartsWith("coracao") ? "SUP_Coracao"
+                : arma.category == WeaponCategory.Sword ? "SUP_Espada" : arma.category == WeaponCategory.Staff ? "SUP_Cajado" : arma.category == WeaponCategory.Bow ? "SUP_Arco" : "SUP_Padrao";
+            if (nome == superArteNome) return;
+            var tex = Resources.Load<Texture2D>("HUD/Super/" + nome); if (tex == null) return;
+            superArteNome = nome;
+            if (superArte == null)
+            {
+                var r = RusticHudTheme.Rect(attackMode.transform, "ArteSuper", Vector2.one * .5f, Vector2.zero, Vector2.one * (buttonSize - 2));
+                r.SetSiblingIndex(1); // over the button's background, under the recharge cover and the number
+                superArte = r.gameObject.AddComponent<RawImage>(); superArte.raycastTarget = false;
+                foreach (var hi in attackMode.GetComponentsInChildren<HudIcon>(true)) hi.enabled = false;
+                var arte = attackMode.transform.Find("Arte"); if (arte != null) arte.gameObject.SetActive(false);
+                var inlay = attackMode.transform.Find("Inlay"); if (inlay != null) inlay.gameObject.SetActive(false);
+            }
+            superArte.texture = tex;
+        }
         void BuildSkillBar(RectTransform root,float height)
         {
             bool touch = UnityEngine.Device.Application.isMobilePlatform;
@@ -785,8 +896,9 @@ namespace ForjaDasMares.Networking
             {
                 // The Super is the heavy blow: it charges by hitting enemies and is released with Q or this button.
                 attackMode.interactable = combat.CanUseWeapon && combat.SuperReady;
-                attackMode.GetComponentInChildren<Text>().text = combat.SuperReady ? (UnityEngine.Device.Application.isMobilePlatform ? "SUPER" : Teclas.Nome("super")) : Mathf.RoundToInt(combat.SuperProgress * 100) + "%";
+                attackMode.GetComponentInChildren<Text>().text = combat.SuperReady ? (UnityEngine.Device.Application.isMobilePlatform ? "SUPER" : "") : Mathf.RoundToInt(combat.SuperProgress * 100) + "%";
                 SetShade(superShade, buttonSize, combat.CanUseWeapon ? 1 - combat.SuperProgress : 1);
+                SuperArte();
                 if (barTabLabel != null) barTabLabel.text = Habilidades.Atual != null && Habilidades.Atual.BarraAtiva == 1 ? "II" : "I";
                 for (int i = 0; i < skillButtons.Length; i++)
                 {
@@ -826,20 +938,20 @@ namespace ForjaDasMares.Networking
             var hero=world.Hero;string heroTitle=AccountService.Genders[Mathf.Clamp(AccountService.Character!=null?AccountService.Character.gender:0,0,1)];
             var bolsa=world.GetComponent<RegionalInventory>();var perfil=bolsa!=null&&bolsa.Service!=null?bolsa.Service.Profile:null;
             int nivel=perfil!=null&&bolsa.Catalog!=null?ProgressionStats.Level(perfil.experience,bolsa.Catalog.maximumLevel):1;
-            life.text=string.IsNullOrEmpty(CampaignHome.CharacterName)?heroTitle:CampaignHome.CharacterName;nivelTexto.text="Nv "+nivel;
+            life.text=string.IsNullOrEmpty(CampaignHome.CharacterName)?heroTitle:CampaignHome.CharacterName;nivelTexto.text="Nv "+nivel;if(nivelRect!=null)nivelRect.anchoredPosition=new Vector2(textoX+Mathf.Min(life.preferredWidth,190*Anel/150f)+10,nivelRect.anchoredPosition.y);
             var energia=EnergiaInterior.Of(hero);
             healthCaption.text="<color=#FF8A7A>Vida</color> "+hero.Health.Current+" / "+hero.Health.Maximum+"  ·  <color=#6FD8E8>"+EnergiaInterior.Nome+"</color> "+Mathf.FloorToInt(energia.Current);
-            vidaArco.fillAmount=.65f*hero.Health.Current/Mathf.Max(1,hero.Health.Maximum);
+            vidaArco.fillAmount=.939f*hero.Health.Current/Mathf.Max(1,hero.Health.Maximum);
             folegoArco.fillAmount=.5f*energia.Fraction;
             energyImage.color=Time.time-energia.LastFail<.45f?new Color(.95f,.25f,.2f):new Color(.2f,.75f,.85f);
             float focus=HeroiCombate.SuperProgress;superArco.fillAmount=.35f*focus;superArco.color=focus>=1?Color.Lerp(new Color(.62f,.36f,.92f),Color.white,.35f+.35f*Mathf.Sin(Time.time*6)):new Color(.62f,.36f,.92f);
             if(perfil!=null)
             {
-                moedasTexto.text="<color=#F2C24E>●</color> "+perfil.coins.ToString("N0")+"     <color=#8FD3F2>◆</color> "+perfil.cristais.ToString("N0");
+                if(cristaisTexto!=null){moedasTexto.text=perfil.coins.ToString("N0");cristaisTexto.text=perfil.cristais.ToString("N0");}else moedasTexto.text="<color=#F2C24E>●</color> "+perfil.coins.ToString("N0")+"     <color=#8FD3F2>◆</color> "+perfil.cristais.ToString("N0");
                 int maximo=bolsa.Catalog!=null?bolsa.Catalog.maximumLevel:30;
                 bool topo=nivel>=maximo;int dentro=ProgressionStats.ExperienceInLevel(perfil.experience,maximo),precisa=ProgressionStats.RequiredExperience(nivel);
                 float k=topo?1:Mathf.Clamp01((float)dentro/Mathf.Max(1,precisa));
-                xpFill.sizeDelta=new Vector2(558*k,5);xpTexto.text=topo?"Nível máximo":"XP "+dentro+" / "+precisa;
+                xpFill.sizeDelta=new Vector2((xpLargura-2)*k,6);xpTexto.text=topo?"Nível máximo":"XP "+dentro+" / "+precisa;
             }
             portrait.Refresh(HeroiVisual,world.GetComponent<RegionalInventory>()?.Service?.Profile??previewProfile,hero.Current.heroId);
             // New places of the world (sketches): just the name and what to do there, no old challenge portal.

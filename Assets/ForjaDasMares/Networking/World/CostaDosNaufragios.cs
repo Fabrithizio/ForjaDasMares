@@ -16,13 +16,13 @@ namespace ForjaDasMares.Networking
         public const string Cena = "Area_Costa";
         public static readonly EstacaoAntiga.Canto[] Cantos =
         {
-            new EstacaoAntiga.Canto("Praia da Chegada", 96, 52, 10, NascenteDoRio.Tipo.Seguro, "Areia fria, céu baixo"),
-            new EstacaoAntiga.Canto("Barcos Virados", 50, 34, 11, NascenteDoRio.Tipo.Calmo, "Cascos de boca pra baixo"),
-            new EstacaoAntiga.Canto("Ossos na Areia", 0, 24, 12, NascenteDoRio.Tipo.Perigo, "A maré trouxe mais do que peixe"),
-            new EstacaoAntiga.Canto("Gruta da Maré", -40, 46, 10, NascenteDoRio.Tipo.Perigo, "A água entra e sai, respirando"),
-            new EstacaoAntiga.Canto("Destroços", -20, 0, 13, NascenteDoRio.Tipo.Perigo, "Madeira de cem navios"),
-            new EstacaoAntiga.Canto("Navio Grande", -92, 10, 16, NascenteDoRio.Tipo.Chefe, "O capitão não largou o navio"),
-            new EstacaoAntiga.Canto("Pedra da Concha", 30, 52, 6, NascenteDoRio.Tipo.Segredo, "Uma pedra lisa, gravada"),
+            new EstacaoAntiga.Canto("Beira do Charco", 96, 52, 10, NascenteDoRio.Tipo.Seguro, "Lama fria, céu baixo"),
+            new EstacaoAntiga.Canto("Arcos de Raiz", 50, 34, 11, NascenteDoRio.Tipo.Calmo, "Raízes curvadas como portas"),
+            new EstacaoAntiga.Canto("Ossos na Lama", 0, 24, 12, NascenteDoRio.Tipo.Perigo, "O Breu devolveu o que não quis"),
+            new EstacaoAntiga.Canto("Toca do Breu", -40, 46, 10, NascenteDoRio.Tipo.Perigo, "O escuro entra e sai, respirando"),
+            new EstacaoAntiga.Canto("Raízes Afogadas", -20, 0, 13, NascenteDoRio.Tipo.Perigo, "Cem raízes podres no Breu"),
+            new EstacaoAntiga.Canto("Tronco Caído", -92, 10, 16, NascenteDoRio.Tipo.Chefe, "O capataz não larga o tronco"),
+            new EstacaoAntiga.Canto("Pedra da Casca", 30, 52, 6, NascenteDoRio.Tipo.Segredo, "Uma pedra lisa, gravada"),
         };
 
         public static readonly Vector2[] Contorno =
@@ -59,11 +59,11 @@ namespace ForjaDasMares.Networking
 
         public static readonly (string id, Vector3 onde, float raio, string texto)[] Pensamentos =
         {
-            ("cos_chegada", new Vector3(92, 0, 50), 10, "O mar aqui é de outra cor. Roxo por baixo, como se tivesse uma mancha no fundo."),
-            ("cos_barcos", new Vector3(50, 0, 34), 10, "Barcos virados de boca pra baixo. Dá pra se esconder debaixo de um desses, se precisar."),
-            ("cos_ossos", new Vector3(0, 0, 24), 11, "Ossos. Muitos. Ninguém enterrou essa gente. O mar devolveu e foi embora."),
-            ("cos_sino", SinoDaConcha + new Vector3(0, 0, -3), 5, "O sino de novo. Agora com uma concha do lado. Peixe, engrenagem, cristal, concha... Falta um."),
-            ("cos_navio", new Vector3(-70, 0, 16), 14, "Um navio inteiro jogado na areia. E alguém no convés, olhando pro mar. Esperando."),
+            ("cos_chegada", new Vector3(92, 0, 50), 10, "A água do charco é de outra cor. Roxa por baixo, como se o Breu estivesse no fundo."),
+            ("cos_barcos", new Vector3(50, 0, 34), 10, "Raízes curvadas feito portas. Dá pra se esconder debaixo de uma dessas, se precisar."),
+            ("cos_ossos", new Vector3(0, 0, 24), 11, "Ossos. Muitos. Ninguém enterrou essa gente. O Breu engoliu e depois cuspiu."),
+            ("cos_sino", SinoDaConcha + new Vector3(0, 0, -3), 5, "O sino de novo. Agora com um pedaço de casca do lado. Semente, engrenagem, cristal, casca... Falta um."),
+            ("cos_navio", new Vector3(-70, 0, 16), 14, "Um tronco enorme caído no charco. E alguém em cima dele, olhando pro Breu. Esperando."),
         };
 
         public static float ALinha(Vector2 p) => float.MaxValue;
@@ -113,7 +113,7 @@ namespace ForjaDasMares.Networking
             var hero = world.Hero.transform.position; var p = new Vector2(hero.x, hero.z);
             var canto = CostaDosNaufragios.CantoEm(p, atual);
             if (canto != atual) { atual = canto; if (canto != null) Mostrar(canto.nome, canto.aviso, canto.tipo == NascenteDoRio.Tipo.Seguro ? Verde : canto.tipo == NascenteDoRio.Tipo.Perigo ? Perigo : canto.tipo == NascenteDoRio.Tipo.Chefe ? Vermelho : canto.tipo == NascenteDoRio.Tipo.Segredo ? Antigo : RusticHudTheme.Gold); }
-            if (!chefeVisto && !Historia.Feito("m12_capitao") && (hero - CostaDosNaufragios.Chefe).sqrMagnitude < 24 * 24) { chefeVisto = true; Mostrar("Capitão Afogado", "Voltou do Poço · agora ele segura a maré", Vermelho, 3.4f); }
+            if (!chefeVisto && !Historia.Feito("m12_capitao") && (hero - CostaDosNaufragios.Chefe).sqrMagnitude < 24 * 24) { chefeVisto = true; Mostrar("Capataz Enraizado", "Voltou do Poço · agora ele segura o Breu", Vermelho, 3.4f); }
             Pensar(p);
             if (faixaTempo > 0)
             {
@@ -160,15 +160,15 @@ namespace ForjaDasMares.Networking
             yield return new WaitForSeconds(.8f);
             if (Historia.Feito("m12_capitao")) yield break;
             Historia.Marcar("m12_capitao");
-            if (!Historia.Feito("m12_aceita")) { Mostrar("O capitão caiu", "A maré continua alta... por enquanto", RusticHudTheme.Gold, 3.5f); yield break; }
+            if (!Historia.Feito("m12_aceita")) { Mostrar("O capataz caiu", "O Breu continua alto... por enquanto", RusticHudTheme.Gold, 3.5f); yield break; }
             Historia.Marcar("m12_feita"); Historia.Marcar("m13_aceita");
             Ouro(100);
             if (mar != null) marAlvo = marY - .6f;
-            AvisoNaTela.Mostrar("A água começa a recuar. Devagar, como quem solta a respiração depois de muito tempo.", 5);
+            AvisoNaTela.Mostrar("O Breu começa a recuar. Devagar, como quem solta a respiração depois de muito tempo.", 5);
             yield return new WaitForSeconds(5.2f);
-            Mostrar("A maré desceu", "Missão concluída · +100 de ouro", Saque.Principal, 3.6f);
+            Mostrar("O Breu recuou", "Missão concluída · +100 de ouro", Saque.Principal, 3.6f);
             yield return new WaitForSeconds(3.8f);
-            Mostrar("O Faroleiro", "Nova missão · o caminho de pedra até o farol (Cemitério de Navios)", Saque.Principal, 4f);
+            Mostrar("A Raiz Oca", "Nova missão · o caminho de raízes até a Raiz Oca (Emaranhado)", Saque.Principal, 4f);
         }
 
         // The fifth bell of the Cinco Sinos: a bell with a shell, carved on a flat rock (the builder puts the rock).

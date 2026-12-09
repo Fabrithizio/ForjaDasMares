@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: item-veste-de-navegador
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: item-veste-de-navegador
-  displayName: Veste de Navegador
+  displayName: "Veste de Raizeiro"
   icon: {fileID: 21300000, guid: 8307f95670a9185498c0bbf56b8b77e7, type: 3}
   customGrip: 0
   socketPosition: {x: 0, y: 0, z: 0}

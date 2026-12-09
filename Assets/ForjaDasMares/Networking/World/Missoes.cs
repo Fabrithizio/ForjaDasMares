@@ -80,13 +80,13 @@ namespace ForjaDasMares.Networking
             // ---- The six side missions of the Nascente do Rio (approved 03–04/12/2026) ----
             new Missao
             {
-                id = "peixes", lugar = "nascente", npc = "Iria", tipo = Tipo.Secundaria, titulo = "Peixes de Luz", quem = "Iria · fonte do Refúgio",
-                descricao = "A Iria ouviu que nos vaus da Nascente ainda nadam peixes que brilham. A escama deles deixa a poção mais forte. Ela quer quatro, e jura que não dói no peixe.",
+                id = "peixes", lugar = "nascente", npc = "Iria", tipo = Tipo.Secundaria, titulo = "Sementes de Luz", quem = "Iria · fonte do Refúgio",
+                descricao = "A Iria ouviu que nos vaus da Nascente ainda brotam sementes que brilham. Uma pitada delas deixa a poção mais forte. Ela quer quatro, e jura que a planta dá outras.",
                 recompensa = "3 Poções de cura e 40 de ouro.",
                 disponivel = () => Historia.Feito("m4_aceita"),
                 aceita = () => Historia.Feito("n1_aceita"), feita = () => Historia.Feito("n1_feita"),
-                objetivos = () => { bool f = Historia.Feito("n1_feita"); int n = f ? NascenteDoRio.EscamasPedidas : Mathf.Min(NascenteDoRio.EscamasPedidas, NascenteDoRio.EscamasAchadas); return new List<Objetivo> { new Objetivo { texto = "Pegue escamas dos peixes de luz (vaus da Nascente)", tem = n, precisa = NascenteDoRio.EscamasPedidas, feito = n >= NascenteDoRio.EscamasPedidas }, Passo("Leve as escamas à Iria", f) }; },
-                linha = () => NascenteDoRio.EscamasAchadas < NascenteDoRio.EscamasPedidas ? "Escamas de luz (vaus da Nascente): " + NascenteDoRio.EscamasAchadas + "/" + NascenteDoRio.EscamasPedidas : "Leve as escamas à Iria (fonte)."
+                objetivos = () => { bool f = Historia.Feito("n1_feita"); int n = f ? NascenteDoRio.EscamasPedidas : Mathf.Min(NascenteDoRio.EscamasPedidas, NascenteDoRio.EscamasAchadas); return new List<Objetivo> { new Objetivo { texto = "Colha sementes de luz (vaus da Nascente)", tem = n, precisa = NascenteDoRio.EscamasPedidas, feito = n >= NascenteDoRio.EscamasPedidas }, Passo("Leve as escamas à Iria", f) }; },
+                linha = () => NascenteDoRio.EscamasAchadas < NascenteDoRio.EscamasPedidas ? "Sementes de luz (vaus da Nascente): " + NascenteDoRio.EscamasAchadas + "/" + NascenteDoRio.EscamasPedidas : "Leve as sementes à Iria (fonte)."
             },
             new Missao
             {
@@ -230,34 +230,34 @@ namespace ForjaDasMares.Networking
             new Missao
             {
                 id = "sino", lugar = "foz", npc = "Nara", tipo = Tipo.Principal, titulo = "Quem Levou o Sino", quem = "Nara · plataforma da Estação Antiga",
-                descricao = "A Raiz-Mãe da Estação acordou, mas sem o sino ela não chama ninguém. Alguém arrastou o sino pela linha, para sudeste: para a Vila da Foz.",
+                descricao = "A Raiz-Mãe da Estação acordou, mas sem o sino ela não chama ninguém. Alguém arrastou o sino pela linha, para sudeste: para a Vila do Mangue.",
                 recompensa = "A Liga paga quando o sino voltar.",
                 aceita = () => Historia.Feito("m11_aceita"), feita = () => Historia.Feito("m11_feita"),
-                objetivos = () => new List<Objetivo> { Passo("Vá à Vila da Foz (Trilhos, saída sudeste)", Historia.Feito("m11_chegou")), Passo("Pergunte aos pescadores sobre o sino", Historia.Feito("m11_feita")) },
-                linha = () => Historia.Feito("m11_chegou") ? "Pergunte aos pescadores da Foz sobre o sino." : "Vá à Vila da Foz (Trilhos, saída sudeste)."
+                objetivos = () => new List<Objetivo> { Passo("Vá à Vila do Mangue (Trilhos, saída sudeste)", Historia.Feito("m11_chegou")), Passo("Pergunte aos coletores sobre o sino", Historia.Feito("m11_feita")) },
+                linha = () => Historia.Feito("m11_chegou") ? "Pergunte aos coletores do Mangue sobre o sino." : "Vá à Vila do Mangue (Trilhos, saída sudeste)."
             },
             new Missao
             {
-                id = "mare", lugar = "costa", npc = "Ivo", tipo = Tipo.Principal, titulo = "A Maré dos Afogados", quem = "Ivo · cais da Vila da Foz",
-                descricao = "Um gigante cinza levou o sino para o farol, no meio dos navios afundados. O caminho de pedra só aparece na maré baixa, e a maré não baixa: o Capitão Afogado a segura, no navio grande da Costa.",
-                recompensa = "100 de ouro e a maré baixa.",
+                id = "mare", lugar = "costa", npc = "Ivo", tipo = Tipo.Principal, titulo = "Os Enraizados do Charco", quem = "Ivo · pontes da Vila do Mangue",
+                descricao = "Um gigante de casca levou o sino para a Raiz Oca, no meio do Emaranhado. O caminho de raízes só se abre quando o Breu recua, e o Breu não recua: o Capataz Enraizado o segura, no tronco caído do Charco.",
+                recompensa = "100 de ouro e o caminho aberto.",
                 aceita = () => Historia.Feito("m12_aceita"), feita = () => Historia.Feito("m12_feita"),
-                objetivos = () => new List<Objetivo> { Passo("Vá à Costa dos Naufrágios (Foz, saída sudoeste)", Historia.Feito("m12_chegou")), Passo("Derrote o Capitão Afogado (Navio Grande)", Historia.Feito("m12_capitao")) },
-                linha = () => Historia.Feito("m12_chegou") ? "Derrote o Capitão Afogado no Navio Grande (Costa)." : "Vá à Costa dos Naufrágios (Foz, saída sudoeste)."
+                objetivos = () => new List<Objetivo> { Passo("Vá ao Charco das Raízes Afogadas (Mangue, saída sudoeste)", Historia.Feito("m12_chegou")), Passo("Derrote o Capataz Enraizado (Tronco Caído)", Historia.Feito("m12_capitao")) },
+                linha = () => Historia.Feito("m12_chegou") ? "Derrote o Capataz Enraizado no Tronco Caído (Charco)." : "Vá ao Charco das Raízes Afogadas (Mangue, saída sudoeste)."
             },
             new Missao
             {
-                id = "faroleiro", lugar = "cemiterio", npc = "", tipo = Tipo.Principal, titulo = "O Faroleiro", quem = "Ivo · cais da Vila da Foz",
-                descricao = "A maré desceu. O caminho de pedra até o farol apareceu no Cemitério de Navios, a leste da Foz. Lá em cima está quem tocou o sino.",
+                id = "faroleiro", lugar = "cemiterio", npc = "", tipo = Tipo.Principal, titulo = "A Raiz Oca", quem = "Ivo · pontes da Vila do Mangue",
+                descricao = "O Breu recuou. O caminho de raízes até a Raiz Oca se abriu no Emaranhado, a leste do Mangue. Lá dentro está quem tocou o sino.",
                 recompensa = "O sino da Estação.",
                 aceita = () => Historia.Feito("m13_aceita"), feita = () => Historia.Feito("m13_feita"),
                 objetivos = () => new List<Objetivo> {
-                    Passo("Vá ao Cemitério de Navios (Foz, saída leste)", Historia.Feito("m13_chegou")),
-                    Passo("Atravesse o caminho de pedra até o farol", Historia.Feito("m13_ilha")),
-                    Passo("Derrote o Faroleiro", Historia.Feito("m13_faroleiro")),
+                    Passo("Vá ao Emaranhado (Mangue, saída leste)", Historia.Feito("m13_chegou")),
+                    Passo("Atravesse o caminho de raízes até a Raiz Oca", Historia.Feito("m13_ilha")),
+                    Passo("Derrote Bento, o Enraizado", Historia.Feito("m13_faroleiro")),
                     Passo("Leve o sino à Raiz-Mãe da Estação", Historia.Feito("m13_feita")) },
-                linha = () => Historia.Feito("m13_faroleiro") ? "Leve o sino à Raiz-Mãe da Estação." : Historia.Feito("m13_ilha") ? "Derrote o Faroleiro." :
-                    Historia.Feito("m13_chegou") ? "Atravesse o caminho de pedra até o farol." : "Vá ao Cemitério de Navios (Foz, saída leste)."
+                linha = () => Historia.Feito("m13_faroleiro") ? "Leve o sino à Raiz-Mãe da Estação." : Historia.Feito("m13_ilha") ? "Derrote Bento, o Enraizado." :
+                    Historia.Feito("m13_chegou") ? "Atravesse o caminho de raízes até a Raiz Oca." : "Vá ao Emaranhado (Mangue, saída leste)."
             },
             // Side missions of the Estação (approved 06/12/2026).
             new Missao
@@ -324,7 +324,7 @@ namespace ForjaDasMares.Networking
             new Missao
             {
                 id = "lanternas", lugar = "trilhos", secreta = true, npc = "", tipo = Tipo.Secundaria, titulo = "Lanternas da Linha", quem = "Recado · Casa do Guarda-Linha (Trilhos)",
-                descricao = "As lanternas ao longo da linha apagaram, e sem elas o trole não anda. Acesas, o trole leva do Desvio ao Lago da Foz num instante.",
+                descricao = "As lanternas ao longo da linha apagaram, e sem elas o trole não anda. Acesas, o trole leva do Desvio ao Lago do Mangue num instante.",
                 recompensa = "40 de ouro e o trole funcionando.",
                 aceita = () => Historia.Feito("n12_aceita"), feita = () => Historia.Feito("n12_feita"),
                 objetivos = () => { int n = TrilhosVelhos.LanternasAcesas, t = TrilhosVelhos.Lanternas.Length; return new List<Objetivo> { new Objetivo { texto = "Acenda as lanternas ao longo da linha", tem = n, precisa = t, feito = n >= t } }; },
@@ -510,21 +510,21 @@ namespace ForjaDasMares.Networking
             new Achado { id = "dito_vau", lugar = "nascente", titulo = "Recado na travessia", tem = () => Historia.Feito("n6_aceita"), texto = NascenteDoRio.RecadoDoDito },
             // Rabiscos: clues the hero noticed (Pensamentos). The drawing in words for now (art: assets-pendentes.md).
             new Achado { id = "rab_sino_nascente", lugar = "nascente", titulo = "Rabisco · sino na pedra", tem = () => Pensamentos.Teve("nas_sino"),
-                texto = "(desenho: um sino com três riscos embaixo; ao lado, um peixe riscado)\n\"Esse desenho... parece um sino. Alguém gravou isso com cuidado. E esse peixe do lado... por quê um peixe?\"\nMirante da Queda, Nascente do Rio." },
+                texto = "(desenho: um sino com três riscos embaixo; ao lado, uma semente riscada)\n\"Esse desenho... parece um sino. Alguém gravou isso com cuidado. E essa semente do lado... por quê uma semente?\"\nMirante da Queda, Nascente do Rio." },
             new Achado { id = "lanternas", lugar = "trilhos", titulo = "Recado das lanternas", tem = () => Historia.Feito("n12_aceita"), texto = TrilhosVelhos.RecadoDoGuarda },
             new Achado { id = "rab_sino_trilhos", lugar = "trilhos", titulo = "Rabisco · sino no vagão", tem = () => Pensamentos.Teve("tri_sino"),
-                texto = "(desenho: o mesmo sino, agora com uma engrenagem ao lado)\n\"Outro sino. Igual ao da pedra perto da queda... Mas aqui tem uma engrenagem do lado, não um peixe.\"\nVagão do Tobias, Trilhos Velhos." },
+                texto = "(desenho: o mesmo sino, agora com uma engrenagem ao lado)\n\"Outro sino. Igual ao da pedra perto da queda... Mas aqui tem uma engrenagem do lado, não uma semente.\"\nVagão do Tobias, Trilhos Velhos." },
             new Achado { id = "est_livro", lugar = "estacao1", titulo = "Livro de passagens", tem = () => Historia.Feito("e2_aceita"), texto = EstacaoAntiga.TextoDoLivro },
             new Achado { id = "est_b0", lugar = "estacao1", titulo = "Bilhete · Amaro", tem = () => Historia.Feito("e2_b0"), texto = EstacaoAntiga.TextosDosBilhetes[0] },
             new Achado { id = "est_b1", lugar = "estacao1", titulo = "Bilhete · Irene", tem = () => Historia.Feito("e2_b1"), texto = EstacaoAntiga.TextosDosBilhetes[1] },
             new Achado { id = "est_b2", lugar = "estacao1", titulo = "Bilhete rasgado", tem = () => Historia.Feito("e2_b2"), texto = EstacaoAntiga.TextosDosBilhetes[2] },
             new Achado { id = "est_cancao", lugar = "estacao1", titulo = "A música do sino", tem = () => Historia.Feito("e3_feita"), texto = EstacaoAntiga.Cancao },
             new Achado { id = "rab_mural", lugar = "estacao1", titulo = "Rabisco · cinco sinos", tem = () => Pensamentos.Teve("est_mural"),
-                texto = "(desenho: cinco sinos do menor ao maior; embaixo de cada um, um sinal: concha, peixe, cristal, floco, engrenagem)\n\"Cinco sinos na parede do pátio. O peixe eu já vi. A engrenagem também.\"\nPátio da Raiz, Estação Antiga." },
+                texto = "(desenho: cinco sinos do menor ao maior; embaixo de cada um, um sinal: casca, semente, cristal, floco, engrenagem)\n\"Cinco sinos na parede do pátio. A semente eu já vi. A engrenagem também.\"\nPátio da Raiz, Estação Antiga." },
             new Achado { id = "rab_sino_estacao", lugar = "estacao1", titulo = "Rabisco · sino na bilheteria", tem = () => Pensamentos.Teve("est_sino"),
-                texto = "(desenho: o sino de novo, com um cristal ao lado)\n\"Peixe na Nascente, engrenagem nos Trilhos, cristal aqui. Alguém marcou esses lugares.\"\nBilheteria, Estação Antiga." },
-            new Achado { id = "rab_sino_costa", lugar = "costa", titulo = "Rabisco · sino na pedra da praia", tem = () => Pensamentos.Teve("cos_sino"),
-                texto = "(desenho: o sino, agora com uma concha ao lado)\n\"Peixe, engrenagem, cristal, concha... Falta um.\"\nPedra da Concha, Costa dos Naufrágios." },
+                texto = "(desenho: o sino de novo, com um cristal ao lado)\n\"Semente na Nascente, engrenagem nos Trilhos, cristal aqui. Alguém marcou esses lugares.\"\nBilheteria, Estação Antiga." },
+            new Achado { id = "rab_sino_costa", lugar = "costa", titulo = "Rabisco · sino na pedra do charco", tem = () => Pensamentos.Teve("cos_sino"),
+                texto = "(desenho: o sino, agora com um pedaço de casca ao lado)\n\"Semente, engrenagem, cristal, casca... Falta um.\"\nPedra da Casca, Charco das Raízes Afogadas." },
             new Achado { id = "guarda_bilhete", lugar = "trilhos", titulo = "Bilhete do guarda-linha", tem = () => Historia.Feito("m8_aceita"),
                 texto = "\"Fui embora com pressa. Perdi o diário pelo caminho, folha por folha. Quem achar, leia.\"" },
             new Achado { id = "guarda_p0", lugar = "trilhos", titulo = "Diário · página 1", tem = () => Historia.Feito("m8_p0"), texto = TrilhosVelhos.Diario[0] },
@@ -539,7 +539,7 @@ namespace ForjaDasMares.Networking
 
     public sealed class DiarioDeMissoes : MonoBehaviour
     {
-        RectTransform list, detail; Button tabOpen, tabDone, tabFound; bool showDone, showFound; string selected; Text notice, porLugar;
+        RectTransform list, detail; ScrollRect rolagem; Button tabOpen, tabDone, tabFound; bool showDone, showFound; string selected; Text notice, porLugar;
 
         public void Montar(RectTransform panel, UnityEngine.Events.UnityAction fechar)
         {
@@ -553,7 +553,18 @@ namespace ForjaDasMares.Networking
             porLugar.color = RusticHudTheme.Muted; porLugar.horizontalOverflow = HorizontalWrapMode.Wrap;
             var listBox = RusticHudTheme.Rect(panel, "Lista", top, new Vector2(30, -134), new Vector2(330, 420));
             RusticHudTheme.Panel(listBox, new Color(0, 0, 0, .25f), 12);
-            list = RusticHudTheme.Rect(listBox, "Itens", top, new Vector2(10, -10), new Vector2(310, 400));
+            // 09/12/2026: the list scrolls (with many side missions it went past the bottom of the screen)
+            var vista = RusticHudTheme.Rect(listBox, "Vista", top, new Vector2(8, -8), new Vector2(304, 404));
+            vista.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0); vista.gameObject.AddComponent<RectMask2D>();
+            list = RusticHudTheme.Rect(vista, "Itens", top, Vector2.zero, new Vector2(296, 404));
+            rolagem = listBox.gameObject.AddComponent<ScrollRect>(); rolagem.viewport = vista; rolagem.content = list; rolagem.horizontal = false;
+            rolagem.movementType = ScrollRect.MovementType.Clamped; rolagem.scrollSensitivity = 32; rolagem.inertia = true;
+            var trilho = RusticHudTheme.Rect(listBox, "Barra", new Vector2(1, 1), new Vector2(-6, -10), new Vector2(6, 400));
+            trilho.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .35f);
+            var puxador = RusticHudTheme.Rect(trilho, "Puxador", Vector2.zero, Vector2.zero, Vector2.zero); puxador.anchorMax = Vector2.one; puxador.offsetMin = puxador.offsetMax = Vector2.zero;
+            var pi = puxador.gameObject.AddComponent<Image>(); pi.color = RusticHudTheme.Gold;
+            var sb = trilho.gameObject.AddComponent<Scrollbar>(); sb.handleRect = puxador; sb.targetGraphic = pi; sb.direction = Scrollbar.Direction.BottomToTop;
+            rolagem.verticalScrollbar = sb; rolagem.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
             var detailBox = RusticHudTheme.Rect(panel, "Detalhe", top, new Vector2(376, -134), new Vector2(574, 420));
             RusticHudTheme.Panel(detailBox, new Color(0, 0, 0, .25f), 12);
             detail = RusticHudTheme.Rect(detailBox, "Conteudo", top, new Vector2(18, -14), new Vector2(538, 392));
@@ -567,6 +578,7 @@ namespace ForjaDasMares.Networking
         public void Abrir()
         {
             if (list == null) return;
+            if (selected == null) list.anchoredPosition = Vector2.zero;
             Limpar(list); Limpar(detail); notice.text = "";
             var open = Missoes.EmAndamento.ToList(); var done = Missoes.Concluidas.ToList();
             tabOpen.GetComponentInChildren<Text>().text = "EM ANDAMENTO (" + open.Count + ")";
@@ -585,25 +597,26 @@ namespace ForjaDasMares.Networking
             var top = new Vector2(0, 1);
             if (showFound)
             {
-                if (achados.Count == 0) { RusticHudTheme.Label(list, "Vazio", top, Vector2.zero, new Vector2(310, 80), "Nada guardado ainda.\nBilhetes e páginas que você achar ficam aqui.", 17).color = RusticHudTheme.Muted; return; }
+                if (achados.Count == 0) { RusticHudTheme.Label(list, "Vazio", top, Vector2.zero, new Vector2(296, 80), "Nada guardado ainda.\nBilhetes e páginas que você achar ficam aqui.", 17).color = RusticHudTheme.Muted; return; }
                 if (selected == null || !achados.Any(a => a.id == selected)) selected = achados[0].id;
                 float ya = 0; string lugar = null;
                 foreach (var a in achados)
                 {
                     if (a.lugar != lugar) { lugar = a.lugar; RusticHudTheme.Label(list, "Grupo", top, new Vector2(4, -ya), new Vector2(300, 26), AreasDoMundo.Nome(lugar).ToUpperInvariant(), 15).color = RusticHudTheme.Muted; ya += 28; }
                     var item = a;
-                    var b = RusticHudTheme.Button(list, "Achado_" + a.id, top, new Vector2(0, -ya), new Vector2(310, 42), "   " + a.titulo, () => { selected = item.id; Abrir(); });
+                    var b = RusticHudTheme.Button(list, "Achado_" + a.id, top, new Vector2(0, -ya), new Vector2(296, 42), "   " + a.titulo, () => { selected = item.id; Abrir(); });
                     var t = b.GetComponentInChildren<Text>(); t.alignment = TextAnchor.MiddleLeft; t.fontSize = 17;
                     t.color = a.id == selected ? Color.white : RusticHudTheme.Parchment;
                     ya += 46;
                 }
+                list.sizeDelta = new Vector2(296, Mathf.Max(404, ya));
                 Achado(achados.First(a => a.id == selected));
                 return;
             }
             var shown = showDone ? done : open;
             if (shown.Count == 0)
             {
-                RusticHudTheme.Label(list, "Vazio", top, Vector2.zero, new Vector2(310, 80), showDone ? "Nenhuma missão concluída ainda." : "Nenhuma missão aceita.\nConverse com o pessoal do Refúgio.", 17).color = RusticHudTheme.Muted;
+                RusticHudTheme.Label(list, "Vazio", top, Vector2.zero, new Vector2(296, 80), showDone ? "Nenhuma missão concluída ainda." : "Nenhuma missão aceita.\nConverse com o pessoal do Refúgio.", 17).color = RusticHudTheme.Muted;
                 return;
             }
             if (selected == null || !shown.Any(m => m.id == selected)) selected = shown[0].id;
@@ -614,11 +627,12 @@ namespace ForjaDasMares.Networking
                 if (g != grupo) { grupo = g; RusticHudTheme.Label(list, "Grupo", top, new Vector2(4, -y), new Vector2(300, 26), g, 15).color = RusticHudTheme.Muted; y += 28; }
                 var mission = m;
                 string mark = !showDone && Missoes.Segue(m) ? "» " : "   ";
-                var b = RusticHudTheme.Button(list, "Missao_" + m.id, top, new Vector2(0, -y), new Vector2(310, 46), mark + m.titulo, () => { selected = mission.id; Abrir(); });
+                var b = RusticHudTheme.Button(list, "Missao_" + m.id, top, new Vector2(0, -y), new Vector2(296, 46), mark + m.titulo, () => { selected = mission.id; Abrir(); });
                 var t = b.GetComponentInChildren<Text>(); t.alignment = TextAnchor.MiddleLeft; t.fontSize = 18;
                 t.color = m.id == selected ? Color.white : m.tipo == Missoes.Tipo.Principal ? RusticHudTheme.Gold : RusticHudTheme.Parchment;
                 y += 52;
             }
+            list.sizeDelta = new Vector2(296, Mathf.Max(404, y));
             Detalhe(shown.First(m => m.id == selected));
         }
 

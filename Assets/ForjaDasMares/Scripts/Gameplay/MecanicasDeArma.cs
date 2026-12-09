@@ -46,7 +46,7 @@ namespace ForjaDasMares
         public static string NomeDaSuper(EquipmentDefinition arma)
         {
             if (arma == null || string.IsNullOrEmpty(arma.itemId) || arma.slot != EquipmentSlot.MainHand) return null;
-            if (arma.itemId.StartsWith("netuno")) return "Fúria do Touro Abissal";
+            if (arma.itemId.StartsWith("netuno")) return "Fúria do Touro Ancestral";
             if (arma.itemId.StartsWith("coracao")) return "Tempestade do Coração";
             if (arma.category == WeaponCategory.Sword) return "Corte Giratório";
             if (arma.category == WeaponCategory.Staff) return "Raízes do Galho";

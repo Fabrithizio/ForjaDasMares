@@ -99,7 +99,7 @@ namespace ForjaDasMares.Networking
             var hud=FindFirstObjectByType<RegionalWorldHud>();
             if(hud!=null)hud.OpenShop();
         }
-        public void Rest(){world.Hero.Health.Restore();Notice="Fonte das Marés: vida restaurada.";}
+        public void Rest(){world.Hero.Health.Restore();Notice="Fonte da Raiz: vida restaurada.";}
         public void Mentor() => Speak("Luma: equipe sua arma e experimente os ataques no alvo de treino. Tab alterna entre Normal e Pesado.");
         public void Explore()=>BeginTravel("CostaAto1");
         // The scene's hall target calls this (its click event): the room of the explorations.

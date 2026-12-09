@@ -345,7 +345,7 @@ namespace ForjaDasMares
             return Transaction(next => { next.forgeStones[level - 1] -= ForgeRules.FusionCost; next.forgeStones[level]++; },
                 ForgeRules.FusionCost + " pedras Nv" + level + " viraram 1 pedra Nv" + (level + 1) + ".");
         }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORJA_TESTE // 09/12: the APK "com TESTE" uses these too
         // ---- Test panel (PainelDeTeste): only in the Editor and in test builds, never in the final game. ----
         public bool GrantTestCoins(int amount) => Transaction(next => next.coins = Mathf.Min(100000000, next.coins + Mathf.Max(0, amount)), "TESTE: +" + amount + " ouro.");
         public bool GrantTestLevel()

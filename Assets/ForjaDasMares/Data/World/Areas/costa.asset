@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: costa
   m_EditorClassIdentifier: ForjaDasMares.Networking::ForjaDasMares.Networking.RegionDefinition
   regionId: costa
-  displayName: "Costa dos Naufr\xE1gios"
+  displayName: "Charco das Ra\xEDzes Afogadas"
   refuge: {x: 98, y: 0.1, z: 54}
   portal: {x: 0, y: -500, z: 0}
   route:
   - {x: 98, y: 0.1, z: 54}
   camps:
-  - label: Ossos na Areia
+  - label: Ossos na Lama
     center: {x: 0, y: 1.0776508, z: 24}
     spawns:
     - {x: 0, y: 1.0776508, z: 24}
@@ -30,7 +30,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     respawnSeconds: 120
-  - label: "Gruta da Mar\xE9"
+  - label: Toca do Breu
     center: {x: -40, y: 1.4399765, z: 42}
     spawns:
     - {x: -40, y: 1.4399765, z: 42}
@@ -41,7 +41,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     respawnSeconds: 120
-  - label: "Destro\xE7os"
+  - label: "Ra\xEDzes Afogadas"
     center: {x: -20, y: 0.42477876, z: 0}
     spawns:
     - {x: -20, y: 0.42477876, z: 0}
@@ -54,7 +54,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     respawnSeconds: 120
-  - label: Praia Leste
+  - label: Charco Leste
     center: {x: 70, y: 1.3039329, z: 20}
     spawns:
     - {x: 70, y: 1.3039329, z: 20}
@@ -65,7 +65,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     respawnSeconds: 120
-  - label: Praia do Meio
+  - label: Charco do Meio
     center: {x: -40, y: 0.8510235, z: 10}
     spawns:
     - {x: -40, y: 0.8510235, z: 10}
@@ -76,7 +76,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
     respawnSeconds: 120
-  - label: "Beira d'\xC1gua"
+  - label: Beira do Breu
     center: {x: 20, y: 0.5911072, z: -6}
     spawns:
     - {x: 20, y: 0.5911072, z: -6}
@@ -85,7 +85,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     respawnSeconds: 120
-  - label: Navio Grande
+  - label: "Tronco Ca\xEDdo"
     center: {x: -78, y: 0.83229333, z: 14}
     spawns:
     - {x: -78, y: 0.83229333, z: 14}

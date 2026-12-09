@@ -90,8 +90,8 @@ namespace ForjaDasMares.Networking.Editor
             var icon = WriteIcon(mesh, png, Folder + "Icone.png");
             var item = Object.Instantiate(baseAxe);
             item.itemId = Id; item.name = "Arma";
-            item.displayName = "Perdição de Netuno";
-            item.description = "Machado lendário dos mares antigos: crânio de touro, âncoras e lâminas de água viva. Cada golpe arrasta o oceano junto.";
+            item.displayName = "Ruína do Touro Ancestral";
+            item.description = "Machado lendário dos tempos antigos: crânio de touro e lâminas de seiva viva. Cada golpe arrasta a terra junto.";
             item.visualMesh = mesh; item.visualMaterials = materials; item.authoredScale = Vector3.one;
             item.color = sea; item.icon = icon; item.starter = false;
             item.minimumDropRarity = ItemRarity.Legendary;

@@ -15,7 +15,7 @@ namespace ForjaDasMares.Networking
         public static readonly Raiz[] Todas =
         {
             new Raiz { id = "refugio", cena = Historia.Refugio, nome = "Raiz-Mãe do Refúgio" },
-            new Raiz { id = "foz", cena = "Area_Foz", nome = "Raiz-Mãe da Foz" },
+            new Raiz { id = "foz", cena = "Area_Foz", nome = "Raiz-Mãe do Mangue" },
         };
         public static Raiz PorId(string id) { foreach (var r in Todas) if (r.id == id) return r; return null; }
         public static Raiz PorCena(string cena) { foreach (var r in Todas) if (r.cena == cena) return r; return null; }

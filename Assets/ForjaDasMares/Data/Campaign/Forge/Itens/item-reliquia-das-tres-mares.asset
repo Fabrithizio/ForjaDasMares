@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: item-reliquia-das-tres-mares
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: item-reliquia-das-tres-mares
-  displayName: "Rel\xEDquia das Tr\xEAs Mar\xE9s"
+  displayName: "Rel\xEDquia das Tr\xEAs Ra\xEDzes"
   icon: {fileID: 21300000, guid: bcbb903b2e7032b4189f48d6f9023966, type: 3}
   customGrip: 0
   socketPosition: {x: 0, y: 0, z: 0}
@@ -34,8 +34,7 @@ MonoBehaviour:
     height: 0.685625
   passiveAttack: {fileID: 0}
   superAttack: {fileID: 0}
-  description: "Em breve: Tr\xEAs Mar\xE9s: a cada 3 habilidades, uma onda gigante
-    acerta tudo em volta."
+  description: "Em breve: Tr\xEAs Ra\xEDzes: a cada 3 habilidades, uma onda de ra\xEDzes acerta tudo em volta."
   slot: 4
   category: 9
   compatibleHeroes: 15

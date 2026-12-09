@@ -27,6 +27,9 @@ namespace ForjaDasMares.Networking.Editor
         // (06/12/2026) The APK to play: no debugger, no developer panel, no error console on the screen.
         [MenuItem("Forja/Gerar jogo/APK para jogar (sem depurador)")]
         public static void AndroidParaJogar() { paraJogar = true; GerarAndroid(false); }
+        // (09/12/2026) The real game (no TESTE, no debugger) straight onto the phone on the cable.
+        [MenuItem("Forja/Gerar jogo/APK para jogar direto no celular (cabo)")]
+        public static void AndroidParaJogarNoCabo() { paraJogar = true; GerarAndroid(true); }
         [MenuItem("Forja/Gerar jogo/APK de teste (com depurador)")]
         public static void Android() => GerarAndroid(false);
         static bool paraJogar, comTeste;

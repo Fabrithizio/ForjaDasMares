@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: item-amuleto-das-mares
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: item-amuleto-das-mares
-  displayName: "Amuleto das Mar\xE9s"
+  displayName: "Amuleto do Cerne"
   icon: {fileID: 21300000, guid: 7bbc7eb7940f9bf4e88761681672e568, type: 3}
   customGrip: 0
   socketPosition: {x: 0, y: 0, z: 0}
@@ -34,7 +34,7 @@ MonoBehaviour:
     height: 0.716875
   passiveAttack: {fileID: 0}
   superAttack: {fileID: 0}
-  description: "Em breve: \xC2ncora: n\xE3o pode ser empurrado enquanto bebe po\xE7\xE3o."
+  description: "Em breve: Raiz Firme: n\xE3o pode ser empurrado enquanto bebe po\xE7\xE3o."
   slot: 4
   category: 9
   compatibleHeroes: 15

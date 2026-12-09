@@ -12,7 +12,7 @@ namespace ForjaDasMares.Networking
             Carvao = "carvao", Caixinha = "caixinha_musica", CristalPuro = "cristal_puro", SinoDaEstacao = "sino_estacao";
         public static string Nome(string id) =>
             id == ErvaLuz ? "Erva-luz" : id == Couro ? "Couro" : id == Carne ? "Carne" : id == Chifre ? "Chifre de cervo" : id == PocaoCura ? "Poção de cura" :
-            id == EscamaDeLuz ? "Escama de luz" : id == FerramentaDoTeo ? "Ferramenta do Téo" : id == PedraLisa ? "Pedra lisa" : id == AmostraDoBreu ? "Amostra do Breu" :
+            id == EscamaDeLuz ? "Semente de luz" : id == FerramentaDoTeo ? "Ferramenta do Téo" : id == PedraLisa ? "Pedra lisa" : id == AmostraDoBreu ? "Amostra do Breu" :
             id == CaixaDoBras ? "Caixa do Brás" : id == NucleoDeSentinela ? "Núcleo de sentinela" : id == OleoDeLanterna ? "Óleo de lanterna" : id == Engrenagem ? "Engrenagem velha" :
             id == Carvao ? "Saco de carvão" : id == Caixinha ? "Caixinha de música" : id == CristalPuro ? "Cristal puro" : id == SinoDaEstacao ? "Sino da Estação" : id;
         public static readonly string[] Todos = { ErvaLuz, Couro, Carne, Chifre, PocaoCura };

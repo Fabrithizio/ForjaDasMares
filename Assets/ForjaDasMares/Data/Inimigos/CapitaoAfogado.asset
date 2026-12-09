@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EnemyDefinition
   spawnWarning: 1.4
   enemyId: capitao-afogado
-  displayName: "Capit\xE3o Afogado"
+  displayName: Capataz Enraizado
   kind: 6
   prefab: {fileID: 415103210328988871, guid: 6a669517389b8404cba4403308e0227e, type: 3}
   maximumHealth: 600

@@ -92,7 +92,7 @@ namespace ForjaDasMares.Networking.Editor
             float rock = borda != VilaDaFoz.Borda.Mar ? 1 - S(3, 12, dentro) : 0;
             float grama = S(30, 55, p.y) * S(.55f, .7f, Ruido(p, .1f, 5)) * (1 - rock);
             float dirt = Mathf.Max(road, 1 - grama);
-            var navio = CostaDosNaufragios.Cantos.First(c => c.nome == "Navio Grande");
+            var navio = CostaDosNaufragios.Cantos.First(c => c.nome == "Tronco Caído");
             float breu = (1 - S(navio.raio * .5f, navio.raio * 1.3f, Vector2.Distance(p, navio.centro))) * S(.5f, .65f, Ruido(p, .2f, 31)) * .8f;
             return (breu, Mathf.Clamp01(rock), dirt);
         }
@@ -602,7 +602,7 @@ namespace ForjaDasMares.Networking.Editor
             var barril = Load("KitPirata/barrel.fbx"); var caixa = Load("KitPirata/crate.fbx");
 
             // Barcos Virados: rowing boats upside down on the sand (good cover).
-            var barcos = Centro("Barcos Virados");
+            var barcos = Centro("Arcos de Raiz");
             for (int i = 0; i < 4; i++)
             {
                 var p = barcos + Rand(random, 8);
@@ -610,24 +610,24 @@ namespace ForjaDasMares.Networking.Editor
                 if (b != null) { b.transform.Rotate(0, 0, 180, Space.Self); var bb = Caixa(b); b.transform.position += Vector3.up * (Chao(p) - bb.min.y - .1f); }
             }
             // Ossos na Areia: big bones and skulls.
-            var ossos = Centro("Ossos na Areia");
+            var ossos = Centro("Ossos na Lama");
             Por(holder, Load("KitPirataQ/Environment_LargeBones.fbx"), ossos + new Vector2(-3, 2), 3.2f, 60, true);
             for (int i = 0; i < 4; i++) Por(holder, Load("KitPirataQ/Environment_Skulls.fbx"), ossos + Rand(random, 8), .8f, (float)random.NextDouble() * 360, false);
             // Destroços: wrecked hulls, masts, crates and barrels spilled.
-            var destr = Centro("Destroços");
+            var destr = Centro("Raízes Afogadas");
             Pirata(holder, "ship-wreck", destr + new Vector2(-4, -6), 5f, 120, true, .6f);
             var mastro = Pirata(holder, "mast", destr + new Vector2(6, 4), 5f, 0, false); if (mastro != null) mastro.transform.Rotate(70, 30, 0);
             for (int i = 0; i < 8; i++) { var p = destr + Rand(random, 10); if (Livre(p, 2)) Por(holder, random.NextDouble() < .5 ? caixa : barril, p, .8f, (float)random.NextDouble() * 360, true); }
             // Gruta da Maré: a dark mouth in the cliff.
-            var gruta = Centro("Gruta da Maré");
+            var gruta = Centro("Toca do Breu");
             Por(holder, Load("KitCaverna/gate-rock.fbx"), gruta + new Vector2(0, 8), 5f, 180, true);
             // Pedra da Concha: a flat standing stone (the game carves the bell on its south face).
-            var pedra = Centro("Pedra da Concha");
+            var pedra = Centro("Pedra da Casca");
             var laje = GameObject.CreatePrimitive(PrimitiveType.Cube); laje.name = "PedraDaConcha"; laje.transform.SetParent(holder, false);
             laje.transform.position = new Vector3(pedra.x, Chao(pedra) + 1.1f, pedra.y); laje.transform.localScale = new Vector3(2.2f, 2.4f, 1f);
             laje.layer = 9; laje.GetComponent<Renderer>().sharedMaterial = Mat("PedraLisa", new Color(.62f, .6f, .58f), .25f);
             // Navio Grande: the great ship thrown on the beach, tilted; the captain stands in front of it.
-            var navio = Centro("Navio Grande");
+            var navio = Centro("Tronco Caído");
             // The ship sits behind the arena (west), so the corner and the captain stay reachable.
             var grande = Por(holder, Load("KitPirataQ/Ship_Large.fbx"), navio + new Vector2(-22, -2), 13f, 70, true, 1.2f);
             if (grande != null) grande.transform.Rotate(0, 0, 14, Space.Self);
@@ -729,7 +729,7 @@ namespace ForjaDasMares.Networking.Editor
         {
             var region = AssetDatabase.LoadAssetAtPath<RegionDefinition>(Data + "costa.asset");
             if (world == null || region == null) { Debug.LogError("Costa: não achei o RegionalWorld ou a região (costa.asset)."); return; }
-            region.displayName = "Costa dos Naufrágios";
+            region.displayName = "Charco das Raízes Afogadas";
             region.refuge = CostaDosNaufragios.Chegada; region.route = new[] { region.refuge };
             RegionCampDefinition Bando(string label, Vector2 c, float respawn, params EnemyDefinition[] quem)
             {
@@ -737,17 +737,17 @@ namespace ForjaDasMares.Networking.Editor
                 for (int i = 0; i < quem.Length; i++) { float ang = i * Mathf.PI * 2 / quem.Length; spawns[i] = P(c, i == 0 ? 0 : Mathf.Cos(ang) * 3.5f, i == 0 ? 0 : Mathf.Sin(ang) * 3.5f); }
                 return new RegionCampDefinition { label = label, center = P(c, 0, 0), respawnSeconds = respawn, spawns = spawns, enemies = quem };
             }
-            var navio = Centro("Navio Grande");
+            var navio = Centro("Tronco Caído");
             region.activeEnemyLimit = 18;
             var camps = new List<RegionCampDefinition>
             {
-                Bando("Ossos na Areia", Centro("Ossos na Areia"), 120, e.marujo, e.marujo, e.raspador),
-                Bando("Gruta da Maré", Centro("Gruta da Maré") + new Vector2(0, -4), 120, e.vigia, e.marujo, e.raspador),
-                Bando("Destroços", Centro("Destroços"), 120, e.marujo, e.guarda, e.marujo, e.raspador),
-                Bando("Praia Leste", new Vector2(70, 20), 120, e.raspador, e.raspador, e.marujo),
-                Bando("Praia do Meio", new Vector2(-40, 10), 120, e.marujo, e.marujo, e.vigia),
-                Bando("Beira d'Água", new Vector2(20, -6), 120, e.guarda, e.marujo),
-                new RegionCampDefinition { label = "Navio Grande", center = P(CostaDosNaufragios.Chefe.x, CostaDosNaufragios.Chefe.z), respawnSeconds = 300,
+                Bando("Ossos na Lama", Centro("Ossos na Lama"), 120, e.marujo, e.marujo, e.raspador),
+                Bando("Toca do Breu", Centro("Toca do Breu") + new Vector2(0, -4), 120, e.vigia, e.marujo, e.raspador),
+                Bando("Raízes Afogadas", Centro("Raízes Afogadas"), 120, e.marujo, e.guarda, e.marujo, e.raspador),
+                Bando("Charco Leste", new Vector2(70, 20), 120, e.raspador, e.raspador, e.marujo),
+                Bando("Charco do Meio", new Vector2(-40, 10), 120, e.marujo, e.marujo, e.vigia),
+                Bando("Beira do Breu", new Vector2(20, -6), 120, e.guarda, e.marujo),
+                new RegionCampDefinition { label = "Tronco Caído", center = P(CostaDosNaufragios.Chefe.x, CostaDosNaufragios.Chefe.z), respawnSeconds = 300,
                     spawns = new[] { P(CostaDosNaufragios.Chefe.x, CostaDosNaufragios.Chefe.z), P(navio, 18, -2), P(navio, 18, 10) }, enemies = new[] { e.capitao, e.marujo, e.marujo } },
             };
             foreach (var c in camps.Where(c => c.enemies.Any(x => x == null))) Debug.LogWarning("COSTA: acampamento sem criatura: " + c.label);
@@ -792,7 +792,7 @@ namespace ForjaDasMares.Networking.Editor
             var alvos = new List<(string, Vector3)>();
             foreach (var saida in AreasDoMundo.PorId("costa").saidas) if (saida.trava == null) alvos.Add(("saida " + saida.para, AreasDoMundo.Ponto(saida)));
             alvos.Add(("chefe", CostaDosNaufragios.Chefe)); alvos.Add(("pedra da concha", CostaDosNaufragios.SinoDaConcha + new Vector3(0, 0, -2.5f)));
-            foreach (var c in CostaDosNaufragios.Cantos) if (c.nome != "Pedra da Concha" && c.nome != "Gruta da Maré" && c.nome != "Navio Grande") alvos.Add((c.nome, new Vector3(c.centro.x, 0, c.centro.y)));
+            foreach (var c in CostaDosNaufragios.Cantos) if (c.nome != "Pedra da Casca" && c.nome != "Toca do Breu" && c.nome != "Tronco Caído") alvos.Add((c.nome, new Vector3(c.centro.x, 0, c.centro.y)));
             foreach (var (nome, alvo) in alvos)
             {
                 var a = new Vector3(alvo.x, Chao(new Vector2(alvo.x, alvo.z)), alvo.z);

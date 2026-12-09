@@ -40,7 +40,7 @@ namespace ForjaDasMares.Networking
             new Canto("Vagão do Tobias", -8, -12, 9, NascenteDoRio.Tipo.Seguro, "Lugar calmo · um vagão com fumaça na chaminé"),
             new Canto("Ponte de Ferro", 86, -70, 9, NascenteDoRio.Tipo.Calmo, "Ferro velho rangendo"),
             new Canto("Torre de Sinal", 100, 30, 13, NascenteDoRio.Tipo.Perigo, "A luz da torre ainda pisca"),
-            new Canto("Lago da Foz", 100, -130, 12, NascenteDoRio.Tipo.Calmo, "Água parada · o cheiro do mar já chega"),
+            new Canto("Lago do Mangue", 100, -130, 12, NascenteDoRio.Tipo.Calmo, "Água parada · o cheiro de seiva já chega"),
         };
 
         // The outline (from the world map), clockwise from the northwest ruins, and what each stretch is.
@@ -127,7 +127,7 @@ namespace ForjaDasMares.Networking
         public static readonly Vector3 SinoDoVagao = new Vector3(-12, 0, -8.8f);
         public static readonly (string id, Vector3 onde, float raio, string texto)[] Pensamentos =
         {
-            ("tri_sino", SinoDoVagao, 5, "Outro sino. Igual ao da pedra perto da queda... Mas aqui tem uma engrenagem do lado, não um peixe."),
+            ("tri_sino", SinoDoVagao, 5, "Outro sino. Igual ao da pedra perto da queda... Mas aqui tem uma engrenagem do lado, não uma semente."),
             ("tri_patio", new Vector3(-42, 0, -28), 14, "A locomotiva parou aqui e nunca mais saiu. Como se alguém tivesse puxado o freio de dentro."),
             ("tri_ponte", new Vector3(86, 0, -70), 8, "Essa ponte range como se fosse cair. E aguentou trem por cem anos."),
             ("tri_torre", new Vector3(100, 0, 30), 16, "A luz da torre pisca num ritmo... Três curtas, uma longa. Quem está mandando sinal?"),
@@ -423,7 +423,7 @@ namespace ForjaDasMares.Networking
                 {
                     Historia.Marcar("n12_feita"); Ouro(40);
                     if (Recursos.Quantos(Recursos.OleoDeLanterna) > 0) Recursos.Servico?.GastarRecurso(Recursos.OleoDeLanterna, 1, "Óleo usado.");
-                    Mostrar("A linha acendeu", "O trole voltou a andar · Desvio ↔ Lago da Foz", new Color(1f, .8f, .45f), 4.5f);
+                    Mostrar("A linha acendeu", "O trole voltou a andar · Desvio ↔ Lago do Mangue", new Color(1f, .8f, .45f), 4.5f);
                     AvisoNaTela.Mostrar("Missão concluída: Lanternas da Linha · +40 de ouro", 4);
                 }
                 else Mostrar("Lanternas " + n + "/" + TrilhosVelhos.Lanternas.Length, "Siga a linha", Saque.Secundaria, 2.6f);
@@ -448,7 +448,7 @@ namespace ForjaDasMares.Networking
             {
                 if (!Heroi(actor)) return;
                 if (!Historia.Feito("n12_feita")) { Mostrar("Trole", "O freio não solta. A linha está escura.", Antigo, 3f); return; }
-                StartCoroutine(Viajar(destino, nome == "Desvio" ? "Lago da Foz" : "Desvio"));
+                StartCoroutine(Viajar(destino, nome == "Desvio" ? "Lago do Mangue" : "Desvio"));
             };
         }
         IEnumerator Viajar(Vector3 destino, string para)

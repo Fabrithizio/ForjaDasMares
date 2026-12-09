@@ -644,7 +644,7 @@ namespace ForjaDasMares.Networking.Editor
             for (int i = 0; i < 6; i++) { var p = new Vector2(12, 4) + Rand(random, 8); if (Livre(p, 2.5f)) Por(holder, random.NextDouble() < .5 ? caixa : barril, p, .8f, (float)random.NextDouble() * 360, true); }
 
             // The docks: two jetties into the sea, boats tied up, a small ship moored.
-            var cais = Centro("Cais");
+            var cais = Centro("Pontes de Raiz");
             var doca = Load("KitPirataQ/Environment_Dock.fbx");
             for (int i = 0; i < 4; i++)
             {
@@ -668,7 +668,7 @@ namespace ForjaDasMares.Networking.Editor
             Placa(holder, fim + new Vector2(4, -3), 220, "VILA DA FOZ\nfim da linha");
 
             // The lookout: railing toward the sea and the lighthouse.
-            var mir = Centro("Mirante do Farol");
+            var mir = Centro("Mirante da Raiz Oca");
             for (int i = -3; i <= 3; i++) Peca(holder, PrimitiveType.Cube, new Vector3(mir.x + 4 + i * .3f, Chao(mir + new Vector2(4, i * 1.4f)) + .6f, mir.y + i * 1.4f - 2), new Vector3(.15f, 1.2f, .15f), Vector3.zero, Madeira);
 
             // Far to the southeast: the lighthouse on its islet, among wrecks (the game lights it).
@@ -739,7 +739,7 @@ namespace ForjaDasMares.Networking.Editor
         {
             var region = AssetDatabase.LoadAssetAtPath<RegionDefinition>(Data + "foz.asset");
             if (world == null || region == null) { Debug.LogError("Foz: não achei o RegionalWorld ou a região (foz.asset)."); return; }
-            region.displayName = "Vila da Foz";
+            region.displayName = "Vila do Mangue";
             region.refuge = VilaDaFoz.Chegada; region.route = new[] { region.refuge };
             region.camps = new RegionCampDefinition[0];
             region.activeEnemyLimit = 0;

@@ -930,7 +930,7 @@ namespace ForjaDasMares.Networking.Editor
             alvos.Add(("chefe", TrilhosVelhos.Chefe)); alvos.Add(("pedra", TrilhosVelhos.Pedra + new Vector3(0, 0, 2))); alvos.Add(("emboscada", TrilhosVelhos.Emboscada));
             alvos.Add(("bilhete", TrilhosVelhos.Bilhete));
             foreach (var pg in TrilhosVelhos.Paginas) alvos.Add(("pagina", pg));
-            foreach (var c in TrilhosVelhos.Cantos) if (c.nome != "Lago da Foz") alvos.Add((c.nome, new Vector3(c.centro.x, 0, c.centro.y)));
+            foreach (var c in TrilhosVelhos.Cantos) if (c.nome != "Lago do Mangue") alvos.Add((c.nome, new Vector3(c.centro.x, 0, c.centro.y)));
             alvos.Add(("trole desvio", TrilhosVelhos.TroleDesvio)); alvos.Add(("trole lago", TrilhosVelhos.TroleLago)); alvos.Add(("tobias", TrilhosVelhos.Tobias + new Vector3(2, 0, -2)));
             foreach (var (nome, alvo) in alvos)
             {

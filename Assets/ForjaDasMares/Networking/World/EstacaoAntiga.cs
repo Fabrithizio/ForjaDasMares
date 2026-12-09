@@ -99,7 +99,7 @@ namespace ForjaDasMares.Networking
         public const string TextoDoLivro = "Livro de passagens · última página.\n\n\"Trem 7, noite da última viagem. Doze passageiros. Nenhum bilhete pago.\"\n\nAo lado, com outra letra, apertada:\n\"Guardiões não pagam. Guardiões não voltam.\"";
         public static readonly string[] TextosDosBilhetes =
         {
-            "Bilhete · Estação Antiga → Sino Primeiro.\nPassageiro: Amaro, guardião do sino da Foz.\n\nNo verso, a lápis:\n\"Se eu não voltar, a luz fica com você, Bento. Não deixa ela apagar.\"",
+            "Bilhete · Estação Antiga → Sino Primeiro.\nPassageiro: Amaro, guardião do sino do Mangue.\n\nNo verso, a lápis:\n\"Se eu não voltar, a luz fica com você, Bento. Não deixa ela apagar.\"",
             "Bilhete · Estação Antiga → Sino Primeiro.\nPassageira: Irene, guardiã do sino do Vale.\n\nNo verso, uma lista: \"pão, corda, vela, coragem\". A última palavra está riscada.",
             "Bilhete rasgado. Só sobrou o destino: Sino Primeiro.\n\nE uma frase escrita com pressa:\n\"Ele chamou todos nós. Disse que era para salvar a teia. Eu acreditei.\"",
         };
@@ -112,7 +112,7 @@ namespace ForjaDasMares.Networking
         {
             ("est_chegada", new Vector3(92, 0, -78), 10, "Uma estação inteira no meio do nada. E nenhum trem esperando."),
             ("est_torre", new Vector3(-34, 0, 44), 9, "Uma torre de sino... sem sino. Arrancaram. Dá pra ver onde as correntes rasgaram a pedra."),
-            ("est_mural", Mural + new Vector3(4, 0, 0), 6, "Cinco sinos pintados na parede, do menor pro maior. Cada um com um desenho embaixo. Um deles é o peixe da pedra."),
+            ("est_mural", Mural + new Vector3(4, 0, 0), 6, "Cinco sinos pintados na parede, do menor pro maior. Cada um com um desenho embaixo. Um deles é a semente da pedra."),
             ("est_sino", SinoDaBilheteria + new Vector3(0, 0, -3), 5, "De novo o sino. Agora com um cristal do lado. Alguém deixou esses desenhos pra quem soubesse procurar."),
             ("est_arrasto", Arrasto, 6, "Marcas fundas nos dormentes, indo pra sudeste. Arrastaram alguma coisa pesada por aqui. Muito pesada."),
             ("est_canion", new Vector3(-108, 0, 8), 10, "Pedra caída até o alto. Do outro lado, terra vermelha. Ainda não é hora de ir por ali."),
@@ -376,7 +376,7 @@ namespace ForjaDasMares.Networking
             },
                 ("Nara", "(chega correndo pela plataforma, com o Duarte atrás) Você ouviu isso? A Estação inteira ouviu!"),
                 ("Duarte", "Cem anos. Cem anos calado e agora toca como se fosse domingo."),
-                (eu, "O Faroleiro... o Bento... disse que não foi ele quem me chamou. Que só fazia eco. Que quem chama mora no Sino Primeiro, nos picos."),
+                (eu, "O Enraizado... o Bento... disse que não foi ele quem me chamou. Que só fazia eco. Que quem chama mora no Sino Primeiro, nos picos."),
                 ("Nara", "(fica muito quieta) O Sino Primeiro é lenda. A primeira estação de todas. Ninguém que subiu pra lá voltou pra contar."),
                 ("Nara", "Mas se a sua resposta está lá em cima, o caminho começa aqui. A raiz acordou e aponta pro oeste. Pro Planalto Partido."),
                 ("Duarte", "O Desfiladeiro está fechado com pedra caída. A Liga vai abrir. Leva tempo, mas abre."),
@@ -392,7 +392,7 @@ namespace ForjaDasMares.Networking
             {
                 Ouro(150); Historia.Marcar("m10_feita"); Historia.Marcar("m11_aceita"); AtualizarSinais();
                 AvisoNaTela.Mostrar("Missão concluída: Coração de Cristal · +150 de ouro", 4);
-                Mostrar("Quem Levou o Sino", "Nova missão · siga as marcas até a Vila da Foz", Saque.Principal, 3.8f);
+                Mostrar("Quem Levou o Sino", "Nova missão · siga as marcas até a Vila do Mangue", Saque.Principal, 3.8f);
             },
                 ("Nara", "Eu vi daqui. A raiz inteira acendeu. Cem anos apagada e acendeu."),
                 (eu, "Mas não chamou ninguém."),
@@ -401,8 +401,8 @@ namespace ForjaDasMares.Networking
                 ("Nara", "(encosta a lasca no vidrinho com a amostra da Fenda. O escuro lá dentro se encolhe para o canto.)"),
                 ("Nara", "Viu isso? Ele não queima o Breu... mas o Breu recua. Recua!"),
                 ("Nara", "É o primeiro passo de verdade em meses. Não conta pra ninguém ainda. Nem pro Duarte."),
-                ("Nara", "Agora o sino. As marcas de arrasto vão pra sudeste, pela linha. Sudeste é a Vila da Foz."),
-                ("Nara", "Vai pela Foz. Fala com os pescadores. Pescador vê tudo e conta metade. A metade certa, se você pagar a cerveja."));
+                ("Nara", "Agora o sino. As marcas de arrasto vão pra sudeste, pela linha. Sudeste é a Vila do Mangue."),
+                ("Nara", "Vai pelo Mangue. Fala com os coletores de seiva. Coletor vê tudo e conta metade. A metade certa, se você pagar a cerveja."));
         }
 
         // ---------- People ----------
@@ -520,7 +520,7 @@ namespace ForjaDasMares.Networking
                 ("Nara", "Um cristal puro segura ela viva. Tem na Mina, a noroeste. No fundo, onde o Breu ainda não chegou. Espero."),
                 ("Nara", "E o sino... Sem sino, a Raiz-Mãe acorda mas não chama ninguém. A raiz leva, o sino chama. Lembra?"),
                 (eu, "O Duarte viu marcas de arrasto indo pra sudeste."),
-                ("Nara", "Sudeste é a Foz. (aperta o mapa) Uma coisa de cada vez. Primeiro o cristal. Depois a gente caça o ladrão de sino."),
+                ("Nara", "Sudeste é o Mangue. (aperta o mapa) Uma coisa de cada vez. Primeiro o cristal. Depois a gente caça o ladrão de sino."),
                 ("Nara", "Pela Estação. A Liga paga, e paga bem quando a notícia é boa."));
         }
 

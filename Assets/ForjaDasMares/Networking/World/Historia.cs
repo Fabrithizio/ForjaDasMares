@@ -586,9 +586,9 @@ namespace ForjaDasMares.Networking
                 else if (Historia.Feito("m6_feita") && !Historia.Feito("m9_aceita")) StartCoroutine(NaraEstacao());
                 else if (Historia.Feito("m13_feita")) StartCoroutine(Short("Nara", "O Sino Primeiro... Vou juntar tudo que existe sobre ele. Quando o Desfiladeiro abrir, você vai saber."));
                 else if (Historia.Feito("m13_sino")) StartCoroutine(Short("Nara", "Você trouxe o sino?! Leva pra Estação. A Raiz-Mãe está esperando."));
-                else if (Historia.Feito("m12_feita")) StartCoroutine(Short("Nara", "A maré desceu? Então vai até o farol. Cuidado com a luz."));
-                else if (Historia.Feito("m11_feita")) StartCoroutine(Short("Nara", "Um gigante com o sino nas costas... O Ivo não bebe tanto assim. Vai pela Costa."));
-                else if (Historia.Feito("m10_feita")) StartCoroutine(Short("Nara", "O sino foi pra sudeste, pela linha. Vila da Foz. Fala com os pescadores."));
+                else if (Historia.Feito("m12_feita")) StartCoroutine(Short("Nara", "O Breu recuou? Então vai até a Raiz Oca. Cuidado com a luz."));
+                else if (Historia.Feito("m11_feita")) StartCoroutine(Short("Nara", "Um gigante de casca com o sino nas costas... O Ivo não bebe tanto assim. Vai pelo Charco."));
+                else if (Historia.Feito("m10_feita")) StartCoroutine(Short("Nara", "O sino foi pra sudeste, pela linha. Vila do Mangue. Fala com os coletores de seiva."));
                 else if (Historia.Feito("m10_acesa")) StartCoroutine(Short("Nara", "Estou na Estação. Venha me ver lá."));
                 else if (Historia.Feito("m9_feita")) StartCoroutine(Short("Nara", "Cristal puro, do fundo da Mina. A trilha sai a noroeste da Estação, pela linha."));
                 else if (Historia.Feito("m9_aceita")) StartCoroutine(Short("Nara", "A Estação fica a noroeste dos Trilhos. Ache o Duarte na plataforma."));
@@ -613,7 +613,7 @@ namespace ForjaDasMares.Networking
         {
             yield return StartTalk(nara);
             yield return Say("Nara", "Voltou inteiro da Nascente. Bom.");
-            yield return Say("Nara", "Um capitão afogado? Lá na nascente? ...O Breu está levantando até os mortos do rio.");
+            yield return Say("Nara", "Um capataz enraizado? Lá na nascente? ...O Breu está levantando até os mortos do rio.");
             yield return Say("Nara", "Isso não é coisa pequena. Vou anotar no mapa. Com tinta forte.");
             yield return Say("Nara", "Quem anda por lá precisa sair rápido de onde não devia estar. Eu aprendi com o vento. Olha.");
             yield return Say("Nara", "(um sopro forte levanta a poeira em volta dela) Um passo, e o vento leva o resto.");
@@ -654,8 +654,8 @@ namespace ForjaDasMares.Networking
         {
             yield return StartTalk(iria);
             yield return Say("Iria", "Ei! Ei, vai pra Nascente? Vai, né? A Nara contou. Escuta, escuta!");
-            yield return Say("Iria", "Nos vaus de lá tem peixe que brilha. Peixe de luz! A escama deles deixa a poção muito mais forte.");
-            yield return Say("Iria", "Me traz quatro escamas? Só quatro. Eles soltam fácil, não dói, juro. Eles brilham onde a água é rasa.");
+            yield return Say("Iria", "Nos vaus de lá brotam sementes que brilham. Sementes de luz! Uma pitada delas deixa a poção muito mais forte.");
+            yield return Say("Iria", "Me traz quatro sementes? Só quatro. A planta dá outras, juro. Elas brilham onde a água é rasa.");
             Historia.Marcar("n1_aceita");
             End();
         }
@@ -664,10 +664,10 @@ namespace ForjaDasMares.Networking
             yield return StartTalk(iria);
             yield return Say("Iria", "Você trouxe! Olha isso, olha como brilha! Até a fonte ficou com inveja.");
             yield return Say("Iria", "Toma, toma: três poções, das fortes. E um pouco de ouro, que eu sei que lá fora tudo custa.");
-            Recursos.Servico?.GastarRecurso(Recursos.EscamaDeLuz, Mathf.Min(Recursos.Quantos(Recursos.EscamaDeLuz), NascenteDoRio.EscamasPedidas), "Escamas entregues à Iria.");
+            Recursos.Servico?.GastarRecurso(Recursos.EscamaDeLuz, Mathf.Min(Recursos.Quantos(Recursos.EscamaDeLuz), NascenteDoRio.EscamasPedidas), "Sementes entregues à Iria.");
             Recursos.Ganhar(Recursos.PocaoCura, 3, world.Hero.transform.position);
             Recursos.Servico?.CollectRegionalGold(40);
-            AvisoNaTela.Mostrar("Missão concluída: Peixes de Luz · +3 Poções de cura · +40 de ouro", 4);
+            AvisoNaTela.Mostrar("Missão concluída: Sementes de Luz · +3 Poções de cura · +40 de ouro", 4);
             Historia.Marcar("n1_feita");
             End();
         }
@@ -738,7 +738,7 @@ namespace ForjaDasMares.Networking
         IEnumerator NaraTrilhos()
         {
             yield return StartTalk(nara);
-            yield return Say("Nara", "Pensei no seu capitão afogado a noite toda.");
+            yield return Say("Nara", "Pensei no seu capataz enraizado a noite toda.");
             yield return Say("Nara", "Morto não sobe rio sozinho. Alguém está mexendo no Breu. E mexendo com vontade.");
             yield return Say("Nara", "E tem mais. Mandei uma patrulha da Liga pelos Trilhos Velhos há dez dias. Ninguém voltou.");
             // Only who read the Liga banners in the Nascente (secret mission) knows where they went.
@@ -775,7 +775,7 @@ namespace ForjaDasMares.Networking
             yield return StartTalk(nara);
             if (Historia.Feito("n9_feita")) yield return Say("Nara", "A Lia chegou. Mancando e reclamando do gosto da poção, mas inteira. Obrigada por isso.");
             yield return Say("Nara", "Juntei o que sei da Estação Antiga. Não é muito.");
-            yield return Say("Nara", "Era a maior estação da linha. Tinha um Vigia, uma máquina que cuidava da Raiz-Mãe. E um sino que se ouvia da Foz.");
+            yield return Say("Nara", "Era a maior estação da linha. Tinha um Vigia, uma máquina que cuidava da Raiz-Mãe. E um sino que se ouvia do Mangue.");
             yield return Say("Nara", "Faz cem anos que ninguém ouve esse sino.");
             yield return Say(Me, "A patrulha foi pra lá.");
             yield return Say("Nara", "O Duarte foi pra lá. Ele é teimoso, mas não é burro. Se não voltou, alguma coisa segura ele.");
@@ -1070,40 +1070,50 @@ namespace ForjaDasMares.Networking
             string[] rotulos = { "Dano", "Alcance", "Velocidade", "Proteção" };
             Color[] cores = { new Color(1f, .55f, .3f), new Color(.5f, .8f, 1f) };
 
-            var panel = RusticHudTheme.Rect(root, "EscolhaDaArma", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1140, 640));
-            var fundo = RusticHudTheme.Panel(panel, new Color(.03f, .055f, .07f, .97f), 22); fundo.borderColor = RusticHudTheme.Gold; fundo.border = 2;
-            var title = RusticHudTheme.Label(panel, "Titulo", new Vector2(.5f, 1), new Vector2(0, -44), new Vector2(1000, 50), "Escolha sua primeira arma", 34, TextAnchor.MiddleCenter); title.color = RusticHudTheme.Gold; title.fontStyle = FontStyle.Bold;
-            RusticHudTheme.Label(panel, "Aviso", new Vector2(.5f, 1), new Vector2(0, -86), new Vector2(1000, 30), "Ela define seu jeito de lutar. Toda arma do jogo é de perto ou de longe.", 19, TextAnchor.MiddleCenter).color = RusticHudTheme.Muted;
+            // 09/12/2026: the card laid out again (nothing overlapping) and the style's own advantage (JeitoDaArma) shown.
+            string[] vantagens = { JeitoDaArma.PertoNome + " · " + JeitoDaArma.PertoTexto, JeitoDaArma.LongeNome + " · " + JeitoDaArma.LongeTexto };
+            var panel = RusticHudTheme.Rect(root, "EscolhaDaArma", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1140, 690));
+            var fundo = RusticHudTheme.Panel(panel, RusticHudTheme.Ink, 22); fundo.borderColor = RusticHudTheme.Gold; fundo.border = 2;
+            var title = RusticHudTheme.Label(panel, "Titulo", new Vector2(.5f, 1), new Vector2(0, -40), new Vector2(1000, 50), "Escolha sua primeira arma", 34, TextAnchor.MiddleCenter); title.color = RusticHudTheme.Gold; title.fontStyle = FontStyle.Bold;
+            RusticHudTheme.Label(panel, "Aviso", new Vector2(.5f, 1), new Vector2(0, -82), new Vector2(1000, 30), "Ela define seu jeito de lutar. Toda arma do jogo é de perto ou de longe, e cada jeito tem uma vantagem própria. Dá para trocar depois.", 17, TextAnchor.MiddleCenter).color = RusticHudTheme.Muted;
             var molduras = new RoundedHudGraphic[2];
             for (int i = 0; i < 2; i++)
             {
                 int indice = i;
-                var card = RusticHudTheme.Rect(panel, "Carta" + i, new Vector2(.5f, .5f), new Vector2(i == 0 ? -272 : 272, -14), new Vector2(500, 440));
-                molduras[i] = RusticHudTheme.Panel(card, new Color(.06f, .09f, .11f, .98f), 18); molduras[i].borderColor = new Color(.35f, .3f, .2f); molduras[i].border = 2;
+                var card = RusticHudTheme.Rect(panel, "Carta" + i, new Vector2(.5f, .5f), new Vector2(i == 0 ? -280 : 280, -36), new Vector2(520, 530));
+                molduras[i] = RusticHudTheme.Panel(card, new Color(.11f, .07f, .04f, .98f), 18); molduras[i].borderColor = new Color(.45f, .33f, .18f); molduras[i].border = 2;
                 var clique = card.gameObject.AddComponent<Button>(); clique.transition = Selectable.Transition.None; clique.targetGraphic = molduras[i]; clique.onClick.AddListener(() => { olhando = indice; SonsDoJogo.Balao(); });
-                // picture of the weapon on a glowing disc
-                var disco = RusticHudTheme.Rect(card, "Disco", new Vector2(0, 1), new Vector2(105, -110), new Vector2(170, 170));
-                var discoFundo = RusticHudTheme.Panel(disco, new Color(cores[i].r * .25f, cores[i].g * .25f, cores[i].b * .25f, 1), 85); discoFundo.borderColor = cores[i]; discoFundo.border = 2;
+                // picture of the weapon on a glowing disc (top left)
+                var disco = RusticHudTheme.Rect(card, "Disco", new Vector2(0, 1), new Vector2(24, -24), new Vector2(150, 150));
+                var discoFundo = RusticHudTheme.Panel(disco, new Color(cores[i].r * .25f, cores[i].g * .25f, cores[i].b * .25f, 1), 75); discoFundo.borderColor = cores[i]; discoFundo.border = 2;
                 if (defs[i] != null && defs[i].icon != null)
                 {
-                    var img = RusticHudTheme.Rect(disco, "Arma", new Vector2(.5f, .5f), Vector2.zero, new Vector2(150, 150)).gameObject.AddComponent<RawImage>();
+                    var img = RusticHudTheme.Rect(disco, "Arma", new Vector2(.5f, .5f), Vector2.zero, new Vector2(132, 132)).gameObject.AddComponent<RawImage>();
                     img.texture = defs[i].icon.texture; img.uvRect = ForgeSlot.ItemUv(defs[i]); img.raycastTarget = false;
                 }
-                var nome = RusticHudTheme.Label(card, "Nome", new Vector2(0, 1), new Vector2(330, -56), new Vector2(290, 44), nomes[i], 32, TextAnchor.MiddleLeft); nome.color = cores[i]; nome.fontStyle = FontStyle.Bold;
-                RusticHudTheme.Label(card, "Peca", new Vector2(0, 1), new Vector2(330, -92), new Vector2(290, 26), defs[i] != null ? defs[i].displayName : "", 17, TextAnchor.MiddleLeft).color = RusticHudTheme.Parchment;
-                RusticHudTheme.Label(card, "Estilo", new Vector2(0, 1), new Vector2(330, -120), new Vector2(290, 26), estilos[i], 18, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
-                var texto = RusticHudTheme.Label(card, "Texto", new Vector2(0, 1), new Vector2(330, -168), new Vector2(290, 70), textos[i], 15, TextAnchor.UpperLeft); texto.color = RusticHudTheme.Muted;
+                // name, piece, style, text (right of the disc)
+                var nome = RusticHudTheme.Label(card, "Nome", new Vector2(0, 1), new Vector2(194, -26), new Vector2(300, 40), nomes[i], 30, TextAnchor.MiddleLeft); nome.color = cores[i]; nome.fontStyle = FontStyle.Bold;
+                RusticHudTheme.Label(card, "Peca", new Vector2(0, 1), new Vector2(194, -66), new Vector2(300, 24), defs[i] != null ? defs[i].displayName : "", 16, TextAnchor.MiddleLeft).color = RusticHudTheme.Parchment;
+                RusticHudTheme.Label(card, "Estilo", new Vector2(0, 1), new Vector2(194, -92), new Vector2(300, 24), estilos[i], 17, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
+                var texto = RusticHudTheme.Label(card, "Texto", new Vector2(0, 1), new Vector2(194, -120), new Vector2(304, 60), textos[i], 14, TextAnchor.UpperLeft); texto.color = RusticHudTheme.Muted;
                 texto.horizontalOverflow = HorizontalWrapMode.Wrap; texto.verticalOverflow = VerticalWrapMode.Overflow;
+                // the style's advantage, in its own strip across the card
+                var faixa = RusticHudTheme.Rect(card, "Vantagem", new Vector2(0, 1), new Vector2(24, -190), new Vector2(472, 44));
+                var fg = RusticHudTheme.Panel(faixa, new Color(cores[i].r * .18f, cores[i].g * .18f, cores[i].b * .18f, .95f), 10); fg.borderColor = cores[i]; fg.border = 1.5f;
+                var vt = RusticHudTheme.Label(faixa, "Texto", new Vector2(0, .5f), new Vector2(14, 0), new Vector2(450, 40), "<b>VANTAGEM</b>  " + vantagens[i], 16, TextAnchor.MiddleLeft);
+                vt.supportRichText = true; vt.color = RusticHudTheme.Parchment; vt.rectTransform.pivot = new Vector2(0, .5f);
+                // the four bars
                 for (int b = 0; b < 4; b++)
                 {
-                    float y = -232 - b * 38;
-                    RusticHudTheme.Label(card, "R" + b, new Vector2(0, 1), new Vector2(95, y), new Vector2(150, 28), rotulos[b], 18, TextAnchor.MiddleLeft).color = RusticHudTheme.Parchment;
-                    var trilho = RusticHudTheme.Rect(card, "Trilho" + b, new Vector2(0, 1), new Vector2(320, y), new Vector2(270, 14));
+                    float y = -258 - b * 36;
+                    var rot = RusticHudTheme.Label(card, "R" + b, new Vector2(0, 1), new Vector2(28, y), new Vector2(130, 26), rotulos[b], 17, TextAnchor.MiddleLeft); rot.color = RusticHudTheme.Parchment;
+                    var trilho = RusticHudTheme.Rect(card, "Trilho" + b, new Vector2(0, 1), new Vector2(160, y - 6), new Vector2(330, 14));
                     RusticHudTheme.Panel(trilho, new Color(1, 1, 1, .08f), 7);
-                    var cheio = RusticHudTheme.Rect(trilho, "Cheio", new Vector2(0, .5f), new Vector2(135 * barras[i][b], 0), new Vector2(270 * barras[i][b], 14));
+                    var cheio = RusticHudTheme.Rect(trilho, "Cheio", new Vector2(0, .5f), Vector2.zero, new Vector2(330 * barras[i][b], 14));
+                    cheio.pivot = new Vector2(0, .5f); cheio.anchoredPosition = Vector2.zero;
                     RusticHudTheme.Panel(cheio, cores[i], 7);
                 }
-                RusticHudTheme.Button(card, "Escolher" + i, new Vector2(.5f, 0), new Vector2(0, 42), new Vector2(300, 54), "ESCOLHER " + nomes[i], () => pick = indice);
+                RusticHudTheme.Button(card, "Escolher" + i, new Vector2(.5f, 0), new Vector2(0, 26), new Vector2(300, 54), "ESCOLHER " + nomes[i], () => pick = indice);
             }
             panel.SetAsLastSibling();
             while (pick < 0)

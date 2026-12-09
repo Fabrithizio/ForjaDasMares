@@ -583,11 +583,11 @@ namespace ForjaDasMares.Networking.Editor
             var holder = new GameObject("Cantos").transform; holder.SetParent(parent, false);
             var barril = Load("KitPirata/barrel.fbx"); var caixa = Load("KitPirata/crate.fbx");
             // Wrecks on the beach and in the water, broken masts.
-            var cascos = Centro("Cascos Encalhados");
+            var cascos = Centro("Raízes Retorcidas");
             Pirata(holder, "ship-wreck", cascos + new Vector2(-4, 6), 7f, 30, true, .8f);
             Pirata(holder, "ship-wreck", cascos + new Vector2(8, -6), 6f, 200, true, .8f);
             Por(holder, Load("KitPirataQ/Ship_Small.fbx"), cascos + new Vector2(14, 14), 7f, 120, true, 1.2f)?.transform.Rotate(0, 0, -18, Space.Self);
-            var mastros = Centro("Mastros Partidos");
+            var mastros = Centro("Troncos Partidos");
             for (int i = 0; i < 7; i++)
             {
                 var p = mastros + Rand(random, 11); if (!Livre(p, 3)) continue;
@@ -672,7 +672,7 @@ namespace ForjaDasMares.Networking.Editor
         {
             var region = AssetDatabase.LoadAssetAtPath<RegionDefinition>(Data + "cemiterio.asset");
             if (world == null || region == null) { Debug.LogError("Cemitério: não achei o RegionalWorld ou a região (cemiterio.asset)."); return; }
-            region.displayName = "Cemitério de Navios";
+            region.displayName = "O Emaranhado";
             region.refuge = CemiterioDeNavios.Chegada; region.route = new[] { region.refuge };
             RegionCampDefinition Bando(string label, Vector2 c, float respawn, params EnemyDefinition[] quem)
             {
@@ -683,11 +683,11 @@ namespace ForjaDasMares.Networking.Editor
             region.activeEnemyLimit = 20;
             var camps = new List<RegionCampDefinition>
             {
-                Bando("Cascos Encalhados", Centro("Cascos Encalhados"), 120, e.marujo, e.marujo, e.raspador),
-                Bando("Mastros Partidos", Centro("Mastros Partidos"), 120, e.marujo, e.vigia, e.guarda),
-                Bando("Praia Norte", new Vector2(-40, 24), 120, e.raspador, e.marujo),
-                Bando("Praia Sul", new Vector2(-40, -24), 120, e.marujo, e.marujo, e.raspador),
-                new RegionCampDefinition { label = "Ilha do Farol", center = P(CemiterioDeNavios.Chefe.x, CemiterioDeNavios.Chefe.z), respawnSeconds = 240,
+                Bando("Raízes Retorcidas", Centro("Raízes Retorcidas"), 120, e.marujo, e.marujo, e.raspador),
+                Bando("Troncos Partidos", Centro("Troncos Partidos"), 120, e.marujo, e.vigia, e.guarda),
+                Bando("Emaranhado Norte", new Vector2(-40, 24), 120, e.raspador, e.marujo),
+                Bando("Emaranhado Sul", new Vector2(-40, -24), 120, e.marujo, e.marujo, e.raspador),
+                new RegionCampDefinition { label = "Raiz Oca", center = P(CemiterioDeNavios.Chefe.x, CemiterioDeNavios.Chefe.z), respawnSeconds = 240,
                     spawns = new[] { P(CemiterioDeNavios.Chefe.x, CemiterioDeNavios.Chefe.z) }, enemies = new[] { e.faroleiro } },
             };
             foreach (var c in camps.Where(c => c.enemies.Any(x => x == null))) Debug.LogWarning("CEMITERIO: acampamento sem criatura: " + c.label);

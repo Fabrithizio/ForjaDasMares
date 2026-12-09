@@ -27,7 +27,7 @@ namespace ForjaDasMares.Networking
         {
             new Exploracao
             {
-                nome = "Poço da Maré Escura", nivelDe = 1, nivelAte = 5, fases = 3,
+                nome = "Poço da Seiva Escura", nivelDe = 1, nivelAte = 5, fases = 3,
                 historia = "Algo escurece o rio desde a Nascente. Desçam juntos até o poço antigo e descubram o que se esconde na água parada.",
                 premios = new[] { ProfileService.CintoDeColeta, "item-tunica-do-aprendiz", "item-elmo-do-templo", "item-botas-reforcadas", "item-luvas-runicas", "item-anel-da-vitalidade", "initiation-warrior", "initiation-arcanist", "initiation-ranger" },
             },

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: item-bussola-das-mares
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: item-bussola-das-mares
-  displayName: "B\xFAssola das Mar\xE9s"
+  displayName: "B\xFAssola das Ra\xEDzes"
   icon: {fileID: 21300000, guid: bf8d9fa6166f47b46a07247e7ae0d5e9, type: 3}
   customGrip: 0
   socketPosition: {x: 0, y: 0, z: 0}

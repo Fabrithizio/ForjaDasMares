@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Arma
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EquipmentDefinition
   itemId: netuno-v3
-  displayName: "Perdi\xE7\xE3o de Netuno"
+  displayName: "Ru\xEDna do Touro Ancestral"
   icon: {fileID: 21300000, guid: 8ad3ff8c5ed5b194d8035623f67c004f, type: 3}
   customGrip: 0
   socketPosition: {x: 0, y: 0, z: 0}
@@ -35,8 +35,7 @@ MonoBehaviour:
     height: 0
   passiveAttack: {fileID: 11400000, guid: 9f7c3511a2d1ad54db472dff1e617c74, type: 2}
   superAttack: {fileID: 11400000, guid: 497d3154dc3766249a4a9f7895801b7d, type: 2}
-  description: "Machado lend\xE1rio dos mares antigos: cr\xE2nio de touro, \xE2ncoras
-    e l\xE2minas de \xE1gua viva. Cada golpe arrasta o oceano junto."
+  description: "Machado lend\xE1rio dos tempos antigos: cr\xE2nio de touro e l\xE2minas de seiva viva. Cada golpe arrasta a terra junto."
   slot: 0
   category: 1
   compatibleHeroes: 1

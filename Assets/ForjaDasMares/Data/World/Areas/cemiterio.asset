@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: cemiterio
   m_EditorClassIdentifier: ForjaDasMares.Networking::ForjaDasMares.Networking.RegionDefinition
   regionId: cemiterio
-  displayName: "Cemit\xE9rio de Navios"
+  displayName: O Emaranhado
   refuge: {x: -108, y: 0.1, z: 0}
   portal: {x: 0, y: -500, z: 0}
   route:
   - {x: -108, y: 0.1, z: 0}
   camps:
-  - label: Cascos Encalhados
+  - label: "Ra\xEDzes Retorcidas"
     center: {x: -62, y: 1.3291595, z: 30}
     spawns:
     - {x: -62, y: 1.3291595, z: 30}
@@ -30,7 +30,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     respawnSeconds: 120
-  - label: Mastros Partidos
+  - label: Troncos Partidos
     center: {x: -56, y: 1.0684898, z: -30}
     spawns:
     - {x: -56, y: 1.0684898, z: -30}
@@ -41,7 +41,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
     - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
     respawnSeconds: 120
-  - label: Praia Norte
+  - label: Emaranhado Norte
     center: {x: -40, y: 0.6483963, z: 24}
     spawns:
     - {x: -40, y: 0.6483963, z: 24}
@@ -50,7 +50,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     respawnSeconds: 120
-  - label: Praia Sul
+  - label: Emaranhado Sul
     center: {x: -40, y: 0.8273037, z: -24}
     spawns:
     - {x: -40, y: 0.8273037, z: -24}
@@ -61,7 +61,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     respawnSeconds: 120
-  - label: Ilha do Farol
+  - label: Raiz Oca
     center: {x: 66, y: 2.5689323, z: 0}
     spawns:
     - {x: 66, y: 2.5689323, z: 0}

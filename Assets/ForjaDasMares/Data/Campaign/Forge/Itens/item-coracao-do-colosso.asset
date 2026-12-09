@@ -34,8 +34,7 @@ MonoBehaviour:
     height: 0.6778125
   passiveAttack: {fileID: 0}
   superAttack: {fileID: 0}
-  description: "Em breve: Pilares da Mar\xE9: o seu Super ergue 3 pilares de \xE1gua
-    que acertam a \xE1rea."
+  description: "Em breve: Pilares de Raiz: o seu Super ergue 3 pilares de raiz que acertam a \xE1rea."
   slot: 4
   category: 9
   compatibleHeroes: 15

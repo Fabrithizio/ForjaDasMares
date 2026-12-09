@@ -125,7 +125,7 @@ namespace ForjaDasMares.Networking
         {
             "\"Dia 3. Goblins nas pedras. Gente nossa ferida. Seguimos para oeste.\"",
             "\"Dia 4. Um selo preto no chão. O Breu sai dele. Não chegamos perto.\"",
-            "\"Dia 5. O capitão saiu do poço. Recuamos pelos juncos. Quem achar isto: não vá sozinho.\"",
+            "\"Dia 5. O capataz saiu do poço. Recuamos pelos juncos. Quem achar isto: não vá sozinho.\"",
         };
         public static int EstandartesAchados { get { int n = 0; for (int i = 0; i < 3; i++) if (Historia.Feito("m5_e" + i)) n++; return n; } }
         public static readonly Vector3 Chefe = new Vector3(54, 0, -92);
@@ -174,7 +174,7 @@ namespace ForjaDasMares.Networking
         public static readonly Vector3 PedraDoSino = new Vector3(48, 0, -114);
         public static readonly (string id, Vector3 onde, float raio, string texto)[] Pensamentos =
         {
-            ("nas_sino", PedraDoSino, 5, "Esse desenho... parece um sino. Alguém gravou isso com cuidado. E esse peixe do lado... por quê um peixe?"),
+            ("nas_sino", PedraDoSino, 5, "Esse desenho... parece um sino. Alguém gravou isso com cuidado. E essa semente do lado... por quê uma semente?"),
             ("nas_fenda", new Vector3(86, 0, 70), 16, "Isso não é pedra. Está... respirando?"),
             ("nas_queda", new Vector3(40, 0, -128), 9, "Lá embaixo a água some na névoa. Será que dá pra descer?"),
             ("nas_poco", new Vector3(54, 0, -64), 14, "A água aqui é escura como tinta. Fria, mesmo de longe."),
@@ -258,7 +258,7 @@ namespace ForjaDasMares.Networking
             var canto = NascenteDoRio.CantoEm(p, atual);
             if (canto != atual) { atual = canto; if (canto != null) Mostrar(canto.nome, canto.aviso, Cor(canto.tipo)); }
             // The drowned captain: his name the first time you get close.
-            if (!chefeVisto && (hero - NascenteDoRio.Chefe).sqrMagnitude < 20 * 20) { chefeVisto = true; Mostrar("Capitão Afogado", "Tomado pelo Breu · o rio escurece por causa dele", Vermelho, 3.2f); }
+            if (!chefeVisto && (hero - NascenteDoRio.Chefe).sqrMagnitude < 20 * 20) { chefeVisto = true; Mostrar("Capataz Enraizado", "Tomado pelo Breu · o rio escurece por causa dele", Vermelho, 3.2f); }
             // Ambush on the reed path: once, then again a while after all of them fell.
             if (armada && world.Hero.Health.IsAlive && (hero - NascenteDoRio.Emboscada).sqrMagnitude < 6 * 6) StartCoroutine(Emboscar());
             if (!armada)
@@ -556,7 +556,7 @@ namespace ForjaDasMares.Networking
                 {
                     if (Historia.Feito("n1_p" + i)) continue;
                     int k = i;
-                    var peixe = Alvo("PeixeDeLuz" + i, NascenteDoRio.Peixes[i], "Pegar a escama do peixe de luz", new Color(.6f, 1f, .95f), out _);
+                    var peixe = Alvo("PeixeDeLuz" + i, NascenteDoRio.Peixes[i], "Colher a semente de luz", new Color(.6f, 1f, .95f), out _);
                     peixe.Interacting += actor =>
                     {
                         if (!Heroi(actor) || Historia.Feito("n1_p" + k)) return;
@@ -564,7 +564,7 @@ namespace ForjaDasMares.Networking
                         int n = NascenteDoRio.EscamasAchadas;
                         EfeitosDeHabilidade.Explosao(peixe.transform.position + Vector3.up * .3f, .9f, new Color(.6f, 1f, .95f), 20);
                         Recursos.Ganhar(Recursos.EscamaDeLuz, 1, peixe.transform.position);
-                        if (n >= NascenteDoRio.EscamasPedidas) Mostrar("Escamas de luz " + n + "/" + NascenteDoRio.EscamasPedidas, "Volte à Iria, no Refúgio", cobre, 3.5f);
+                        if (n >= NascenteDoRio.EscamasPedidas) Mostrar("Sementes de luz " + n + "/" + NascenteDoRio.EscamasPedidas, "Volte à Iria, no Refúgio", cobre, 3.5f);
                         Sumir(peixe);
                     };
                 }
@@ -740,7 +740,7 @@ namespace ForjaDasMares.Networking
                     ("Olavo", "Para aí. Quem te mandou? A Liga? Fala a verdade, eu sei ler mentira em cara."),
                     (eu, "Ninguém me mandou. Eu só estou passando."),
                     ("Olavo", "Todo mundo só está passando. Até a Liga. Passando e fincando bandeira. Você viu as bandeiras?"),
-                    ("Olavo", "Três! Espalhadas pela Nascente. Marcam o terreno pra tomar depois. E o peixe que brilha nos vaus? Tinta. Deles."),
+                    ("Olavo", "Três! Espalhadas pela Nascente. Marcam o terreno pra tomar depois. E as sementes que brilham nos vaus? Tinta. Deles."),
                     ("Olavo", "Começa pelo acampamento abandonado lá no norte, perto do vau. Eles esqueceram um bilhete. Espião é desleixado."),
                     ("Olavo", "Lê o que está escrito nas três e volta aqui. Baixinho. As árvores escutam."));
                 return;
@@ -755,9 +755,9 @@ namespace ForjaDasMares.Networking
                     Historia.Marcar("n8_feita"); AtualizarSinais();
                     AvisoNaTela.Mostrar("Missão concluída: Os Espiões da Liga · um amuleto torto · +30 de ouro", 4);
                 },
-                    (eu, "Eram de uma patrulha da Liga. Feridos. Um capitão saiu do poço e eles fugiram pelos juncos."),
-                    ("Olavo", "...Um capitão. Do poço. E você acreditou."),
-                    ("Olavo", "(pensa muito) Tá. Tá bom. Faz sentido. Eles mesmos puseram o capitão lá. Pra ninguém chegar perto da nascente."),
+                    (eu, "Eram de uma patrulha da Liga. Feridos. Um capataz saiu do poço e eles fugiram pelos juncos."),
+                    ("Olavo", "...Um capataz. Do poço. E você acreditou."),
+                    ("Olavo", "(pensa muito) Tá. Tá bom. Faz sentido. Eles mesmos puseram o capataz lá. Pra ninguém chegar perto da nascente."),
                     (eu, "Acho que não foi bem isso."),
                     ("Olavo", "É o que eles querem que você ache. Toma: um amuleto. Eu mesmo fiz. Protege de olho grande. E de espião. Às vezes."));
                 return;

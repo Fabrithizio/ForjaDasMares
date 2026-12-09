@@ -18,10 +18,10 @@ namespace ForjaDasMares.Networking
         public static readonly EstacaoAntiga.Canto[] Cantos =
         {
             new EstacaoAntiga.Canto("Praça da Raiz", 0, -6, 14, NascenteDoRio.Tipo.Seguro, "O cristal guarda a vila"),
-            new EstacaoAntiga.Canto("Cais", 24, -40, 10, NascenteDoRio.Tipo.Seguro, "Barcos parados demais para um dia de sol"),
-            new EstacaoAntiga.Canto("Taverna do Sal", -30, 0, 8, NascenteDoRio.Tipo.Seguro, "Cheiro de peixe frito"),
-            new EstacaoAntiga.Canto("Feira", 18, 12, 9, NascenteDoRio.Tipo.Seguro, "Pouco peixe à venda"),
-            new EstacaoAntiga.Canto("Mirante do Farol", 70, -22, 8, NascenteDoRio.Tipo.Calmo, "Lá longe, a luz do farol"),
+            new EstacaoAntiga.Canto("Pontes de Raiz", 24, -40, 10, NascenteDoRio.Tipo.Seguro, "Pontes de raiz vazias demais para um dia de sol"),
+            new EstacaoAntiga.Canto("Taverna da Seiva", -30, 0, 8, NascenteDoRio.Tipo.Seguro, "Cheiro de pão de raiz"),
+            new EstacaoAntiga.Canto("Feira", 18, 12, 9, NascenteDoRio.Tipo.Seguro, "Pouca seiva à venda"),
+            new EstacaoAntiga.Canto("Mirante da Raiz Oca", 70, -22, 8, NascenteDoRio.Tipo.Calmo, "Lá longe, a luz da Raiz Oca"),
             new EstacaoAntiga.Canto("Fim da Linha", -72, 48, 9, NascenteDoRio.Tipo.Calmo, "Onde os trilhos acabam"),
         };
 
@@ -67,10 +67,10 @@ namespace ForjaDasMares.Networking
 
         public static readonly (string id, Vector3 onde, float raio, string texto)[] Pensamentos =
         {
-            ("foz_chegada", new Vector3(-60, 0, 40), 12, "Cheiro de sal. Gaivotas. Do lado de lá, a minha vila também tinha um porto. Bem menor que este."),
-            ("foz_cais", new Vector3(24, 0, -40), 9, "Os barcos estão todos amarrados. Num dia bonito assim, ninguém saiu pra pescar."),
-            ("foz_farol", new Vector3(70, 0, -22), 9, "A luz do farol é bonita. Quente. Dá vontade de ir na direção dela. ...Estranho pensar isso."),
-            ("foz_linha", new Vector3(-72, 0, 48), 8, "As marcas de arrasto terminam aqui, no fim da linha. Depois, só pegadas enormes indo pra praia."),
+            ("foz_chegada", new Vector3(-60, 0, 40), 12, "Cheiro de seiva e de terra molhada. Casas inteiras em cima de raízes. Do lado de lá, a minha vila também tinha uma árvore velha. Bem menor que estas."),
+            ("foz_cais", new Vector3(24, 0, -40), 9, "Os baldes de seiva estão todos pendurados, vazios. Num dia bonito assim, ninguém saiu pra colher."),
+            ("foz_farol", new Vector3(70, 0, -22), 9, "Aquela luz lá longe, no alto da raiz morta, é bonita. Quente. Dá vontade de ir na direção dela. ...Estranho pensar isso."),
+            ("foz_linha", new Vector3(-72, 0, 48), 8, "As marcas de arrasto terminam aqui, no fim da linha. Depois, só pegadas enormes indo pro charco."),
         };
 
         public static float ALinha(Vector2 p) { float best = float.MaxValue; foreach (var t in Trilhos) best = Mathf.Min(best, NascenteDoRio.Distancia(p, t)); return best; }
@@ -204,33 +204,33 @@ namespace ForjaDasMares.Networking
                 {
                     Ouro(80); Historia.Marcar("m11_feita"); Historia.Marcar("m12_aceita"); AtualizarSinais();
                     AvisoNaTela.Mostrar("Missão concluída: Quem Levou o Sino · +80 de ouro", 4);
-                    Mostrar("A Maré dos Afogados", "Nova missão · o Capitão Afogado, na Costa (sudoeste)", Saque.Principal, 3.8f);
+                    Mostrar("Os Enraizados do Charco", "Nova missão · o Capataz Enraizado, no Charco (sudoeste)", Saque.Principal, 3.8f);
                 },
                     ("Ivo", "Sino? (cospe no chão) Não fala essa palavra alto aqui, não."),
-                    (eu, "Alguém arrastou um sino pela linha até a Foz. Você viu?"),
+                    (eu, "Alguém arrastou um sino pela linha até o Mangue. Você viu?"),
                     ("Ivo", "Vi. Eu e mais ninguém, porque só eu estava acordado. Faz umas semanas."),
-                    ("Ivo", "Um homem do tamanho de uma porta de igreja. Pele cinza, rachada, igual pedra de maré baixa. O sino nas costas, preso com corrente."),
-                    ("Ivo", "Desceu a praia e entrou no mar. Andando. Foi pro farol, lá longe, no meio dos navios afundados."),
-                    ("Ivo", "Desde então, toda noite, o sino toca lá. Três vezes. E a luz do farol chama os barcos... direto pras pedras."),
-                    (eu, "Como eu chego no farol?"),
-                    ("Ivo", "Tem um caminho de pedra pelo Cemitério de Navios, a leste. Só aparece na maré baixa."),
-                    ("Ivo", "Só que a maré não baixa mais. Os afogados seguram ela. O capitão deles fica no navio grande da Costa, a sudoeste."),
-                    ("Ivo", "Derruba o capitão e a maré desce. Aí você vai até o farol. E se voltar de lá, eu te pago uma sopa."));
+                    ("Ivo", "Um homem do tamanho de uma porta de igreja. Pele que nem casca, rachada, com galho saindo dos ombros. O sino nas costas, preso com raiz."),
+                    ("Ivo", "Desceu pelo charco, andando no meio do Breu como se fosse água rasa. Foi pra Raiz Oca, lá longe, no meio do Emaranhado."),
+                    ("Ivo", "Desde então, toda noite, o sino toca lá. Três vezes. E aquela luz chama quem olha... direto pro Emaranhado. Quem vai, não volta."),
+                    (eu, "Como eu chego na Raiz Oca?"),
+                    ("Ivo", "Tem um caminho de raízes pelo Emaranhado, a leste. Só se abre quando o Breu recua."),
+                    ("Ivo", "Só que o Breu não recua mais. Os Enraizados seguram ele. O capataz deles fica no tronco caído do Charco, a sudoeste."),
+                    ("Ivo", "Derruba o capataz e o Breu recua. Aí você vai até a Raiz Oca. E se voltar de lá, eu te pago uma sopa."));
                 return;
             }
-            if (Historia.Feito("m12_feita")) { ConversaDeCampo.Abrir(null, ("Ivo", "A maré desceu! O caminho de pedra apareceu, a leste. ...Vai lá, então. Eu fico aqui torcendo. De longe.")); return; }
-            if (Historia.Feito("m11_feita")) { ConversaDeCampo.Abrir(null, ("Ivo", "O capitão dos afogados fica no navio grande da Costa. Saída sudoeste, pela praia.")); return; }
-            ConversaDeCampo.Abrir(null, ("Ivo", "Hoje não tem peixe. Volta amanhã. Ou depois. Ou quando a luz daquele farol apagar."));
+            if (Historia.Feito("m12_feita")) { ConversaDeCampo.Abrir(null, ("Ivo", "O Breu recuou! O caminho de raízes se abriu, a leste. ...Vai lá, então. Eu fico aqui torcendo. De longe.")); return; }
+            if (Historia.Feito("m11_feita")) { ConversaDeCampo.Abrir(null, ("Ivo", "O capataz dos Enraizados fica no tronco caído do Charco. Saída sudoeste.")); return; }
+            ConversaDeCampo.Abrir(null, ("Ivo", "Hoje não tem seiva. Volta amanhã. Ou depois. Ou quando aquela luz lá longe apagar."));
         }
 
         // Marta: runs the tavern; hears everything, tells it with gusto.
         void FalarComMarta()
         {
             if (Historia.Feito("m12_aceita") && !Historia.Feito("m12_feita"))
-            { ConversaDeCampo.Abrir(null, ("Marta", "O Ivo te mandou atrás do capitão afogado? Aquele velho... Leva uma poção a mais. Eu cobro depois.")); return; }
+            { ConversaDeCampo.Abrir(null, ("Marta", "O Ivo te mandou atrás do capataz do Charco? Aquele velho... Leva uma poção a mais. Eu cobro depois.")); return; }
             ConversaDeCampo.Abrir(null,
-                ("Marta", "Bem-vindo à Taverna do Sal! Peixe frito tem. Peixe fresco... faz tempo que não."),
-                ("Marta", "Desde que aquele sino começou a tocar no farol, ninguém sai de barco. Quem saiu, não voltou."),
+                ("Marta", "Bem-vindo à Taverna da Seiva! Pão de raiz tem. Seiva fresca... faz tempo que não."),
+                ("Marta", "Desde que aquele sino começou a tocar na Raiz Oca, ninguém sai pra colher. Quem saiu, não voltou."),
                 ("Marta", "A Raiz-Mãe da praça ainda funciona, graças à teia. Toca nela que ela guarda você."));
         }
 

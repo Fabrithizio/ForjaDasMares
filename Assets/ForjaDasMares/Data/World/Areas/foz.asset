@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: foz
   m_EditorClassIdentifier: ForjaDasMares.Networking::ForjaDasMares.Networking.RegionDefinition
   regionId: foz
-  displayName: Vila da Foz
+  displayName: Vila do Mangue
   refuge: {x: -6, y: 0.1, z: 4}
   portal: {x: 0, y: -500, z: 0}
   route:

@@ -21,11 +21,11 @@ namespace ForjaDasMares.Networking
         public const string Cena = "Area_Cemiterio";
         public static readonly EstacaoAntiga.Canto[] Cantos =
         {
-            new EstacaoAntiga.Canto("Praia do Cemitério", -90, 0, 12, NascenteDoRio.Tipo.Seguro, "Cem navios e nenhum marinheiro"),
-            new EstacaoAntiga.Canto("Cascos Encalhados", -62, 30, 13, NascenteDoRio.Tipo.Perigo, "Os cascos rangem sozinhos"),
-            new EstacaoAntiga.Canto("Mastros Partidos", -56, -30, 13, NascenteDoRio.Tipo.Perigo, "Uma floresta de mastros mortos"),
-            new EstacaoAntiga.Canto("Caminho de Pedra", 15, 0, 6, NascenteDoRio.Tipo.Calmo, "Só aparece na maré baixa"),
-            new EstacaoAntiga.Canto("Ilha do Farol", 70, 0, 24, NascenteDoRio.Tipo.Chefe, "A luz que mente"),
+            new EstacaoAntiga.Canto("Entrada do Emaranhado", -90, 0, 12, NascenteDoRio.Tipo.Seguro, "Cem raízes mortas e nenhum pássaro"),
+            new EstacaoAntiga.Canto("Raízes Retorcidas", -62, 30, 13, NascenteDoRio.Tipo.Perigo, "As raízes rangem sozinhas"),
+            new EstacaoAntiga.Canto("Troncos Partidos", -56, -30, 13, NascenteDoRio.Tipo.Perigo, "Uma floresta de troncos mortos"),
+            new EstacaoAntiga.Canto("Caminho de Raízes", 15, 0, 6, NascenteDoRio.Tipo.Calmo, "Só se abre quando o Breu recua"),
+            new EstacaoAntiga.Canto("Raiz Oca", 70, 0, 24, NascenteDoRio.Tipo.Chefe, "A luz que mente"),
         };
 
         public static readonly Vector2[] Contorno =
@@ -69,9 +69,9 @@ namespace ForjaDasMares.Networking
 
         public static readonly (string id, Vector3 onde, float raio, string texto)[] Pensamentos =
         {
-            ("cem_chegada", new Vector3(-100, 0, 0), 12, "Daqui dá pra ouvir o farol. Não a luz. O vento batendo no sino, devagar, como quem respira."),
-            ("cem_cascos", new Vector3(-62, 0, 30), 12, "Cada casco desses tinha um nome escrito. O sal comeu todos."),
-            ("cem_caminho", new Vector3(10, 0, 0), 8, "As pedras ainda estão molhadas. Ontem estavam debaixo d'água."),
+            ("cem_chegada", new Vector3(-100, 0, 0), 12, "Daqui dá pra ouvir a Raiz Oca. Não a luz. O vento batendo no sino lá dentro, devagar, como quem respira."),
+            ("cem_cascos", new Vector3(-62, 0, 30), 12, "Cada raiz dessas já foi uma árvore viva. O Breu comeu todas por dentro."),
+            ("cem_caminho", new Vector3(10, 0, 0), 8, "As raízes ainda estão sujas de Breu. Ontem estavam debaixo dele."),
             ("cem_ilha", new Vector3(50, 0, 0), 10, "Ele está lá em cima. Enorme. E o sino nas costas dele... é o sino da Estação."),
         };
 
@@ -112,7 +112,7 @@ namespace ForjaDasMares.Networking
             // The tide: the stone path is under water until the Capitão Afogado falls (mission 12).
             var mare = GameObject.Find("MareAlta");
             if (mare != null) mare.SetActive(!Historia.Feito("m12_feita"));
-            if (!Historia.Feito("m12_feita")) Mostrar("Maré alta", "O caminho de pedra está debaixo d'água", RusticHudTheme.Gold, 4f);
+            if (!Historia.Feito("m12_feita")) Mostrar("Raízes fechadas", "O Breu cobre o caminho de raízes", RusticHudTheme.Gold, 4f);
             Arena();
         }
         void OnDestroy()
@@ -214,7 +214,7 @@ namespace ForjaDasMares.Networking
                     elo.GetComponent<Renderer>().sharedMaterial = pm;
                 }
                 var col = go.AddComponent<CapsuleCollider>(); col.radius = .8f; col.height = 2.4f; col.center = Vector3.up * 1.2f; WorldClickTarget.Atravessavel(col);
-                var t = go.AddComponent<WorldClickTarget>(); t.Configure("Quebrar a corrente", 3f);
+                var t = go.AddComponent<WorldClickTarget>(); t.Configure("Partir a raiz", 3f);
                 t.Interacting += actor => { if (Heroi(actor)) QuebrarCorrente(k); };
                 WorldClickTarget.Extras.Add(t); alvos.Add(t);
                 correntes[i] = go;
@@ -239,7 +239,7 @@ namespace ForjaDasMares.Networking
             facho.gameObject.SetActive(ativa && !luzApagada);
             if (luzDoFarol != null) luzDoFarol.intensity = luzApagada ? 0 : 3 + Mathf.Sin(Time.time * .9f) * 1.2f;
             if (!ativa) { if (contagem != null && badalada == 0) contagem.text = ""; if (proximaBadalada == 0) return; ResetarLuta(); return; }
-            if (proximaBadalada == 0) { proximaBadalada = Time.time + 18; proximaOnda = Time.time + 6; proximaMare = Time.time + 60; Mostrar("O Faroleiro", "Bento, o guardião da luz · tomado pelo Breu", Vermelho, 3.6f); }
+            if (proximaBadalada == 0) { proximaBadalada = Time.time + 18; proximaOnda = Time.time + 6; proximaMare = Time.time + 60; Mostrar("Bento, o Enraizado", "o guardião da Raiz Oca · tomado pelo Breu", Vermelho, 3.6f); }
             var vida = world.Hero.Health;
 
             // 1) The beam: it burns whoever stands in it in the open.
@@ -250,7 +250,7 @@ namespace ForjaDasMares.Networking
                 if (paraHeroi.magnitude < 34 && Vector3.Angle(facho.forward, paraHeroi) < 8 && !Coberto(hero, facho.position + Vector3.up * 14))
                 {
                     if (Time.time > curaAte) { curaAte = Time.time + .5f; vida.ApplyPeriodicDamage(Mathf.Max(1, Mathf.RoundToInt(vida.Maximum * .03f)), "Luz do farol"); }
-                    if (Time.time > avisoLuzAte) { avisoLuzAte = Time.time + 8; AvisoNaTela.Mostrar("A luz queima. Sai dela! Atrás das pedras, debaixo dos cascos.", 2.5f); }
+                    if (Time.time > avisoLuzAte) { avisoLuzAte = Time.time + 8; AvisoNaTela.Mostrar("A luz queima. Sai dela! Atrás das pedras, debaixo dos arcos de raiz.", 2.5f); }
                 }
             }
 
@@ -265,7 +265,7 @@ namespace ForjaDasMares.Networking
                     float ang = Random.Range(0f, Mathf.PI * 2); var at = new Vector3(CemiterioDeNavios.Ilha.x + Mathf.Cos(ang) * 20, 0, CemiterioDeNavios.Ilha.y + Mathf.Sin(ang) * 20);
                     var a = world.Enemies.TrySpawn(marujo, Chao(at)); if (a != null) afogados.Add(a);
                 }
-                if (afogados.Count > 0) AvisoNaTela.Mostrar("Afogados saem da água. Enquanto viverem, ele se cura.", 2.5f);
+                if (afogados.Count > 0) AvisoNaTela.Mostrar("Enraizados brotam do Breu. Enquanto viverem, ele se cura.", 2.5f);
             }
             if (afogados.Count > 0 && !sinoCaiu && Time.time > curaAte + .5f && Time.frameCount % 60 == 0)
                 faroleiro.Health.Heal(Mathf.RoundToInt(faroleiro.Health.Maximum * .012f * afogados.Count));
@@ -283,7 +283,7 @@ namespace ForjaDasMares.Networking
                     if (!Protegido(hero)) { vida.PerderVida(vida.Current, true); AvisoNaTela.Mostrar("O som atravessou tudo. ...No aberto, ninguém aguenta a terceira.", 4); }
                     foreach (var c in circulos) if (c != null) Destroy(c); circulos.Clear();
                     proximaBadalada = Time.time + 22; janelaCorrentes = Time.time + 6;
-                    if (System.Array.Exists(quebrada, q => !q)) Mostrar("As correntes brilham!", "Quebre-as agora (alguns segundos)", Luz, 3f);
+                    if (System.Array.Exists(quebrada, q => !q)) Mostrar("As raízes do sino brilham!", "Parta-as agora (alguns segundos)", Luz, 3f);
                     StartCoroutine(Apagar(contagem, 1.2f));
                 }
             }
@@ -296,7 +296,7 @@ namespace ForjaDasMares.Networking
                 }
 
             // 4) The tide: every minute it rises for twenty seconds (more drowned).
-            if (Time.time > proximaMare) { proximaMare = Time.time + 60; mareAte = Time.time + 20; Mostrar("A maré sobe", "Mais afogados vêm com ela", Perigo, 3f); }
+            if (Time.time > proximaMare) { proximaMare = Time.time + 60; mareAte = Time.time + 20; Mostrar("O Breu sobe", "Mais Enraizados vêm com ele", Perigo, 3f); }
             if (mar != null) mar.position = Vector3.MoveTowards(mar.position, new Vector3(mar.position.x, marY + (Time.time < mareAte ? .35f : 0), mar.position.z), Time.deltaTime * .3f);
         }
 
@@ -337,7 +337,7 @@ namespace ForjaDasMares.Networking
                 var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); m.SetColor("_BaseColor", new Color(.95f, .95f, .9f)); c.GetComponent<Renderer>().sharedMaterial = m;
                 circulos.Add(c);
             }
-            AvisoNaTela.Mostrar("Ele ergue os braços. Círculos de sal no chão... ou debaixo de um casco!", 3);
+            AvisoNaTela.Mostrar("Ele ergue os braços. Círculos de raiz viva no chão... ou debaixo de um arco de raiz!", 3);
         }
 
         void QuebrarCorrente(int i)
@@ -347,7 +347,7 @@ namespace ForjaDasMares.Networking
             quebrada[i] = true; correntes[i].SetActive(false);
             EfeitosDeHabilidade.Explosao(correntes[i].transform.position + Vector3.up, 1.2f, Luz, 20);
             int restam = 0; foreach (var q in quebrada) if (!q) restam++;
-            if (restam > 0) { Mostrar("Corrente quebrada", restam + " de 4 ainda presas", Luz, 2.5f); return; }
+            if (restam > 0) { Mostrar("Raiz partida", restam + " de 4 ainda presas", Luz, 2.5f); return; }
             // All four: the bell falls. He is stunned, the drowned stop healing him, the light goes out.
             sinoCaiu = true; luzApagada = true;
             faroleiro.Health.Stun(8);
@@ -402,12 +402,12 @@ namespace ForjaDasMares.Networking
                 Historia.Marcar("m13_sino");
                 Mostrar("O sino da Estação", "Leve-o à Raiz-Mãe da Estação Antiga", Saque.Principal, 4.5f);
             },
-                ("Bento", "(a pele cinza racha e cai em pedaços. Por baixo, um velho magro, de olhos claros, tremendo de frio)"),
-                ("Bento", "...Que barulho é esse? Ah. É o mar. Faz tanto tempo que eu não ouvia o mar sem o sino por cima."),
-                (eu, "Você é o Faroleiro."),
+                ("Bento", "(a casca racha e cai em pedaços, as raízes soltam dos ombros. Por baixo, um velho magro, de olhos claros, tremendo de frio)"),
+                ("Bento", "...Que barulho é esse? Ah. É o vento nas folhas. Faz tanto tempo que eu não ouvia folha nenhuma sem o sino por cima."),
+                (eu, "Você é quem guardava a Raiz Oca."),
                 ("Bento", "Bento. Era esse o nome. O Amaro me deixou a luz quando subiu no último trem. 'Não deixa ela apagar.' Eu não deixei."),
-                ("Bento", "Aí veio a escuridão pelas pedras. Ela entrou devagar. Dizia que a luz era pouca. Que eu precisava de um sino pra chamar os barcos."),
-                ("Bento", "Eu fui buscar o sino da Estação. E toquei. E os barcos vieram... direto pras pedras. Toda noite. Eu não conseguia parar."),
+                ("Bento", "Aí veio a escuridão pelas raízes. Ela entrou devagar. Dizia que a luz era pouca. Que eu precisava de um sino pra chamar quem estava perdido."),
+                ("Bento", "Eu fui buscar o sino da Estação. E toquei. E eles vieram... direto pro Emaranhado. Toda noite. Eu não conseguia parar."),
                 (eu, "Foi esse sino que me puxou pra cá. Três badaladas, de noite."),
                 ("Bento", "(olha pra você por muito tempo) ...Não, filho. Eu toquei. Mas não fui eu quem te chamou."),
                 ("Bento", "Quem chama mora lá em cima. No Sino Primeiro, nos picos. Eu só fazia eco. Toda badalada minha respondia a uma dele."),

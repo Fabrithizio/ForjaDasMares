@@ -118,12 +118,16 @@ namespace ForjaDasMares
             try { ApplyDamage(damage); }
             finally { PeriodicDamageLabel = null; }
         }
+        HeroCombat heroi;
         public bool ApplyDamage(int damage) => ApplyDamage(damage, false);
         bool ApplyDamage(int damage, bool critical)
         {
             if(damage<=0||current<=0)return false;if(dodgeSource!=null&&dodgeSource.IsInvulnerable){dodgeSource.ConfirmPerfectDodge();return false;}
             var shield=GetComponent<EstadosDeCombate>();if(shield!=null){damage=shield.Absorve(damage);if(damage<=0){Changed?.Invoke();return true;}}
             int finalDamage = ProgressionStats.MitigatedDamage(damage,armor*(GetComponent<CombatAilments>()?.DefenseScale??1)*(shield!=null?shield.Armadura:1),Mathf.Max(protectionTime>0?protection:0,GetComponent<CombatBuildEffects>()?.Shelter??0));
+            // 09/12/2026: a hero with a close-combat weapon takes less damage (JeitoDaArma).
+            if (heroi == null) heroi = GetComponent<HeroCombat>();
+            if (heroi != null && !heroi.RangedWeapon) finalDamage = Mathf.Max(1, Mathf.RoundToInt(finalDamage * (1f - JeitoDaArma.PertoMenosDano)));
             // Coração de Pedra: nothing gets through while it lasts; it is kept for later (half of it, at the end).
             if (shield != null && shield.Pedra) { shield.GuardarNaPedra(finalDamage); DamageTaken?.Invoke(this, 0, critical); Changed?.Invoke(); return true; }
             int lost = Mathf.Min(current, finalDamage);

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ForjaDasMares.Networking
 {
@@ -14,10 +15,19 @@ namespace ForjaDasMares.Networking
     {
         // 08/12/2026 (Fabricio): no bell on the life ring, on PC or phone
         const bool ComSino = false;
-        public const float Furo = 128, Dentro0 = 140, Dentro1 = 178, Fora0 = 190, Fora1 = 232;
+        // With the painted art (Resources/HUD/Madeira, 08/12/2026) the ring is PC01_Anel; the radii below were measured on it
+        // (in a 512 px scale). Without it, the ring drawn in code.
+        public static Texture2D Arte(string nome) => Resources.Load<Texture2D>("HUD/Madeira/" + nome);
+        static int temArte = -1;
+        public static bool ComArte { get { if (temArte < 0) temArte = Arte("PC01_Anel") != null ? 1 : 0; return temArte == 1; } }
+        public static float Furo => ComArte ? 134 : 128;
+        public static float Dentro0 => ComArte ? 149 : 140;
+        public static float Dentro1 => ComArte ? 170 : 178;
+        public static float Fora0 => ComArte ? 199 : 190;
+        public static float Fora1 => ComArte ? 221 : 232;
         static Texture2D anel, enfeites, placa, plaquinha, selo;
         // the bell and the knob in a texture of their own, drawn over the bars (the life bar runs under the bell)
-        public static Texture2D Enfeites() { if (enfeites == null) enfeites = Desenhar(true, "HudEnfeites"); return enfeites; }
+        public static Texture2D Enfeites() { if (ComArte) return null; if (enfeites == null) enfeites = Desenhar(true, "HudEnfeites"); return enfeites; }
 
         static readonly Color Madeira = new Color(.46f, .29f, .15f), MadeiraEscura = new Color(.27f, .16f, .08f);
         static readonly Color OuroClaro = new Color(1f, .87f, .5f), OuroEscuro = new Color(.62f, .41f, .15f), Cano = new Color(.07f, .045f, .03f);
@@ -33,6 +43,7 @@ namespace ForjaDasMares.Networking
 
         public static Texture2D Anel()
         {
+            var arte = Arte("PC01_Anel"); if (arte != null) return arte;
             if (anel == null) anel = Desenhar(false, "HudAnel"); return anel;
         }
         static Texture2D Desenhar(bool soEnfeites, string nome)
@@ -108,6 +119,7 @@ namespace ForjaDasMares.Networking
 
         public static Texture2D Plaquinha()
         {
+            var arte = Arte("PC03_PlaquinhaNivel"); if (arte != null) return arte;
             if (plaquinha != null) return plaquinha;
             const int w = 160, h = 64; var px = new Color[w * h];
             for (int y = 0; y < h; y++)
@@ -139,6 +151,25 @@ namespace ForjaDasMares.Networking
                     px[y * n + x] = cor;
                 }
             selo = Fazer(px, n, n, "HudSelo"); return selo;
+        }
+
+        // A painted piece cut in nine (corners keep their size, the middle stretches): borda in pixels of the art,
+        // escala = how big the art's pixels show on the HUD (0.5 = half).
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> fatias = new System.Collections.Generic.Dictionary<string, Sprite>();
+        public static Image Peca(RectTransform r, string nome, Vector4 borda, float escala)
+        {
+            var t = Arte(nome); if (t == null) return null;
+            string chave = nome + borda;
+            if (!fatias.TryGetValue(chave, out var sp) || sp == null)
+            { sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect, borda); fatias[chave] = sp; }
+            var img = r.gameObject.AddComponent<Image>(); img.sprite = sp; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1f / Mathf.Max(.01f, escala); img.raycastTarget = false;
+            return img;
+        }
+        public static RawImage Figura(RectTransform pai, string nome, string arte, Vector2 ancora, Vector2 pos, Vector2 tam)
+        {
+            var t = Arte(arte); if (t == null) return null;
+            var r = RusticHudTheme.Rect(pai, nome, ancora, pos, tam);
+            var img = r.gameObject.AddComponent<RawImage>(); img.texture = t; img.raycastTarget = false; return img;
         }
 
         static Texture2D Fazer(Color[] px, int w, int h, string nome)
