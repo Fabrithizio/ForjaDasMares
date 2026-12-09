@@ -184,7 +184,7 @@ namespace ForjaDasMares.Networking
             Health.DamageTaken += DanoNaMontaria;
             regionalInventory=GetComponent<RegionalInventory>();
             hero.GetComponent<ArenaInput>().Desktop?.ConfigureAutoAim(enemies);
-            var quality=follow.GetComponent<PresentationQuality>();if(quality!=null)quality.Configure(follow.GetComponent<Camera>());
+            var quality=follow.GetComponent<PresentationQuality>()??follow.gameObject.AddComponent<PresentationQuality>();quality.Configure(follow.GetComponent<Camera>()); // 04/12: scenes without it could not change the graphics mode
             follow.UseRpgFraming();
             int heroClass = CampaignHome.CharacterClass;
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -398,13 +398,26 @@ namespace ForjaDasMares.Networking
             for(int c=0;c<residents.Length;c++)for(int i=0;i<residents[c].Length;i++)
             {
                 timers[c][i]=Mathf.Max(0,timers[c][i]-elapsed);
+                // 04/12/2026: the open areas are big now (the Nascente is ~250 × 290 m). A creature left far behind (over
+                // 100 m) and not hurt goes back to the pool, so the camps near the player always have creatures to use;
+                // it comes back when the player returns.
+                if(residents[c][i]!=null&&!IsCatacombInstance&&residents[c][i].IsAlive&&residents[c][i].Health.Current>=residents[c][i].Health.Maximum&&DistanciaAoJogador(residents[c][i].transform.position)>100*100)
+                {var longe=residents[c][i];ownership.Remove(longe);residents[c][i]=null;longe.Recycle();continue;}
                 if(residents[c][i]!=null||timers[c][i]>0 || (IsCatacombInstance && firstDefeated[c][i]))continue;
                 // The boss of the room only arrives after its guards fall.
                 if(IsCatacombInstance&&definition.camps[c].enemies[i]!=null&&definition.camps[c].enemies[i].kind==EnemyKind.Boss&&firstKills[c]<GuardsOf(c))continue;
-                var data=definition.camps[c];var point=data.spawns[i%data.spawns.Length];float distance=(hero.transform.position-point).sqrMagnitude;
+                var data=definition.camps[c];var point=data.spawns[i%data.spawns.Length];float distance=DistanciaAoJogador(point);
                 if(distance>75*75||(!IsCatacombInstance&&distance<8*8))continue;
                 var actor=enemies.TrySpawn(data.enemies[i],point);if(actor!=null){residents[c][i]=actor;ownership[actor]=c;}
             }
+        }
+        // Square of the distance to the nearest player of the channel (all the players when there is a party: the same
+        // rule works on the server, where creatures only rest when nobody is near them).
+        float DistanciaAoJogador(Vector3 p)
+        {
+            var near=enemies.Party!=null?enemies.Party.Nearest(p):hero.Health;
+            var at=near!=null?near.transform.position:hero.transform.position;
+            return (at-p).sqrMagnitude;
         }
         public string InteractionHint => IsCatacombInstance && PortalReady ? "F · Abrir cartas" : NearbyGold() is WorldClickTarget pile ? "F · "+pile.Label : mapStation != null && mapStation.InRange(hero.transform) ? "F · Raiz-Mãe do Refúgio (mapa)" : catacombAltar != null && catacombAltar.InRange(hero.transform) ? "F · Altar das Catacumbas" : RefugeDistance<5&&CanRest?"F · Descansar no refúgio":Vector3.Distance(hero.transform.position,definition.portal)<5?(PortalReady?(IsCatacombInstance?"F · Escolher carta":"F · Entrar nos desafios"):"Investigue os três acampamentos para abrir o portal"):"";
         public void Interact()
@@ -519,24 +532,36 @@ namespace ForjaDasMares.Networking
                 var p = mapStation.transform.position;
                 if (raizAchada)
                 {
-                    var c = raizBounds.center; float reach = Mathf.Max(raizBounds.extents.x,raizBounds.extents.z) + 1.5f;
+                    var c = raizBounds.center; float baseReach = Mathf.Max(raizBounds.extents.x,raizBounds.extents.z);
                     var plaza = new Vector3(-c.x,0,-c.z).normalized;
-                    var tries = new[] { Vector3.back, plaza, (Vector3.back + plaza).normalized, Vector3.right, Vector3.left, Vector3.forward };
+                    var tries = new[] { Vector3.back, plaza, (Vector3.back + plaza).normalized, Vector3.right, Vector3.left, (Vector3.back + Vector3.right).normalized, (Vector3.back + Vector3.left).normalized, Vector3.forward };
+                    // 08/12/2026: farther out step by step (the roots spread wide: the hero still arrived half stuck in them).
+                    foreach (float extra in new[] { 2.5f, 4f, 6f })
                     foreach (var dir in tries)
                     {
                         if (dir.sqrMagnitude < .01f) continue;
-                        var at = new Vector3(c.x,p.y,c.z) + dir * reach;
-                        if (!UnityEngine.AI.NavMesh.SamplePosition(at,out var near,2f,UnityEngine.AI.NavMesh.AllAreas)) continue;
+                        var at = new Vector3(c.x,p.y,c.z) + dir * (baseReach + extra);
+                        if (!UnityEngine.AI.NavMesh.SamplePosition(at,out var near,1.5f,UnityEngine.AI.NavMesh.AllAreas)) continue;
                         var flat = new Vector2(near.position.x - c.x, near.position.z - c.z);
                         if (Mathf.Abs(flat.x) < raizBounds.extents.x + .4f && Mathf.Abs(flat.y) < raizBounds.extents.z + .4f) continue; // inside the building
-                        // Room for the hero (and the mount): nothing solid within 1.2 m.
-                        var foot = near.position + Vector3.up * .5f;
-                        if (Physics.CheckCapsule(foot, foot + Vector3.up * 1.2f, 1.2f, (1 << 0) | (1 << 9), QueryTriggerInteraction.Ignore)) continue;
+                        if (!Livre(near.position)) continue;
                         return near.position;
                     }
                 }
                 return UnityEngine.AI.NavMesh.SamplePosition(p,out var hit,4,UnityEngine.AI.NavMesh.AllAreas) ? hit.position : p;
             }
+        }
+        // Room for the hero (and the mount): nothing solid (roots, walls, props) within 1.2 m; the ground itself does not count.
+        bool Livre(Vector3 pe)
+        {
+            var foot = pe + Vector3.up * .45f;
+            foreach (var col in Physics.OverlapCapsule(foot, foot + Vector3.up * 1.2f, 1.2f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (col is TerrainCollider || col.transform.IsChildOf(hero.transform)) continue;
+                if (col.gameObject.layer == 8 && col.bounds.max.y < pe.y + .35f) continue; // flat ground pieces
+                return false;
+            }
+            return true;
         }
         WorldClickTarget BuildMapStation()
         {

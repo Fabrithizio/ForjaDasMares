@@ -87,6 +87,9 @@ namespace ForjaDasMares
             {
                 bool sentenca = T("couraca.g2");
                 float s = sentenca ? 10 : T("couraca.m1") ? 7 : 5;
+                // 04/12/2026 (Fabricio): on bosses and mini-bosses the armour still drops 75%, but for 30% less time.
+                var chefe = target.GetComponent<EnemyActor>()?.Profile;
+                if (chefe != null && (chefe.kind == EnemyKind.Boss || chefe.boss != null || chefe.miniboss)) s *= .7f;
                 var e = EstadosDeCombate.Of(target);
                 e.QuebrarCouraca(source, s, .75f, T("couraca.g1"));
                 if (sentenca) e.Sentenciar(s);
@@ -528,7 +531,8 @@ namespace ForjaDasMares
         public static Vector3 Livre(HeroCombat c, Vector3 p)
         {
             var feet = c.transform.position;
-            int mask = c.WallMask | c.TargetMask;
+            // + the deep water (layer "Water", 04/12/2026): jumps may cross a river, never land in it.
+            int mask = c.WallMask | c.TargetMask | (1 << 4);
             var volta = feet - p; volta.y = 0; float total = volta.magnitude;
             var passo = total > .01f ? volta / total : Vector3.zero;
             for (float andado = 0; andado <= total + .01f; andado += .4f)
@@ -749,6 +753,16 @@ namespace ForjaDasMares
             id == "couraca" || id == "salto" || id == "parede" ? 3 :
             id == "corrente" || id == "sopro" || id == "redemoinho" ? 2 :
             id == "marca" || id == "bolha" || id == "gelo" || id == "investida" ? 1 : 0;
+        // Style of each ability (04/12/2026): how the backpack groups them so the player can build the kit.
+        // 0 Dano · 1 Controle · 2 Movimento · 3 Defesa · 4 Apoio (cura e enfraquecer) · 5 Secreta.
+        public static int Estilo(string id) =>
+            Raridade(id) == 5 ? 5 :
+            id == "brasa" || id == "marca" || id == "encantar" ? 0 :
+            id == "raizes" || id == "corrente" || id == "redemoinho" || id == "sopro" ? 1 :
+            id == "investida" || id == "salto" ? 2 :
+            id == "bolha" || id == "gelo" || id == "parede" ? 3 : 4;
+        public static readonly string[] NomesDeEstilo = { "Dano", "Controle", "Movimento", "Defesa", "Apoio", "Secreta" };
+        public static bool Secreta(string id) => Raridade(id) == 5;
         public static readonly string[] NomesDeRaridade = { "Comum", "Incomum", "Rara", "Épica", "Lendária", "Secreta" };
         public static readonly Color[] CoresDeRaridade =
         {
@@ -900,7 +914,7 @@ namespace ForjaDasMares
         {
             var to = from + f * distance;
             if (Physics.Linecast(from, to, out var hit, c.WallMask, QueryTriggerInteraction.Ignore)) to = hit.point - f * .5f;
-            if (Physics.Raycast(to + Vector3.up * 2, Vector3.down, out var ground, 6, ~0, QueryTriggerInteraction.Ignore)) to.y = ground.point.y; else to.y = c.transform.position.y;
+            if (Physics.Raycast(to + Vector3.up * 2, Vector3.down, out var ground, 6, ~(1 << 4), QueryTriggerInteraction.Ignore)) to.y = ground.point.y; // not on top of the invisible deep-water blocks else to.y = c.transform.position.y;
             return to;
         }
         static readonly Collider[] perto = new Collider[48];

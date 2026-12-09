@@ -68,8 +68,29 @@ namespace ForjaDasMares.Networking
             var color = Raridade(item.rarity);
             var root = new GameObject("Saque_" + d.itemId); root.transform.position = at;
             var visual = new GameObject("Visual").transform; visual.SetParent(root.transform, false);
-            Peca(visual, PrimitiveType.Cube, new Vector3(0, .1f, 0), new Vector3(0, 25, 0), new Vector3(.36f, .2f, .26f), new Color(.42f, .27f, .14f));
-            Peca(visual, PrimitiveType.Cube, new Vector3(0, .23f, 0), new Vector3(0, 25, 0), new Vector3(.38f, .07f, .28f), color);
+            // 08/12/2026 (Fabricio): each KIND of piece has its own standard look on the ground (one for close weapons,
+            // one for distance weapons, one for armour, helmets, trousers, gloves, boots, mantles, rings, necklaces); only
+            // the glowing rim behind it and the beam change with the rarity. What it really is shows in the backpack.
+            var padrao = Padrao(inventory.Catalog, d);
+            if (padrao != null && padrao.icon != null)
+            {
+                var figura = new GameObject("Figura"); figura.transform.SetParent(visual, false); figura.transform.localPosition = Vector3.up * .55f;
+                var sr = figura.AddComponent<SpriteRenderer>(); sr.sprite = padrao.icon; sr.sortingOrder = 5;
+                float lado = Mathf.Max(padrao.icon.bounds.size.x, padrao.icon.bounds.size.y); figura.transform.localScale = Vector3.one * (.6f / Mathf.Max(.01f, lado));
+                figura.AddComponent<OlharCamera>();
+                // the rim: a glowing disc in the rarity's colour right behind the picture
+                var aro = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(aro.GetComponent<Collider>()); aro.name = "Aro";
+                aro.transform.SetParent(figura.transform, false); aro.transform.localPosition = new Vector3(0, 0, .02f); aro.transform.localScale = Vector3.one * lado * 1.25f;
+                var ar = aro.GetComponent<Renderer>(); ar.sharedMaterial = EfeitosDeHabilidade.Brilho; ar.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var corAro = color; corAro.a = .55f + .1f * (int)item.rarity; var bloco = new MaterialPropertyBlock(); bloco.SetColor("_BaseColor", corAro); ar.SetPropertyBlock(bloco);
+                Peca(visual, PrimitiveType.Cylinder, new Vector3(0, .02f, 0), Vector3.zero, new Vector3(.55f, .01f, .55f), color);
+            }
+            else
+            {
+                Peca(visual, PrimitiveType.Cube, new Vector3(0, .1f, 0), new Vector3(0, 25, 0), new Vector3(.36f, .2f, .26f), new Color(.42f, .27f, .14f));
+                Peca(visual, PrimitiveType.Cube, new Vector3(0, .23f, 0), new Vector3(0, 25, 0), new Vector3(.38f, .07f, .28f), color);
+            }
+            Feixe(root.transform, color, item.rarity);
             var chao = root.AddComponent<SaqueNoChao>(); chao.Brilho(visual, color);
             // A PERFECT roll (02/12/2026) shines even when common: a white-gold column and the word on the name.
             string rotulo = Atributos.RotuloDaQualidade(Atributos.Qualidade(d, item));
@@ -125,6 +146,36 @@ namespace ForjaDasMares.Networking
             chao.Target = target; WorldClickTarget.Extras.Add(target);
         }
 
+        // The standard piece shown on the ground for each kind (the starter one of that kind when there is one, else the
+        // first of the catalogue): weapons are split into close and distance.
+        static readonly Dictionary<string, EquipmentDefinition> padroes = new Dictionary<string, EquipmentDefinition>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Limpar() => padroes.Clear();
+        static bool DeLonge(EquipmentDefinition d) => d.category == WeaponCategory.Bow || d.category == WeaponCategory.Staff || d.category == WeaponCategory.Grimoire || d.category == WeaponCategory.MagicWeapon;
+        static string Tipo(EquipmentDefinition d) => d.slot == EquipmentSlot.MainHand ? (DeLonge(d) ? "longe" : "perto") : d.slot == EquipmentSlot.Ring2 ? EquipmentSlot.Accessory.ToString() : d.slot.ToString();
+        static EquipmentDefinition Padrao(ProgressionCatalog catalog, EquipmentDefinition d)
+        {
+            string tipo = Tipo(d);
+            if (padroes.TryGetValue(tipo, out var p) && p != null) return p;
+            EquipmentDefinition escolhido = null;
+            if (catalog != null && catalog.equipment != null)
+                foreach (var e in catalog.equipment)
+                {
+                    if (e == null || e.icon == null || e.unique || e.rune || Tipo(e) != tipo) continue;
+                    if (escolhido == null || (e.starter && !escolhido.starter)) escolhido = e;
+                }
+            padroes[tipo] = escolhido ?? d; return padroes[tipo];
+        }
+
+        // The beam over a dropped piece: Comum short and faint, Lendária tall and strong.
+        static void Feixe(Transform root, Color c, ItemRarity r)
+        {
+            int n = (int)r; float altura = 1.4f + n * .9f, largura = .07f + n * .025f;
+            var f = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(f.GetComponent<Collider>()); f.name = "Feixe";
+            f.transform.SetParent(root, false); f.transform.localPosition = Vector3.up * altura * .5f; f.transform.localScale = new Vector3(largura, altura * .5f, largura);
+            var rr = f.GetComponent<Renderer>(); rr.sharedMaterial = EfeitosDeHabilidade.Brilho; rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var cor = c; cor.a = .35f + n * .12f; var block = new MaterialPropertyBlock(); block.SetColor("_BaseColor", cor); rr.SetPropertyBlock(block);
+        }
+
         // The arc: starts at offset (local), ends on the ground.
         public static void Cair(Transform visual, Vector3 offset)
         {
@@ -170,6 +221,12 @@ namespace ForjaDasMares.Networking
 
     // The glow of something lying on the ground: a soft light that breathes, a small bright core and a few
     // rising sparks. Not too strong: it calls attention without blinding.
+    // Turns a picture to the camera (a dropped item's icon).
+    public sealed class OlharCamera : MonoBehaviour
+    {
+        void LateUpdate() { var cam = Camera.main; if (cam != null) transform.rotation = cam.transform.rotation; }
+    }
+
     public sealed class SaqueNoChao : MonoBehaviour
     {
         public WorldClickTarget Target;

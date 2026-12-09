@@ -321,8 +321,14 @@ namespace ForjaDasMares.Networking
                 Label(cell, Recursos.Nome(Recursos.Todos[i]), 14, 8, 190, 26, 16, TextAnchor.MiddleLeft).color = Recursos.Cor(Recursos.Todos[i]);
                 worldCounts[i] = Label(cell, "0", 14, 36, 190, 32, 24, TextAnchor.MiddleLeft);
             }
+            // Mission items (escamas, ferramentas, caixas...): one line below with the ones you carry now.
+            var linha = RusticHudTheme.Rect(box, "ItensDeMissao", Top, new Vector2(24, -582), new Vector2(1130, 48));
+            var fundo = RusticHudTheme.Panel(linha, new Color(.05f, .06f, .09f, 1), 12); fundo.borderColor = Saque.Secundaria; fundo.border = 1.5f;
+            missionLine = Label(linha, "", 16, 4, 1100, 40, 16, TextAnchor.MiddleLeft); missionLine.supportRichText = true;
+            missionLine.horizontalOverflow = HorizontalWrapMode.Wrap; missionLine.resizeTextForBestFit = true; missionLine.resizeTextMinSize = 11; missionLine.resizeTextMaxSize = 16;
         }
         readonly Text[] worldCounts = new Text[Recursos.Todos.Length];
+        Text missionLine;
 
 
         // ---------- Talentos ----------
@@ -774,7 +780,10 @@ namespace ForjaDasMares.Networking
                 if (item == null) { slot.SetEmpty(EmptyBorder); if (hint != null) hint.gameObject.SetActive(true); continue; }
                 if (hint != null) hint.gameObject.SetActive(false);
                 var texture = ItemTexture(item, out Rect uv);
-                slot.Show(item.instanceId, texture, uv, item.instanceId == selected ? Color.white : RarityColor(item), "", item.forgeLevel > 0 ? "+" + item.forgeLevel : "");
+                // 08/12/2026: the frame is always the rarity colour; the chosen piece gets a thicker frame (it was white,
+                // so a piece just equipped looked "without rarity" until the backpack was opened again).
+                slot.Show(item.instanceId, texture, uv, RarityColor(item), "", item.forgeLevel > 0 ? "+" + item.forgeLevel : "");
+                slot.frame.border = item.instanceId == selected ? 3.5f : 2f; slot.frame.SetVerticesDirty();
             }
 
             shown.Clear();
@@ -794,7 +803,7 @@ namespace ForjaDasMares.Networking
                 var item = shown[i];
                 bool usable = ProgressionStats.CanEquip(profile, catalog, HeroId, item, catalog.Find(item.definitionId).slot, out _);
                 var texture = ItemTexture(item, out Rect uv);
-                slot.Show(item.instanceId, texture, uv, item.instanceId == selected ? Color.white : RarityColor(item), "", item.forgeLevel > 0 ? "+" + item.forgeLevel : "", !usable);
+                slot.Show(item.instanceId, texture, uv, RarityColor(item), "", item.forgeLevel > 0 ? "+" + item.forgeLevel : "", !usable);
                 slot.frame.border = item.instanceId == selected ? 3.5f : 2f;
                 slot.frame.SetVerticesDirty();
             }
@@ -860,6 +869,19 @@ namespace ForjaDasMares.Networking
             luckCount.text = profile.luckCharms.ToString();
             sealCount.text = profile.protectionSeals.ToString();
             for (int i = 0; i < worldCounts.Length; i++) if (worldCounts[i] != null) worldCounts[i].text = inventory.Service.Recurso(Recursos.Todos[i]).ToString();
+            if (missionLine != null)
+            {
+                var sb = new System.Text.StringBuilder("<color=#E0A060>ITENS DE MISSÃO</color>   ");
+                bool algum = false;
+                foreach (var id in Recursos.DeMissao)
+                {
+                    int n = inventory.Service.Recurso(id); if (n <= 0) continue;
+                    sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(Recursos.Cor(id))).Append(">◆ ").Append(Recursos.Nome(id)).Append(" ×").Append(n).Append("</color>   ");
+                    algum = true;
+                }
+                if (!algum) sb.Append("<color=#8A9AA0>nenhum agora</color>");
+                missionLine.text = sb.ToString();
+            }
         }
 
         int Compare(ItemInstance a, ItemInstance b)

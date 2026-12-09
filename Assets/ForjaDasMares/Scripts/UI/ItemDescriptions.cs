@@ -222,7 +222,7 @@ namespace ForjaDasMares
             for (int i = 0; i < Atributos.Quantos; i++)
             {
                 var tipo = (Atributos.Tipo)i;
-                int max = Atributos.Teto(d.slot, ItemRarity.Common, tipo, nivel);
+                int max = Atributos.Teto(d, ItemRarity.Common, tipo, nivel);
                 if (max <= 0) continue;
                 int min = Mathf.CeilToInt(max * Atributos.SorteioMinimo);
                 text.AppendLine(AttributeName(tipo) + "   <b><color=#e8b04a>?</color></b>   <color=#9fb3b8>(" + (min == max ? max.ToString() : min + " a " + max) + ")</color>");

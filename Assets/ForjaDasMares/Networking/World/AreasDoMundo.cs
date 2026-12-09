@@ -38,19 +38,25 @@ namespace ForjaDasMares.Networking
             new Area("bosque","Area_Bosque",false, new Saida(Lado.SE,"refugio"), new Saida(Lado.S,"trilhos"), new Saida(Lado.SO,"estacao1"), new Saida(Lado.N,"passo",Frio)),
             // From the Nascente there is no direct way to the Vila da Foz: through the Trilhos Velhos or the Gruta da Cachoeira.
             // Nascente: the arrows sit a bit inside the place; the roads go on beyond them (NascenteDoRio).
-            new Area("nascente","Area_Nascente",false, new Saida(Lado.N,"refugio",null,new Vector3(0,0,54)), new Saida(Lado.SO,"trilhos",null,new Vector3(-47,0,-50)),
-                new Saida(Lado.S,"gruta",null,new Vector3(0,0,-54)), new Saida(Lado.L,"campos",null,new Vector3(54,0,.5f))),
+            // 04/12/2026: the new Nascente (shape of the world map, ~250 × 290 m, NascenteDoRio).
+            new Area("nascente","Area_Nascente",false, new Saida(Lado.N,"refugio",null,new Vector3(-14,0,142)), new Saida(Lado.SO,"trilhos",null,new Vector3(-112,0,-86)),
+                new Saida(Lado.S,"gruta",null,new Vector3(36,0,-134)), new Saida(Lado.L,"campos",null,new Vector3(116,0,12))),
             new Area("vale","Area_Vale",false, new Saida(Lado.O,"refugio"), new Saida(Lado.SO,"campos")),
             new Area("campos","Area_Campos",false, new Saida(Lado.N,"vale"), new Saida(Lado.O,"nascente"), new Saida(Lado.SO,"gruta"), new Saida(Lado.SE,"riolargo",Correnteza)),
             new Area("gruta","Area_Gruta",false, new Saida(Lado.N,"nascente"), new Saida(Lado.NE,"campos"), new Saida(Lado.SO,"foz")),
-            new Area("estacao1","Area_EstacaoAntiga",false, new Saida(Lado.NE,"bosque"), new Saida(Lado.SE,"trilhos"), new Saida(Lado.NO,"mina"), new Saida(Lado.O,"desfiladeiro",Desmoronamento)),
-            new Area("mina","Area_Mina",false, new Saida(Lado.SE,"estacao1")),
+            // 05/12/2026: the real Estação Antiga (EstacaoAntiga.cs): exits on its outline, the line to the Trilhos and the Mina.
+            new Area("estacao1","Area_EstacaoAntiga",false, new Saida(Lado.NE,"bosque",null,new Vector3(100,0,86)), new Saida(Lado.SE,"trilhos",null,new Vector3(110,0,-96)),
+                new Saida(Lado.NO,"mina",null,new Vector3(-100,0,104)), new Saida(Lado.O,"desfiladeiro",Desmoronamento,new Vector3(-124,0,10))),
+            new Area("mina","Area_Mina",false, new Saida(Lado.SE,"estacao1",null,new Vector3(76,0,-76))), // 06/12/2026: the real Mina (MinaDeCristal.cs)
             // Trilhos Velhos: like the Nascente, the arrows sit a bit inside; the railway and the roads go on beyond (TrilhosVelhos).
-            new Area("trilhos","Area_Trilhos",false, new Saida(Lado.N,"bosque",null,new Vector3(0,0,54)), new Saida(Lado.NO,"estacao1",null,new Vector3(-47,0,47)),
-                new Saida(Lado.NE,"nascente",null,new Vector3(47,0,47)), new Saida(Lado.SE,"foz",null,new Vector3(47,0,-47))),
-            new Area("foz","Area_Foz",true, new Saida(Lado.NO,"trilhos"), new Saida(Lado.NE,"gruta"), new Saida(Lado.SO,"costa"), new Saida(Lado.L,"cemiterio")),
-            new Area("costa","Area_Costa",false, new Saida(Lado.NE,"foz")),
-            new Area("cemiterio","Area_Cemiterio",false, new Saida(Lado.O,"foz"), new Saida(Lado.N,"riolargo",Correnteza)),
+            // 04/12/2026: the new Trilhos (shape of the world map, a band along the line, TrilhosVelhos).
+            new Area("trilhos","Area_Trilhos",false, new Saida(Lado.N,"bosque",null,new Vector3(-30,0,116)), new Saida(Lado.NO,"estacao1",null,new Vector3(-146,0,112)),
+                new Saida(Lado.NE,"nascente",null,new Vector3(84,0,72)), new Saida(Lado.SE,"foz",null,new Vector3(132,0,-124))),
+            // 06/12/2026: the real Vila da Foz (VilaDaFoz.cs): exits on its outline.
+            new Area("foz","Area_Foz",true, new Saida(Lado.NO,"trilhos",null,new Vector3(-88,0,64)), new Saida(Lado.NE,"gruta",null,new Vector3(68,0,66)),
+                new Saida(Lado.SO,"costa",null,new Vector3(-80,0,-48)), new Saida(Lado.L,"cemiterio",null,new Vector3(95,0,6))),
+            new Area("costa","Area_Costa",false, new Saida(Lado.NE,"foz",null,new Vector3(112,0,66))), // 06/12/2026: CostaDosNaufragios.cs
+            new Area("cemiterio","Area_Cemiterio",false, new Saida(Lado.O,"foz",null,new Vector3(-122,0,0)), new Saida(Lado.N,"riolargo",Correnteza,new Vector3(-64,0,60))), // 06/12/2026: CemiterioDeNavios.cs
         };
 
         public static Area PorId(string id) { foreach (var a in Todas) if (a.id == id) return a; return null; }

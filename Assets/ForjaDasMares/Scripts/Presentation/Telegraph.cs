@@ -32,7 +32,7 @@ namespace ForjaDasMares
         public bool OwnedBy(Object value) => gameObject.activeSelf && owner == value;
         public void Show(TelegraphShape shape, Vector3 point, Vector3 direction, float radius, float length, float arc, float duration, Color tint, Object source, bool sound)
         {
-            owner = source; color = tint; remaining = Mathf.Max(0.05f, duration); point.y = 0.035f;
+            owner = source; color = tint; remaining = Mathf.Max(0.05f, duration); point.y = Chao(point);
             direction.y = 0; if (direction.sqrMagnitude < 0.01f) direction = Vector3.forward;
             Shape = shape; Point = point; Direction = direction; Radius = radius; Length = length; Arc = arc;
             transform.SetPositionAndRotation(point, Quaternion.LookRotation(direction));
@@ -47,6 +47,13 @@ namespace ForjaDasMares
             { filter.sharedMesh = line; transform.position += direction.normalized * length * 0.5f; transform.localScale = new Vector3(radius * 2, 0.025f, length); }
             else { filter.sharedMesh = circle; transform.localScale = new Vector3(radius * 2, 0.015f, radius * 2); }
             gameObject.SetActive(true); Paint(); if (sound && warningAudio != null){warningAudio.volume=.18f*Mathf.Clamp01(PlayerPrefs.GetFloat("CampaignEffectsVolume",.8f));warningAudio.PlayOneShot(cue); }
+        }
+        // 08/12/2026: the warning sits on the real ground under it. It was always at height 0, so in the places with
+        // hills (all of Chapter 1) it was buried under the ground and nobody saw where the blow would land.
+        static float Chao(Vector3 p)
+        {
+            if (Physics.Raycast(new Vector3(p.x, p.y + 6f, p.z), Vector3.down, out var hit, 14f, 1 << 8, QueryTriggerInteraction.Ignore)) return hit.point.y + .06f;
+            return Mathf.Abs(p.y) > .02f ? p.y + .05f : .035f; // the feet of who made it
         }
         void Update() { remaining -= Time.deltaTime; if (remaining <= 0 || owner == null) Hide(); else Paint(); }
         void Paint() { properties.SetColor("_BaseColor", Color.Lerp(color, Color.yellow, Mathf.PingPong(Time.time * 5, 0.4f))); body.SetPropertyBlock(properties); }

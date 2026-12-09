@@ -31,6 +31,12 @@ namespace ForjaDasMares.Networking
         static readonly string[] Etapas = { "normal", "sem menus na tela", "resolucao 1/3", "sem camera (so scripts)", "tempo parado (sem animacao e fisica)", "sem o chao (Terrain)", "normal de novo" };
         readonly HashSet<string> testadas = new HashSet<string>();
         int etapa = -1; float proximaEtapa; string cenaDoTeste;
+        // 04/12/2026: the automatic TEST (it turns things off for a minute) only runs when asked in the test panel,
+        // so a real playthrough on the phone is not disturbed. The 2-second lines keep going (they change nothing).
+        public static bool TesteAoEntrar;
+        static MedidorDeDesempenho atual;
+        public static bool Existe => atual != null;
+        public static void TestarAgora() { if (atual != null && atual.etapa < 0) { atual.cenaDoTeste = SceneManager.GetActiveScene().name; atual.etapa = 0; atual.proximaEtapa = Time.unscaledTime + 3f; } }
         readonly List<Canvas> canvasDesligados = new List<Canvas>();
         readonly List<Camera> camerasDesligadas = new List<Camera>();
         readonly List<Terrain> terrenosDesligados = new List<Terrain>();
@@ -45,6 +51,7 @@ namespace ForjaDasMares.Networking
             gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             sistema = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
             SceneManager.activeSceneChanged += CenaMudou;
+            atual = this;
         }
         void OnDisable()
         {
@@ -55,7 +62,7 @@ namespace ForjaDasMares.Networking
         void CenaMudou(Scene antes, Scene depois)
         {
             if (etapa >= 0) { Desfazer(); etapa = -1; Enviar("TESTE interrompido: mudou de lugar"); }
-            if (depois.name.StartsWith("Area_") && !testadas.Contains(depois.name)) { testadas.Add(depois.name); cenaDoTeste = depois.name; etapa = 0; proximaEtapa = Time.unscaledTime + 10f; }
+            if (TesteAoEntrar && depois.name.StartsWith("Area_") && !testadas.Contains(depois.name)) { testadas.Add(depois.name); cenaDoTeste = depois.name; etapa = 0; proximaEtapa = Time.unscaledTime + 10f; }
         }
 
         void Update()

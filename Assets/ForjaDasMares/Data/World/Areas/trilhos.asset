@@ -14,71 +14,184 @@ MonoBehaviour:
   m_EditorClassIdentifier: ForjaDasMares.Networking::ForjaDasMares.Networking.RegionDefinition
   regionId: trilhos
   displayName: Trilhos Velhos
-  refuge: {x: 36, y: 0.1, z: 36}
+  refuge: {x: 76, y: 0.1, z: 64}
   portal: {x: 0, y: -500, z: 0}
   route:
-  - {x: 36, y: 0.1, z: 36}
+  - {x: 76, y: 0.1, z: 64}
   camps:
-  - label: "Vag\xF5es Tombados"
-    center: {x: -36, y: 2.343231, z: 10}
+  - label: "Bando das Ru\xEDnas"
+    center: {x: -100, y: 1.3384578, z: 60}
     spawns:
-    - {x: -39, y: 2.343231, z: 8}
-    - {x: -33, y: 2.343231, z: 11}
-    - {x: -36, y: 2.343231, z: 14}
-    - {x: -37, y: 2.343231, z: 5}
+    - {x: -100, y: 1.3384578, z: 60}
+    - {x: -101.75, y: 1.8109672, z: 63.03109}
+    - {x: -101.75, y: 1.3043449, z: 56.96891}
     enemies:
     - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
     - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
-    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
-    - {fileID: 11400000, guid: a7eb4981d6b2e334f88da7c654d7cc0c, type: 2}
-    respawnSeconds: 150
-  - label: Bosque de Ferro
-    center: {x: 36, y: 1.4623177, z: 6}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: Bando do Norte
+    center: {x: -50, y: 0.6982334, z: 100}
     spawns:
-    - {x: 32, y: 1.4623177, z: 8}
-    - {x: 40, y: 1.4623177, z: 5}
-    - {x: 36, y: 1.4623177, z: 2}
-    - {x: 38, y: 1.4623177, z: 11}
+    - {x: -50, y: 0.6982334, z: 100}
+    - {x: -50, y: 0.9919918, z: 103.5}
+    - {x: -53.5, y: 0.560685, z: 100}
+    - {x: -50, y: 0.77958566, z: 96.5}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    respawnSeconds: 120
+  - label: Bando da Mata
+    center: {x: 0, y: 2.5218303, z: 60}
+    spawns:
+    - {x: 0, y: 2.5218303, z: 60}
+    - {x: -1.7500002, y: 2.3982017, z: 63.03109}
+    - {x: -1.7499996, y: 2.419461, z: 56.96891}
+    enemies:
+    - {fileID: 11400000, guid: 0da3e4f2b0e63a34bb0e5ba0834bf499, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: Bando do Desvio
+    center: {x: 20, y: 2.1793296, z: -40}
+    spawns:
+    - {x: 20, y: 2.1793296, z: -40}
+    - {x: 20, y: 1.9092929, z: -36.5}
+    - {x: 16.5, y: 1.9791591, z: -40}
+    - {x: 20, y: 2.1789196, z: -43.5}
+    enemies:
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    respawnSeconds: 120
+  - label: Bosque de Ferro
+    center: {x: 40, y: 0.050488282, z: 30}
+    spawns:
+    - {x: 40, y: 0.050488282, z: 30}
+    - {x: 40, y: 0.050488282, z: 33.5}
+    - {x: 36.5, y: 0.050488282, z: 30}
+    - {x: 40, y: 0.050488282, z: 26.5}
     enemies:
     - {fileID: 11400000, guid: 0da3e4f2b0e63a34bb0e5ba0834bf499, type: 2}
     - {fileID: 11400000, guid: 0da3e4f2b0e63a34bb0e5ba0834bf499, type: 2}
     - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
     - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
     respawnSeconds: 120
-  - label: Trincheira dos Ecos
-    center: {x: 8, y: 1.2689464, z: -44}
+  - label: Bando do Lago
+    center: {x: 130, y: 1.7264202, z: -50}
     spawns:
-    - {x: 8, y: 1.2689464, z: -42}
-    - {x: 4, y: 1.2689464, z: -46}
-    - {x: 12, y: 1.2689464, z: -46}
+    - {x: 130, y: 1.7264202, z: -50}
+    - {x: 128.25, y: 1.8710716, z: -46.96891}
+    - {x: 128.25, y: 1.2997787, z: -53.03109}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    respawnSeconds: 120
+  - label: Trincheira dos Ecos
+    center: {x: 20, y: 0.98535997, z: -80}
+    spawns:
+    - {x: 20, y: 0.98535997, z: -80}
+    - {x: 18.25, y: 0.98535997, z: -76.96891}
+    - {x: 18.25, y: 0.98535997, z: -83.03109}
     enemies:
     - {fileID: 11400000, guid: 4c7207346e9621e48aaf434fc739a063, type: 2}
     - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
     - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
     respawnSeconds: 140
-  - label: "P\xE1tio de Manobras"
-    center: {x: -26, y: 0.29818398, z: -30}
+  - label: Bando do Fosso
+    center: {x: -100, y: 2.0193584, z: -25}
     spawns:
-    - {x: -26, y: 0.29818398, z: -30}
-    - {x: -31, y: 0.05467968, z: -27}
-    - {x: -21, y: 0.20735817, z: -27}
+    - {x: -100, y: 2.0193584, z: -25}
+    - {x: -100, y: 1.8956878, z: -21.5}
+    - {x: -103.5, y: 2.2632797, z: -25}
+    - {x: -100, y: 2.0041816, z: -28.5}
+    enemies:
+    - {fileID: 11400000, guid: b1d5af50e01559c42b12021913e92d60, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    respawnSeconds: 140
+  - label: Bando da Ponte
+    center: {x: 50, y: 2.210776, z: -100}
+    spawns:
+    - {x: 50, y: 2.210776, z: -100}
+    - {x: 48.25, y: 2.0875576, z: -96.96891}
+    - {x: 48.25, y: 2.13284, z: -103.03109}
+    enemies:
+    - {fileID: 11400000, guid: 0da3e4f2b0e63a34bb0e5ba0834bf499, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: Bando do Oeste
+    center: {x: -130, y: 1.2796657, z: 40}
+    spawns:
+    - {x: -130, y: 1.2796657, z: 40}
+    - {x: -131.75, y: 1.0827758, z: 43.03109}
+    - {x: -131.75, y: 1.1627586, z: 36.96891}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    respawnSeconds: 120
+  - label: Vala de Piche
+    center: {x: 104, y: 0.51536065, z: -10}
+    spawns:
+    - {x: 104, y: 0.51536065, z: -10}
+    - {x: 104, y: 0.51536065, z: -6.5}
+    - {x: 100.5, y: 0.51536065, z: -10}
+    - {x: 104, y: 0.51536065, z: -13.5}
+    enemies:
+    - {fileID: 11400000, guid: b1d5af50e01559c42b12021913e92d60, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    respawnSeconds: 140
+  - label: "Vag\xF5es Tombados"
+    center: {x: -70, y: 2.3697212, z: 40}
+    spawns:
+    - {x: -70, y: 2.3697212, z: 40}
+    - {x: -68.91844, y: 2.3697212, z: 43.328697}
+    - {x: -72.83156, y: 2.3697212, z: 42.057247}
+    - {x: -72.83156, y: 2.3697212, z: 37.942753}
+    - {x: -68.91844, y: 2.3697212, z: 36.671303}
+    enemies:
+    - {fileID: 11400000, guid: 6653639e11ddffd4aae63e77789fc63c, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 240
+  - label: Torre de Sinal
+    center: {x: 100, y: 1.8115318, z: 30}
+    spawns:
+    - {x: 100, y: 1.8115318, z: 30}
+    - {x: 100, y: 2.2079055, z: 33.5}
+    - {x: 96.5, y: 1.7424858, z: 30}
+    - {x: 100, y: 1.7424858, z: 26.5}
+    enemies:
+    - {fileID: 11400000, guid: 62ad199d9f35e2842b733e6ce3962208, type: 2}
+    - {fileID: 11400000, guid: 0da3e4f2b0e63a34bb0e5ba0834bf499, type: 2}
+    - {fileID: 11400000, guid: 0da3e4f2b0e63a34bb0e5ba0834bf499, type: 2}
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    respawnSeconds: 240
+  - label: "P\xE1tio de Manobras"
+    center: {x: -42, y: 0.30001527, z: -40}
+    spawns:
+    - {x: -42, y: 0.30001527, z: -40}
+    - {x: -47, y: 0.14189033, z: -37}
+    - {x: -37, y: 0.30001527, z: -37}
     enemies:
     - {fileID: 11400000, guid: f1b488f9a19732044b3e607f6fffce62, type: 2}
     - {fileID: 11400000, guid: 0da3e4f2b0e63a34bb0e5ba0834bf499, type: 2}
     - {fileID: 11400000, guid: 0da3e4f2b0e63a34bb0e5ba0834bf499, type: 2}
     respawnSeconds: 300
-  - label: Linha
-    center: {x: -20, y: 0.29199868, z: 20}
-    spawns:
-    - {x: -22, y: 0.29199892, z: 22}
-    - {x: -18, y: 0.30013734, z: 18}
-    enemies:
-    - {fileID: 11400000, guid: 87337262567ff764ebc943ccdf42fef4, type: 2}
-    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
-    respawnSeconds: 90
   connections: []
   landmarks: []
   bounds:
     m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 66, y: 20, z: 66}
-  activeEnemyLimit: 16
+    m_Extent: {x: 165, y: 30, z: 155}
+  activeEnemyLimit: 20

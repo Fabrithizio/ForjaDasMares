@@ -232,7 +232,7 @@ namespace ForjaDasMares.Networking
             var roof = new Color32(132, 84, 54, 255); var edge = new Color32(54, 32, 20, 255); var tree = new Color32(52, 118, 66, 255); var treeEdge = new Color32(24, 60, 34, 255);
             foreach (var col in FindObjectsByType<Collider>(FindObjectsSortMode.None))
             {
-                if (col == null || !col.enabled || col.isTrigger || col.gameObject.layer == 5) continue;
+                if (col == null || !col.enabled || col.isTrigger || col.gameObject.layer == 5 || col.gameObject.layer == 4) continue; // 4: invisible blocks of deep water
                 if (col.transform.IsChildOf(heroRoot) || col.GetComponentInParent<EnemyActor>() != null || col.GetComponentInParent<TownResident>() != null) continue;
                 var bounds = col.bounds;
                 if (bounds.size.x > side * .45f || bounds.size.z > side * .45f) continue; // the ground itself
@@ -382,7 +382,7 @@ namespace ForjaDasMares.Networking
             Text mark = null;
             if (who != null)
             {
-                mark = RusticHudTheme.Label(icon, "Missao", new Vector2(.5f, .5f), new Vector2(0, 1), new Vector2(21, 21), "", 17, TextAnchor.MiddleCenter);
+                mark = RusticHudTheme.Label(icon, "Missao", new Vector2(.5f, .5f), new Vector2(0, 1), new Vector2(24, 24), "", 21, TextAnchor.MiddleCenter);
                 mark.fontStyle = FontStyle.Bold; mark.raycastTarget = false;
                 mark.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .95f);
             }
@@ -464,8 +464,9 @@ namespace ForjaDasMares.Networking
                 if (poi.mark != null && Time.frameCount % 15 == 0)
                 {
                     var (s, c) = Missoes.Marcador(poi.who);
-                    bool offer = s == "!";
-                    poi.mark.text = offer ? "!" : ""; poi.mark.color = c;
+                    // 08/12/2026: "?" shows on the map too (Iria only showed the heart of the spring), not only "!".
+                    bool offer = s == "!" || s == "?";
+                    poi.mark.text = offer ? s : ""; poi.mark.color = c;
                     if (poi.symbol != null) poi.symbol.enabled = !offer;
                     poi.badge.borderColor = offer ? c : poi.color;
                 }

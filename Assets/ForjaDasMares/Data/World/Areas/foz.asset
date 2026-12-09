@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: ForjaDasMares.Networking::ForjaDasMares.Networking.RegionDefinition
   regionId: foz
   displayName: Vila da Foz
-  refuge: {x: 0, y: 0.1, z: 0}
+  refuge: {x: -6, y: 0.1, z: 4}
   portal: {x: 0, y: -500, z: 0}
   route:
-  - {x: 0, y: 0.1, z: 0}
+  - {x: -6, y: 0.1, z: 4}
   camps: []
   connections: []
   landmarks: []
   bounds:
     m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 66, y: 20, z: 66}
-  activeEnemyLimit: 12
+    m_Extent: {x: 120, y: 30, z: 90}
+  activeEnemyLimit: 0

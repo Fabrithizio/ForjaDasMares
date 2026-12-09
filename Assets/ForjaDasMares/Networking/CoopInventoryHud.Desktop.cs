@@ -35,7 +35,7 @@ namespace ForjaDasMares.Networking
             var left=InventoryPanel(parent,"InventoryColumn",18,82,400,592,new Color(.025f,.055f,.046f,.97f));left.SetSiblingIndex(3);
             var middle=InventoryPanel(parent,"CharacterColumn",430,82,362,592,new Color(.025f,.055f,.046f,.78f));middle.SetSiblingIndex(4);
             desktopDetails=InventoryPanel(parent,"SelectedItemColumn",804,82,456,592,new Color(.025f,.055f,.046f,.98f));desktopDetails.SetSiblingIndex(5);
-            var brand=InventoryText(parent,"Brand",30,14,255,56,"FORJA\nDAS MARÉS",24);brand.fontStyle=FontStyle.Bold;brand.color=RusticHudTheme.Gold;brand.lineSpacing=.85f;
+            var brand=InventoryText(parent,"Brand",30,14,255,56,"RAIZHEIM",24);brand.fontStyle=FontStyle.Bold;brand.color=RusticHudTheme.Gold;brand.lineSpacing=.85f;
             var nav=InventoryPanel(parent,"InventoryNavigation",330,23,690,42,new Color(.025f,.055f,.046f,.96f));
             InventoryText(nav,"Breadcrumb",20,0,290,42,"PERSONAGEM   /   EQUIPAMENTOS",16).color=RusticHudTheme.Gold;
             PlaceInventory(profileSource,660,28,340,32,12);

@@ -115,7 +115,7 @@ namespace ForjaDasMares
         public void Refresh(HeroPresentation actor,PlayerProfile profile,string hero)
         {
             if(preview==null||actor==null||actor.Visible==null||!image.gameObject.activeInHierarchy)return;
-            string next=hero+"#"+ExpedicionarioCorpo.Version;var set=profile.Loadout(hero);if(set!=null)foreach(string item in set.items){var owned=profile.Item(item);next+=":"+item+(owned!=null?"+"+owned.forgeLevel:"");}
+            string next=hero+"#"+ExpedicionarioCorpo.Version;var set=profile.Loadout(hero);if(set!=null&&!portrait)foreach(string item in set.items){var owned=profile.Item(item);next+=":"+item+(owned!=null?"+"+owned.forgeLevel:"");} // 08/12/2026: the HUD portrait only changes with the skin, not with every piece of gear
             if(next==signature&&model!=null)return;signature=next;dirty=2;world.SetActive(true);preview.enabled=true;
             if(model!=null){model.SetActive(false);Destroy(model);}model=Instantiate(actor.Visible.gameObject,world.transform);model.SetActive(true);model.transform.localPosition=Vector3.zero;model.transform.localRotation=studio?Quaternion.identity:Quaternion.Euler(0,yaw,0);
             foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=31;
@@ -138,7 +138,15 @@ namespace ForjaDasMares
             if(!first&&!studio){var floor=world.transform.position;model.transform.position+=new Vector3(floor.x-bounds.center.x,floor.y-bounds.min.y,floor.z-bounds.center.z);bounds.center+=new Vector3(floor.x-bounds.center.x,floor.y-bounds.min.y,floor.z-bounds.center.z);}
             // Studio: the hero turns around the middle of his own body (a turning base under him), not around his origin.
             if(studio){if(spin==null){spin=new GameObject("Giro").transform;spin.SetParent(world.transform,false);}spin.localPosition=Vector3.zero;spin.localRotation=Quaternion.identity;model.transform.SetParent(spin,true);spin.localRotation=Quaternion.Euler(0,yaw,0);StudioPose(model,animator,profile,set);}
-            if(portrait&&!first){var focus=bounds.center+Vector3.up*bounds.size.y*.28f;preview.orthographicSize=Mathf.Max(.12f,bounds.size.y*.25f);preview.transform.position=focus+Vector3.forward*4;preview.transform.rotation=Quaternion.LookRotation(focus-preview.transform.position);}
+            // 08/12/2026: the portrait is framed on the head bone with a fixed size (before, on the whole body's bounds, which
+            // change with the pose and the gear: the picture kept moving).
+            if(portrait&&!first)
+            {
+                var head=animator!=null&&animator.isHuman?animator.GetBoneTransform(HumanBodyBones.Head):null;
+                var focus=head!=null?head.position+Vector3.up*.06f:bounds.center+Vector3.up*bounds.size.y*.28f;
+                preview.orthographicSize=head!=null?.3f:Mathf.Max(.12f,bounds.size.y*.25f);
+                preview.transform.position=focus+Vector3.forward*4;preview.transform.rotation=Quaternion.LookRotation(focus-preview.transform.position);
+            }
         }
         // The studio look (Fabricio, 30/11): a pose without weapons in hand (like DDTank), the breathing idle of the
         // studio (Resources/Estudio/Estudio_Parado) and the power seal behind, in the colour of the gear's Forge band.

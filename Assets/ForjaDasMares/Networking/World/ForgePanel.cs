@@ -176,16 +176,6 @@ namespace ForjaDasMares.Networking
                 }
             var close = RusticHudTheme.Button(bagArea, "Fechar", new Vector2(0, 1), new Vector2(305, -612), new Vector2(135, 46), "VOLTAR", Close);
             close.GetComponentInChildren<Text>().fontSize = 17;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            var test = RusticHudTheme.Button(bagArea, "Teste", new Vector2(0, 1), new Vector2(18, -612), new Vector2(270, 46), "TESTE · GANHAR PEDRAS", () =>
-            {
-                if (busy) return;
-                inventory.Service.GrantTestForgeMaterials();
-                Status(inventory.Service.Message, RusticHudTheme.Muted);
-                Refresh();
-            });
-            test.GetComponentInChildren<Text>().fontSize = 14;
-#endif
             effects = RusticHudTheme.Rect(window, "Efeitos", Vector2.zero, Vector2.zero, Vector2.zero);
             effects.anchorMax = Vector2.one; effects.offsetMin = effects.offsetMax = Vector2.zero;
             effects.pivot = Vector2.one * .5f;
@@ -562,8 +552,8 @@ namespace ForjaDasMares.Networking
             if (!saved) { glowRing.color = new Color(1, .75f, .35f, 0); Status(service.Message, RusticHudTheme.Muted); busy = false; Refresh(); yield break; }
 
             string roll = "";
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            roll = "\n<size=12>Teste · sorteio " + service.LastForgeRoll.ToString("0.0") + " · precisava ser menor que " + service.LastForgeChance.ToString("0.0") + "</size>";
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORJA_TESTE
+            if (PainelDeTeste.MostrarSorteio) roll = "\n<size=12>Teste · sorteio " + service.LastForgeRoll.ToString("0.0") + " · precisava ser menor que " + service.LastForgeChance.ToString("0.0") + "</size>";
 #endif
             if (success)
             {

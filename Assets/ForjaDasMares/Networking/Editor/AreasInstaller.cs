@@ -24,7 +24,7 @@ namespace ForjaDasMares.Networking.Editor
         public static IEnumerable<string> ScenePaths =>
             AreasDoMundo.Todas.Where(a => a.id != "refugio").Select(a => Folder + a.cena + ".unity");
 
-        [MenuItem("Forja/Mundo/Criar as áreas do Capítulo 1 (esboço)")]
+        // (06/12/2026) No menu any more: it would overwrite the real places with sketches. Kept only for reference.
         public static void CriarTodas()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -49,7 +49,7 @@ namespace ForjaDasMares.Networking.Editor
         public const float RioZ = -47;
         // Winding, but straight across right below the gate (x = 0), so the bridge lines up with the gate.
         public static float RioEm(float x) => RioZ - 4f * (1 - Mathf.Cos(x * .035f)) + 3f * Mathf.Pow(Mathf.Sin(x * .011f), 2);
-        [MenuItem("Forja/Mundo/Refúgio: rio e ponte ao sul")]
+        // (06/12/2026) Already applied to the Refúgio; removed from the menu.
         public static void RioAoSul()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -202,7 +202,7 @@ namespace ForjaDasMares.Networking.Editor
         }
 
         // Prints what stands on the road between the south gate and the bridge, and where the walkable ground stops.
-        [MenuItem("Forja/Mundo/Diagnóstico da saída sul")]
+        // (06/12/2026) Old diagnosis; removed from the menu.
         public static void Diagnostico()
         {
             Physics.SyncTransforms();

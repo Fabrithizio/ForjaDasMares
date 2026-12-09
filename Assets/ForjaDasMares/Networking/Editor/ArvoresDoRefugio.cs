@@ -19,7 +19,7 @@ namespace ForjaDasMares.Networking.Editor
         struct Stone { public Transform t; public Vector3[] v; public int[] tri; }
         static List<Stone> stones; static List<Bounds> blocks; static List<Vector3> trees;
 
-        [MenuItem("Forja/Mundo/Refúgio: árvores na grama (e mais árvores)")]
+        // (06/12/2026) Already applied to the Refúgio; removed from the menu.
         public static void Run()
         {
             var scene = EditorSceneManager.GetActiveScene();

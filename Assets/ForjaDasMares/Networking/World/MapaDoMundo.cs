@@ -9,7 +9,7 @@ namespace ForjaDasMares.Networking
     // Places the player has discovered (saved per character). The Refúgio is always known.
     public static class DescobertasDoMapa
     {
-        public static bool RevelarTudo; // editor test only
+        public static bool RevelarTudo; // only from the test panel (PainelDeTeste)
         static HashSet<string> cache; static string cacheKey;
         static string Key => "ForjaMapa_" + (string.IsNullOrEmpty(CampaignHome.CharacterName) ? "padrao" : CampaignHome.CharacterName);
         static HashSet<string> Set()
@@ -226,10 +226,6 @@ namespace ForjaDasMares.Networking
             andar.gameObject.SetActive(false);
             RusticHudTheme.Label(panel, "Legenda", new Vector2(.5f, 0), new Vector2(0, 70), new Vector2(370, 60),
                 "Sinos: pontos de viagem (dourado: cidade, verde-água: estação) · linhas finas: áreas · tracejado forte: regiões", 15, TextAnchor.MiddleLeft).color = RusticHudTheme.Muted;
-            if (Application.isEditor)
-                RusticHudTheme.Button(panel, "Teste", new Vector2(.5f, 0), new Vector2(0, 26), new Vector2(370, 40),
-                    DescobertasDoMapa.RevelarTudo ? "(teste) esconder de novo" : "(teste) revelar tudo",
-                    () => { DescobertasDoMapa.RevelarTudo = !DescobertasDoMapa.RevelarTudo; var w = world; bool s = estacao; Fechar(); Abrir(w, s); });
             root.Find("Fechar").SetAsLastSibling(); // the X is never covered
             // Where the player is now: chosen at opening, marked with a ring.
             aqui = AreasDoMundo.PorCena(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name)?.id ?? "refugio";

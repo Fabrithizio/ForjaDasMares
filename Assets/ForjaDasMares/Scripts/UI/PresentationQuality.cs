@@ -70,7 +70,7 @@ namespace ForjaDasMares
             if(originalFar>0)sceneCamera.farClipPlane=far>0?Mathf.Min(originalFar,far):originalFar;
             sceneCamera.allowMSAA=mobile;
             if (!mobile) sceneCamera.allowDynamicResolution=false;
-            var data=sceneCamera.GetUniversalAdditionalCameraData();data.renderPostProcessing=m>1;
+            var data=sceneCamera.GetUniversalAdditionalCameraData();data.renderPostProcessing=true; // 08/12/2026: the place colour (AtmosferaDoLugar) in every mode; the glow only from EQUILIBRADO
             // PC uses Deferred: use SMAA, not an ignored MSAA checkbox. Mobile is Forward.
             data.antialiasing=mobile||m==0?AntialiasingMode.None:m==1?AntialiasingMode.FastApproximateAntialiasing:AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             data.antialiasingQuality=m==3||(!mobile&&Screen.fullScreen&&m>1)?AntialiasingQuality.High:AntialiasingQuality.Medium;

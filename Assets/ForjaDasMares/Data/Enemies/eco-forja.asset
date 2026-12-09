@@ -18,7 +18,7 @@ MonoBehaviour:
   kind: 4
   prefab: {fileID: 6758558883117623775, guid: 3c53d2f15a0628d44b602732ac837e6e, type: 3}
   maximumHealth: 68
-  poolCapacity: 2
+  poolCapacity: 8
   armor: 0
   speed: 2.8
   acceleration: 24

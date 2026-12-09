@@ -69,14 +69,16 @@ namespace ForjaDasMares.Networking
             scaler.referenceResolution = new Vector2(1280, 720);
             scaler.matchWidthOrHeight = .5f;
             var root = (RectTransform)canvasObject.transform;
-            MenuArtwork.Fill(root, "Fundo", "MenuArt/RoutesBackdrop", Color.white);
-            var shade = RusticHudTheme.Rect(root, "Sombra", Vector2.zero, Vector2.zero, Vector2.zero);
-            shade.anchorMax = Vector2.one; shade.offsetMin = shade.offsetMax = Vector2.zero;
-            var shadeImage = shade.gameObject.AddComponent<Image>(); shadeImage.color = new Color(0, 0, 0, .35f); shadeImage.raycastTarget = false;
+            // 08/12/2026 (Fabricio chose "Menu A"): the game itself behind (a capture of the Refúgio's Raiz-Mãe,
+            // Resources/MenuArt/FundoRaizheim — F12 in the Editor saves a new one), warm dark on the left for the buttons,
+            // the Raizheim logo, wooden buttons with gold rims.
+            if (Resources.Load<Texture2D>(Fundo) != null) MenuArtwork.Fill(root, "Fundo", Fundo, new Color(.92f, .88f, .82f));
+            else Cheio(root, "Fundo", Entardecer());
+            Cheio(root, "Sombra", Lateral());
 
             loading = Page(root, "Carregando", false);
-            Label(loading, "FORJA\nDAS MARÉS", 0, 250, 1280, 160, 60, TextAnchor.MiddleCenter);
-            Label(loading, "Carregando...", 0, 430, 1280, 50, 22, TextAnchor.MiddleCenter).color = RusticHudTheme.Gold;
+            Logo(loading.transform, new Vector2(.5f, .5f), new Vector2(0, 40), 520);
+            Label(loading, "Carregando...", 0, 560, 1280, 50, 22, TextAnchor.MiddleCenter).color = RusticHudTheme.Gold;
 
             BuildPreview(root);
             BuildCreation(root);
@@ -84,6 +86,70 @@ namespace ForjaDasMares.Networking
             BuildOptions(root);
             BuildConfirmDelete(root);
             BuildAccounts(root);
+            // every other button of the menu pages in wood too, and the letters of the game (when the fonts are in)
+            foreach (var b in root.GetComponentsInChildren<Button>(true)) if (b.GetComponent<Madeirado>() == null) Madeira(b, 0);
+            Letras(root);
+        }
+
+        // ---------- the Raizheim look (08/12/2026) ----------
+        const string Fundo = "MenuArt/FundoRaizheim";
+        sealed class Madeirado : MonoBehaviour { }
+        static readonly Color OuroBorda = new Color(.85f, .64f, .25f);
+        static void Madeira(Button b, int fonte, bool ouro = false, bool perigo = false)
+        {
+            b.gameObject.AddComponent<Madeirado>();
+            var g = b.GetComponent<RoundedHudGraphic>(); if (g == null) return;
+            g.radius = 11; g.border = 3; g.gradient = true;
+            g.color = ouro ? new Color(.78f, .52f, .18f) : new Color(.33f, .19f, .09f, .97f);
+            g.topColor = ouro ? new Color(1f, .86f, .48f) : new Color(.56f, .35f, .17f, .97f);
+            g.borderColor = ouro ? new Color(1f, .94f, .74f) : perigo ? new Color(.74f, .35f, .22f) : OuroBorda;
+            foreach (var t in b.GetComponentsInChildren<Text>(true))
+            {
+                if (fonte > 0) t.fontSize = fonte; t.fontStyle = FontStyle.Bold;
+                t.color = ouro ? new Color(.25f, .12f, .03f) : perigo ? new Color(.97f, .76f, .64f) : new Color(1f, .91f, .69f);
+                if (!ouro && t.GetComponent<Shadow>() == null) t.gameObject.AddComponent<Shadow>().effectColor = new Color(.12f, .06f, .02f, .9f);
+            }
+        }
+        static void Logo(Transform pai, Vector2 ancora, Vector2 pos, float largura)
+        {
+            var t = Resources.Load<Texture2D>("MenuArt/RaizheimLogo");
+            if (t == null) { RusticHudTheme.Label(pai, "Titulo", ancora, pos, new Vector2(largura, 120), "RAIZHEIM", 72, TextAnchor.MiddleCenter).color = new Color(1f, .85f, .45f); return; }
+            var r = RusticHudTheme.Rect(pai, "Logo", ancora, pos, new Vector2(largura, largura * t.height / t.width));
+            var img = r.gameObject.AddComponent<RawImage>(); img.texture = t; img.raycastTarget = false;
+        }
+        static void Cheio(RectTransform root, string nome, Texture2D t)
+        {
+            var r = RusticHudTheme.Rect(root, nome, Vector2.zero, Vector2.zero, Vector2.zero); r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+            var img = r.gameObject.AddComponent<RawImage>(); img.texture = t; img.raycastTarget = false;
+        }
+        // until there is a capture of the game: a late-afternoon gold, darker at the edges
+        static Texture2D Entardecer()
+        {
+            const int w = 128, h = 72; var t = new Texture2D(w, h, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+                {
+                    float dx = (x - w * .68f) / w, dy = (y - h * .62f) / h, d = Mathf.Sqrt(dx * dx * 1.2f + dy * dy * 2.2f);
+                    var c = Color.Lerp(new Color(.98f, .76f, .38f), new Color(.6f, .3f, .12f), Mathf.Clamp01(d * 1.9f));
+                    t.SetPixel(x, y, Color.Lerp(c, new Color(.16f, .08f, .04f), Mathf.Clamp01(d * 1.9f - .9f)));
+                }
+            t.Apply(); return t;
+        }
+        // warm dark on the left (where the buttons are), clear on the right
+        static Texture2D Lateral()
+        {
+            const int w = 256; var t = new Texture2D(w, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int x = 0; x < w; x++) { float u = x / (w - 1f); t.SetPixel(x, 0, new Color(.12f, .06f, .02f, Mathf.Lerp(.86f, 0, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.05f, .62f, u))))); }
+            t.Apply(); return t;
+        }
+        // Cinzel for titles and buttons, Alegreya for the rest (free, OFL) — Resources/Fontes; until then the built-in font.
+        static void Letras(RectTransform root)
+        {
+            Font titulo = Resources.Load<Font>("Fontes/Cinzel/static/Cinzel-Bold") ?? Resources.Load<Font>("Fontes/Cinzel-Bold"), texto = Resources.Load<Font>("Fontes/Alegreya/static/Alegreya-Medium") ?? Resources.Load<Font>("Fontes/Alegreya-Medium");
+            foreach (var t in root.GetComponentsInChildren<Text>(true))
+            {
+                bool forte = t.GetComponentInParent<Button>() != null || t.fontSize >= 30;
+                var f = forte ? titulo : texto; if (f != null) t.font = f;
+            }
         }
 
         void BuildCreation(RectTransform root)
@@ -106,19 +172,20 @@ namespace ForjaDasMares.Networking
         void BuildMenu(RectTransform root)
         {
             menu = Page(root, "Menu", false);
-            Label(menu, "FORJA\nDAS MARÉS", 64, 62, 640, 155, 62);
-            Label(menu, "O MUNDO ALÉM DO REFÚGIO", 68, 220, 550, 38, 21).color = RusticHudTheme.Gold;
-            characterLabel = Label(menu, "", 68, 262, 700, 70, 20);
-            Button(menu, "Jogar", 65, 345, 470, "JOGAR", Play);
-            Button(menu, "Configuracoes", 65, 418, 225, "CONFIGURAÇÕES", () => Show(options));
-            Button(menu, "Sair", 310, 418, 225, "SAIR", Application.Quit);
-            Button(menu, "ApagarPersonagem", 65, 491, 470, "APAGAR PERSONAGEM", () => Show(confirmDelete));
-            Button(menu, "TrocarConta", 65, 564, 470, "TROCAR DE CONTA", OpenAccounts);
-            accountLabel = Label(menu, "", 68, 640, 900, 60, 16);
-            accountLabel.color = RusticHudTheme.Muted;
-            var badge = RusticHudTheme.Rect(menu.transform, "Versao", new Vector2(1, 0), new Vector2(-40, 40), new Vector2(310, 65));
-            RusticHudTheme.Panel(badge, new Color(.025f, .05f, .055f, .85f), 16);
-            RusticHudTheme.Label(badge, "Texto", Vector2.one * .5f, Vector2.zero, new Vector2(280, 60), "Versão " + Application.version, 17, TextAnchor.MiddleCenter);
+            Logo(menu.transform, new Vector2(0, 1), new Vector2(50, -14), 470);
+            // the character on a piece of parchment
+            var cartao = RusticHudTheme.Rect(menu.transform, "Personagem", new Vector2(0, 1), new Vector2(90, -338), new Vector2(390, 58));
+            var papel = RusticHudTheme.Panel(cartao, new Color(.89f, .79f, .57f), 8); papel.gradient = true; papel.topColor = new Color(.96f, .89f, .74f); papel.border = 2; papel.borderColor = new Color(.54f, .35f, .18f);
+            characterLabel = RusticHudTheme.Label(cartao, "Texto", new Vector2(0, .5f), new Vector2(16, 0), new Vector2(360, 54), "", 17);
+            characterLabel.color = new Color(.23f, .14f, .06f); characterLabel.lineSpacing = .9f;
+            Madeira(RusticHudTheme.Button(menu.transform, "Jogar", new Vector2(0, 1), new Vector2(90, -408), new Vector2(390, 66), "JOGAR", Play), 26, true);
+            Madeira(RusticHudTheme.Button(menu.transform, "Configuracoes", new Vector2(0, 1), new Vector2(90, -488), new Vector2(188, 50), "CONFIGURAÇÕES", () => Show(options)), 15);
+            Madeira(RusticHudTheme.Button(menu.transform, "Sair", new Vector2(0, 1), new Vector2(292, -488), new Vector2(188, 50), "SAIR", Application.Quit), 15);
+            Madeira(RusticHudTheme.Button(menu.transform, "TrocarConta", new Vector2(0, 1), new Vector2(90, -552), new Vector2(188, 38), "TROCAR DE CONTA", OpenAccounts), 12);
+            Madeira(RusticHudTheme.Button(menu.transform, "ApagarPersonagem", new Vector2(0, 1), new Vector2(292, -552), new Vector2(188, 38), "APAGAR PERSONAGEM", () => Show(confirmDelete)), 12, false, true);
+            accountLabel = Label(menu, "", 92, 652, 900, 40, 14);
+            accountLabel.color = new Color(1f, .93f, .8f, .7f);
+            Label(menu, "versão " + Application.version, 92, 696, 300, 18, 12).color = new Color(1f, .93f, .8f, .5f);
         }
 
         void BuildOptions(RectTransform root)
@@ -274,7 +341,7 @@ namespace ForjaDasMares.Networking
         {
             var character = AccountService.Character;
             if (character == null) { OpenCreation(); return; }
-            characterLabel.text = character.name + "\n" + AccountService.Genders[Mathf.Clamp(character.gender, 0, AccountService.Genders.Length - 1)];
+            characterLabel.text = "<b>" + character.name + "</b>\n" + AccountService.Genders[Mathf.Clamp(character.gender, 0, AccountService.Genders.Length - 1)];
             accountLabel.text = "Conta de convidado neste aparelho · " + AccountService.ShortId +
                 "\nEntrar com Google e salvar na nuvem: em breve.";
             Show(menu);

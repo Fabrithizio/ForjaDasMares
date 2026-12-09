@@ -14,43 +14,180 @@ MonoBehaviour:
   m_EditorClassIdentifier: ForjaDasMares.Networking::ForjaDasMares.Networking.RegionDefinition
   regionId: nascente
   displayName: Nascente do Rio
-  refuge: {x: 0, y: 0.1, z: 46}
+  refuge: {x: -14, y: 0.1, z: 126}
   portal: {x: 0, y: -500, z: 0}
   route:
-  - {x: 0, y: 0.1, z: 46}
+  - {x: -14, y: 0.1, z: 126}
   camps:
-  - label: Pedras Partidas
-    center: {x: 36, y: 0.05012207, z: 26}
+  - label: Bando do Bosque
+    center: {x: -62, y: 0.06399803, z: 28}
     spawns:
-    - {x: 33, y: 0.05012207, z: 24}
-    - {x: 39, y: 0.05012207, z: 23}
-    - {x: 36, y: 0.05012207, z: 30}
-    - {x: 41, y: 0.05012207, z: 28}
+    - {x: -62, y: 0.06399803, z: 28}
+    - {x: -63.75, y: 0.05024414, z: 31.03109}
+    - {x: -63.75, y: 0.44894296, z: 24.96891}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    respawnSeconds: 120
+  - label: Bando do Norte
+    center: {x: -48, y: 1.9737022, z: 96}
+    spawns:
+    - {x: -48, y: 1.9737022, z: 96}
+    - {x: -48, y: 1.9393165, z: 99.5}
+    - {x: -51.5, y: 1.7806137, z: 96}
+    - {x: -48, y: 2.200114, z: 92.5}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    respawnSeconds: 120
+  - label: Bando da Serra
+    center: {x: 60, y: 0.05024414, z: 72}
+    spawns:
+    - {x: 60, y: 0.05024414, z: 72}
+    - {x: 58.25, y: 0.05024414, z: 75.03109}
+    - {x: 58.25, y: 0.050738145, z: 68.96891}
+    enemies:
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: Pedras Partidas
+    center: {x: 88, y: 0.3808697, z: 34}
+    spawns:
+    - {x: 88, y: 0.3808697, z: 34}
+    - {x: 88, y: 0.057650376, z: 37.5}
+    - {x: 84.5, y: 1.0019233, z: 34}
+    - {x: 88, y: 0.15868835, z: 30.5}
     enemies:
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
     respawnSeconds: 120
-  - label: Toca do Breu
-    center: {x: -48, y: 0.05012207, z: -10}
+  - label: Bando do Oeste
+    center: {x: -108, y: 2.7502792, z: 2}
     spawns:
-    - {x: -50, y: 0.09960441, z: -7}
-    - {x: -45, y: 0.05012207, z: -12}
-    - {x: -51, y: 0.50327474, z: -13}
-    - {x: -45, y: 0.05012207, z: -6}
+    - {x: -108, y: 2.7502792, z: 2}
+    - {x: -109.75, y: 2.8767822, z: 5.031089}
+    - {x: -109.75, y: 3.03147, z: -1.0310891}
     enemies:
     - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
     - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
     - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    respawnSeconds: 120
+  - label: Bando dos Juncos
+    center: {x: -64, y: 2.1297576, z: -92}
+    spawns:
+    - {x: -64, y: 2.1297576, z: -92}
+    - {x: -64, y: 2.3000972, z: -88.5}
+    - {x: -67.5, y: 1.943547, z: -92}
+    - {x: -64, y: 1.9334972, z: -95.5}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    respawnSeconds: 120
+  - label: Bando do Leste
+    center: {x: 72, y: 2.1403377, z: -18}
+    spawns:
+    - {x: 72, y: 2.1403377, z: -18}
+    - {x: 73.08156, y: 2.513398, z: -14.671302}
+    - {x: 69.16844, y: 2.2437923, z: -15.942752}
+    - {x: 69.16844, y: 2.0646274, z: -20.05725}
+    - {x: 73.08156, y: 2.0675476, z: -21.328697}
+    enemies:
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    respawnSeconds: 120
+  - label: Bando da Margem
+    center: {x: -24, y: 0.69086725, z: 62}
+    spawns:
+    - {x: -24, y: 0.69086725, z: 62}
+    - {x: -25.75, y: 0.35555726, z: 65.03109}
+    - {x: -25.75, y: 0.4989422, z: 58.96891}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
     - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
     respawnSeconds: 120
-  - label: "Po\xE7o da Nascente"
-    center: {x: 26, y: 0, z: -46}
+  - label: Bando da Toca
+    center: {x: -96, y: 0.59459, z: -26}
     spawns:
-    - {x: 26, y: 0.050773192, z: -46}
-    - {x: 20, y: 0.05012207, z: -42}
-    - {x: 32, y: 0.05012207, z: -42}
+    - {x: -96, y: 0.59459, z: -26}
+    - {x: -96, y: 0.05024414, z: -22.5}
+    - {x: -99.5, y: 0.5385178, z: -26}
+    - {x: -96, y: 3.0809028, z: -29.5}
+    enemies:
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: Bando do Charco
+    center: {x: -96, y: 0.05024414, z: -58}
+    spawns:
+    - {x: -96, y: 0.05024414, z: -58}
+    - {x: -96, y: 0.07986717, z: -54.5}
+    - {x: -99.5, y: 0.05024414, z: -58}
+    - {x: -96, y: 0.05024414, z: -61.5}
+    enemies:
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 150
+  - label: Bando do Riacho
+    center: {x: 38, y: 0.52634317, z: -54}
+    spawns:
+    - {x: 38, y: 0.52634317, z: -54}
+    - {x: 36.25, y: 0.23603134, z: -50.96891}
+    - {x: 36.25, y: 0.06717186, z: -57.03109}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: Ninho do Javali-Rei
+    center: {x: -74, y: 0.05024414, z: 80}
+    spawns:
+    - {x: -74, y: 0.05024414, z: 80}
+    - {x: -74, y: 0.05024414, z: 83.5}
+    - {x: -77.5, y: 0.05024414, z: 80}
+    - {x: -74, y: 0.05024414, z: 76.5}
+    enemies:
+    - {fileID: 11400000, guid: de2c29c3af074da42b71c0bd32f998f2, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 240
+  - label: Acampamento da Liga
+    center: {x: -30, y: 0.18196563, z: -112}
+    spawns:
+    - {x: -30, y: 0.18196563, z: -112}
+    - {x: -28.91844, y: 0.05024414, z: -108.6713}
+    - {x: -32.83156, y: 0.16795234, z: -109.94275}
+    - {x: -32.83156, y: 0.9662178, z: -114.05725}
+    - {x: -28.91844, y: 0.6433609, z: -115.3287}
+    enemies:
+    - {fileID: 11400000, guid: 9e36d82f13d806944a266366062f5615, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    - {fileID: 11400000, guid: 5bef594e413bc7947b533e92046048c9, type: 2}
+    respawnSeconds: 240
+  - label: "Po\xE7o da Nascente"
+    center: {x: 54, y: 0, z: -92}
+    spawns:
+    - {x: 54, y: 0.75329095, z: -92}
+    - {x: 48, y: 0.22957687, z: -90}
+    - {x: 60, y: 0.54539186, z: -90}
     enemies:
     - {fileID: 11400000, guid: 837c3b3e1b7486344bc527cbdb85747b, type: 2}
     - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
@@ -60,5 +197,5 @@ MonoBehaviour:
   landmarks: []
   bounds:
     m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 66, y: 20, z: 66}
-  activeEnemyLimit: 14
+    m_Extent: {x: 135, y: 30, z: 155}
+  activeEnemyLimit: 20

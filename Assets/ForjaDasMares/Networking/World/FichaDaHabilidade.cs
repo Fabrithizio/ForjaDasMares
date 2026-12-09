@@ -83,7 +83,7 @@ namespace ForjaDasMares.Networking
             moldura.borderColor = cor; moldura.SetVerticesDirty();
             icone.sprite = IconesDeHabilidade.De(a);
             nome.text = a.displayName;
-            tipo.text = HabilidadesReais.NomesDeRaridade[HabilidadesReais.Raridade(a.scriptId)] + " · " + Habilidades.Nome(a.subtipo);
+            tipo.text = HabilidadesReais.NomesDeRaridade[HabilidadesReais.Raridade(a.scriptId)] + " · " + HabilidadesReais.NomesDeEstilo[HabilidadesReais.Estilo(a.scriptId)];
             tipo.color = cor;
             int compradas = 0;
             var lista = ArvoreDeTalentos.DaHabilidade(a.scriptId);

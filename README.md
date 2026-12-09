@@ -1,4 +1,6 @@
-# Forja das Marés
+# Raizheim
+
+(Antes chamado "Forja das Marés". As pastas e o código interno ainda usam ForjaDasMares.)
 
 RPG de ação para PC e celular (Android), com cidades, regiões abertas e instâncias cooperativas para até 4 jogadores.
 Unity 6.3 LTS (6000.3.26f1), URP, C#, Input System, Netcode for GameObjects + Unity Relay/Lobby.

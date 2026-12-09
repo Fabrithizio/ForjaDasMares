@@ -24,8 +24,17 @@ namespace ForjaDasMares.Networking.Editor
         [MenuItem("Forja/Gerar jogo/Windows (Builds/Atual)")]
         public static void Windows() => Build(BuildTarget.StandaloneWindows64);
 
-        [MenuItem("Forja/Gerar jogo/APK do celular (Builds/Atual/Android)")]
+        // (06/12/2026) The APK to play: no debugger, no developer panel, no error console on the screen.
+        [MenuItem("Forja/Gerar jogo/APK para jogar (sem depurador)")]
+        public static void AndroidParaJogar() { paraJogar = true; GerarAndroid(false); }
+        [MenuItem("Forja/Gerar jogo/APK de teste (com depurador)")]
         public static void Android() => GerarAndroid(false);
+        static bool paraJogar, comTeste;
+        // (06/12/2026) Like the APK to play (no debugger, no error console), but with the TESTE tab and its cheats.
+        [MenuItem("Forja/Gerar jogo/APK para jogar com TESTE (sem depurador)")]
+        public static void AndroidComTeste() { comTeste = true; GerarAndroid(false); }
+        [MenuItem("Forja/Gerar jogo/APK com TESTE direto no celular (cabo)")]
+        public static void AndroidComTesteNoCabo() { comTeste = true; GerarAndroid(true); }
 
         // With the phone on the cable (USB debugging on): builds, installs, opens the game and connects it to this Editor,
         // so the performance probe writes to Logs/desempenho.txt (02/12/2026).
@@ -50,7 +59,8 @@ namespace ForjaDasMares.Networking.Editor
             { EditorUtility.DisplayDialog("Forja", "Não consegui trocar a plataforma para Android.", "OK"); return; }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             bool ok = Build(BuildTarget.Android);
-            string apk = Path.GetFullPath("Builds/Atual/Android/ForjaDasMares.apk");
+            string apk = Path.GetFullPath("Builds/Atual/Android/Raizheim.apk");
+            if (ok && File.Exists(apk)) EditorUtility.DisplayDialog("Forja", "APK pronto:\n" + apk + "\n\nCopie para o celular e instale (é o mesmo nome do anterior: ele atualiza).", "OK");
             if (ok && File.Exists(apk)) { Debug.Log("APK_PRONTO " + apk); EditorUtility.RevealInFinder(apk); }
             else EditorUtility.DisplayDialog("Forja", "O APK NÃO foi gerado. Veja o erro vermelho no Console.", "OK");
         }
@@ -90,11 +100,11 @@ namespace ForjaDasMares.Networking.Editor
                     Directory.CreateDirectory(javaTemp);
                     Environment.SetEnvironmentVariable("TEMP", javaTemp); Environment.SetEnvironmentVariable("TMP", javaTemp);
                 }
-                PlayerSettings.productName = "Forja das Mares"; PlayerSettings.runInBackground = true;
+                PlayerSettings.productName = "Raizheim"; PlayerSettings.companyName = "Raizheim"; PlayerSettings.runInBackground = true; // 08/12/2026: the game is called Raizheim
                 PlayerSettings.enableFrameTimingStats = true; // CPU and GPU time per frame for the performance probe
                 if (target == BuildTarget.Android)
                 {
-                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.forjadasmares.campaign");
+                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.raizheim.jogo"); // new name = new app on the phone (uninstall the old Forja das Mares)
                     PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
                     PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
                     PlayerSettings.Android.bundleVersionCode = Math.Max(55, PlayerSettings.Android.bundleVersionCode + 1);
@@ -104,13 +114,15 @@ namespace ForjaDasMares.Networking.Editor
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = Cenas(), target = target,
-                    options = BuildOptions.Development | (target == BuildTarget.Android && noCabo ? BuildOptions.AutoRunPlayer | BuildOptions.ConnectWithProfiler : BuildOptions.None),
-                    locationPathName = folder + (target == BuildTarget.Android ? "/ForjaDasMares.apk" : "/ForjaDasMares.exe")
+                    options = (paraJogar || comTeste ? BuildOptions.None : BuildOptions.Development)
+                        | (target == BuildTarget.Android && noCabo ? BuildOptions.AutoRunPlayer | (paraJogar || comTeste ? BuildOptions.None : BuildOptions.ConnectWithProfiler) : BuildOptions.None),
+                    extraScriptingDefines = comTeste ? new[] { "FORJA_TESTE" } : null,
+                    locationPathName = folder + (target == BuildTarget.Android ? "/Raizheim.apk" : "/Raizheim.exe")
                 });
                 Debug.Log("JOGO_GERADO " + target + " " + report.summary.result + " erros=" + report.summary.totalErrors);
                 return report.summary.result == BuildResult.Succeeded;
             }
-            finally { noCabo = false; RestaurarPipeline(); AssetDatabase.SaveAssets(); }
+            finally { noCabo = false; paraJogar = false; comTeste = false; RestaurarPipeline(); AssetDatabase.SaveAssets(); }
         }
     }
 }

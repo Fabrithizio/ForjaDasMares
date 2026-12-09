@@ -114,8 +114,9 @@ namespace ForjaDasMares
         Health Magnet(Vector3 ground,Vector2 screen)
         {
             int mask=combat!=null?combat.TargetMask:1<<13;
-            int n=Physics.OverlapSphereNonAlloc(ground,3f,magnetHits,mask,QueryTriggerInteraction.Ignore);
-            Health best=null;float bestDistance=Screen.height*.065f;
+            // 08/12/2026 (Fabricio: "difícil clicar nos inimigos com todos se mexendo"): a bigger magnet around the cursor.
+            int n=Physics.OverlapSphereNonAlloc(ground,4.5f,magnetHits,mask,QueryTriggerInteraction.Ignore);
+            Health best=null;float bestDistance=Screen.height*.11f;
             for(int i=0;i<n;i++)
             {
                 var hp=magnetHits[i].GetComponentInParent<Health>();
@@ -268,7 +269,7 @@ namespace ForjaDasMares
                 pressed=false;
                 // Locked: once the button was pressed on a creature, keep attacking it while the button is held
                 // and it is alive and on the screen, even if the mouse moves away. Pointing at another one switches.
-                if(hovered!=null)target=hovered;else if(target!=null&&(!target.IsAlive||!OnScreen(target)))target=null;
+                if(hovered!=null)target=hovered;else if(target!=null&&(!target.IsAlive||!OnScreen(target)))target=MaisPerto(motor.transform.position,9,pointer?point:motor.transform.position); // 08/12: the next one near the mouse, while the button is held
                 if(target==null){navigating=false;Movement=Vector2.zero;motor.StopWalking();Notice="Aponte para um alvo ou segure Shift para atirar livremente.";return;}
                 SelectionTarget=target;
                 Vector3 delta=target.transform.position-motor.transform.position;delta.y=0;

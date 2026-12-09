@@ -14,14 +14,91 @@ MonoBehaviour:
   m_EditorClassIdentifier: ForjaDasMares.Networking::ForjaDasMares.Networking.RegionDefinition
   regionId: costa
   displayName: "Costa dos Naufr\xE1gios"
-  refuge: {x: 0, y: 0.1, z: 0}
+  refuge: {x: 98, y: 0.1, z: 54}
   portal: {x: 0, y: -500, z: 0}
   route:
-  - {x: 0, y: 0.1, z: 0}
-  camps: []
+  - {x: 98, y: 0.1, z: 54}
+  camps:
+  - label: Ossos na Areia
+    center: {x: 0, y: 1.0776508, z: 24}
+    spawns:
+    - {x: 0, y: 1.0776508, z: 24}
+    - {x: -1.7500002, y: 1.0776508, z: 27.03109}
+    - {x: -1.7499996, y: 1.0776508, z: 20.96891}
+    enemies:
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: "Gruta da Mar\xE9"
+    center: {x: -40, y: 1.4399765, z: 42}
+    spawns:
+    - {x: -40, y: 1.4399765, z: 42}
+    - {x: -41.75, y: 1.4399765, z: 45.03109}
+    - {x: -41.75, y: 1.4479053, z: 38.96891}
+    enemies:
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: "Destro\xE7os"
+    center: {x: -20, y: 0.42477876, z: 0}
+    spawns:
+    - {x: -20, y: 0.42477876, z: 0}
+    - {x: -20, y: 0.42477876, z: 3.5}
+    - {x: -23.5, y: 0.42477876, z: -0.0000003059797}
+    - {x: -20, y: 0.42477876, z: -3.5}
+    enemies:
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    respawnSeconds: 120
+  - label: Praia Leste
+    center: {x: 70, y: 1.3039329, z: 20}
+    spawns:
+    - {x: 70, y: 1.3039329, z: 20}
+    - {x: 68.25, y: 1.363343, z: 23.03109}
+    - {x: 68.25, y: 1.2930343, z: 16.96891}
+    enemies:
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 95954bef396854941a96c73e0f84df73, type: 2}
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    respawnSeconds: 120
+  - label: Praia do Meio
+    center: {x: -40, y: 0.8510235, z: 10}
+    spawns:
+    - {x: -40, y: 0.8510235, z: 10}
+    - {x: -41.75, y: 0.92187387, z: 13.031089}
+    - {x: -41.75, y: 0.75531465, z: 6.968911}
+    enemies:
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    - {fileID: 11400000, guid: 32dacce1d9919fe428c1125b30de821d, type: 2}
+    respawnSeconds: 120
+  - label: "Beira d'\xC1gua"
+    center: {x: 20, y: 0.5911072, z: -6}
+    spawns:
+    - {x: 20, y: 0.5911072, z: -6}
+    - {x: 16.5, y: 0.62501603, z: -6.0000005}
+    enemies:
+    - {fileID: 11400000, guid: 1c81ad241d126d844bc91686402c229c, type: 2}
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    respawnSeconds: 120
+  - label: Navio Grande
+    center: {x: -78, y: 0.83229333, z: 14}
+    spawns:
+    - {x: -78, y: 0.83229333, z: 14}
+    - {x: -74, y: 0.90844995, z: 8}
+    - {x: -74, y: 1.0924156, z: 20}
+    enemies:
+    - {fileID: 11400000, guid: 1edd2a630d044ab46996d7baadb3db50, type: 2}
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    - {fileID: 11400000, guid: 72ee6c56f53fa774fa1e292c4f2f956b, type: 2}
+    respawnSeconds: 300
   connections: []
   landmarks: []
   bounds:
     m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 66, y: 20, z: 66}
-  activeEnemyLimit: 12
+    m_Extent: {x: 145, y: 30, z: 70}
+  activeEnemyLimit: 18

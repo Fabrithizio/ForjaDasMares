@@ -9,26 +9,33 @@ using Unity.AI.Navigation;
 namespace ForjaDasMares.Networking.Editor
 {
     // Builds the whole Nascente do Rio in its scene (Scenes/Areas/Area_Nascente), from the plan in NascenteDoRio:
-    // ground with the river valley and the spring, the water, trees, grass, rocks, the small camps and props of each
-    // corner, the creature camps (and the drowned captain at the spring) and the navigation. Can be run again:
-    // everything it made is replaced.
+    // ground in the shape of the world map (a river valley about 250 × 290 m), the deep river with its fords, the
+    // spring pool, the falls, trees and plants of the Quaternius nature kit, rocks, the props of each corner, the
+    // creature bands and leader groups (and the drowned captain at the spring) and the navigation.
+    // Can be run again: everything it made is replaced.
+    // 04/12/2026: rebuilt for the new shape (was a 128 m square). Light for the phone: the ground becomes the light
+    // twin in the build (ChaoLeveNaConstrucao), small plants hide far away in the weak modes (LevezaDoCenario),
+    // pictures of the kit at 512 px.
     public static class NascenteInstaller
     {
         const string ScenePath = "Assets/ForjaDasMares/Scenes/Areas/Area_Nascente.unity";
         const string Data = "Assets/ForjaDasMares/Data/World/Areas/";
         const string Art = "Assets/ForjaDasMares/Art/";
-        const float Half = 64, Ground = 2, Height = 32;
+        // The ground goes from -Outer to +Outer on both axes; heights from -Ground to Height-Ground.
+        const float Outer = 192, Ground = 16, Height = 52;
+        const float NivelNorte = 14, NivelSul = -12; // water above the north cliff and below the south fall
         static Terrain terrain;
 
         [MenuItem("Forja/Mundo/Montar a Nascente do Rio")]
         public static void Montar()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!KitDeNatureza.Garantir()) Debug.LogWarning("NASCENTE: sem o kit de natureza; uso a vegetação antiga.");
             var scene = EditorSceneManager.OpenScene(ScenePath);
             foreach (var go in scene.GetRootGameObjects())
                 if (go.name == "AreaEnvironment" || go.name == "AreaNavigation" || go.name == "NascenteMontada") Object.DestroyImmediate(go);
             var root = new GameObject("NascenteMontada").transform;
-            var random = new System.Random(20261122);
+            var random = new System.Random(20261204);
 
             Terreno(root);
             Limites(root);
@@ -50,36 +57,52 @@ namespace ForjaDasMares.Networking.Editor
         }
 
         // ---------- Ground ----------
-        // The ground is bigger than the place (192 m): around the playable square (128 m) rise mountains and
-        // forest, and the roads and the river go on through them, so there is never a dark gap at the edge.
-        const float Outer = 96;
         static float S(float a, float b, float x) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a, b, x));
         static float Ruido(Vector2 p, float scale, float seed) => Mathf.PerlinNoise((p.x + seed) * scale, (p.y + seed * 1.7f) * scale);
+        // Water level at a point: above the north cliff, in the valley, below the south fall.
+        static float Nivel(Vector2 p) => p.y > NascenteDoRio.QuedaNorte.y + .5f ? NivelNorte : p.y < NascenteDoRio.QuedaSul.y - .5f ? NivelSul : 0;
 
         static float Altura(Vector2 p)
         {
-            float road = NascenteDoRio.AEstrada(p), rio = NascenteDoRio.AoRio(p), poco = Vector2.Distance(p, NascenteDoRio.Poco);
-            float open = S(4, 12, road) * S(5, 13, rio) * S(NascenteDoRio.RaioDoPoco + 2, NascenteDoRio.RaioDoPoco + 10, poco);
+            float road = NascenteDoRio.AEstrada(p), agua = NascenteDoRio.NaAgua(p), poco = Vector2.Distance(p, NascenteDoRio.Poco);
+            float open = S(4, 12, road) * S(2, 9, agua) * S(NascenteDoRio.RaioDoPoco + 2, NascenteDoRio.RaioDoPoco + 10, poco);
             // Corners stay mostly flat (room to fight or to rest).
             foreach (var c in NascenteDoRio.Cantos) open *= S(c.raio * .55f, c.raio * 1.15f, Vector2.Distance(p, c.centro));
-            float y = Ruido(p, .05f, 311) * 2.6f * open;
+            float y = (Ruido(p, .05f, 311) * 2.4f + Ruido(p, .014f, 77) * 3.5f) * open;
             // The rocks the spring comes out of.
             float m = Vector2.Distance(p, NascenteDoRio.Cachoeira);
-            y += Mathf.Pow(Mathf.Clamp01(1 - m / 7.5f), 1.4f) * 5.2f;
-            // Cliffs at the edge of the place and mountains beyond it, open where the roads and the river pass.
-            // Near the exits the mountains hug the road: only the road goes on, with the arrow in the gap.
-            float corridor = S(3.6f, 7.5f, road) * S(5, 11, rio);
-            float edge = Half - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-            if (edge < 14) y += Mathf.Pow(1 - Mathf.Clamp(edge, 0, 14) / 14, 1.3f) * 14 * corridor;
-            if (edge < 0) y += (Mathf.Clamp01(-edge / 14) * 6 + Ruido(p, .07f, 57) * 5 * Mathf.Clamp01(-edge / 6)) * corridor;
-            // River bed and the pool of the spring (the ford is shallow, it can be walked).
-            float bank = Mathf.Min(rio - NascenteDoRio.LarguraDoRio * .5f, poco - NascenteDoRio.RaioDoPoco);
-            if (bank < 1.8f)
+            y += Mathf.Pow(Mathf.Clamp01(1 - m / 8f), 1.4f) * 5.5f;
+            // The edge of the place, by the kind of border: cliffs (north), stone ridge (east), the fall (south), forest (west).
+            // Near the exits the slopes hug the road: only the road goes on, with the arrow in the gap.
+            float dentro = NascenteDoRio.AoContorno(p, out int trecho);
+            var borda = NascenteDoRio.BordaDe(trecho);
+            float corredor = S(5f, 16f, road);
+            if (borda == NascenteDoRio.Borda.Queda)
             {
-                bool vau = Vector2.Distance(p, NascenteDoRio.Vau) < NascenteDoRio.RaioDoVau + 1.5f;
-                float fundo = vau ? -.42f : poco < NascenteDoRio.RaioDoPoco + 1 ? -1.6f : -.72f; // the river is shallow: it can be waded
-                y = Mathf.Lerp(fundo, y, S(-1.6f, 1.8f, bank));
+                // The ground falls away outside: the lower valley of the Gruta is 12 m down.
+                if (dentro < 0) y = Mathf.Lerp(y, NivelSul - 1 + Ruido(p, .06f, 9) * 2, S(0, 7, -dentro) * corredor + S(0, 7, -dentro) * (1 - corredor) * .25f);
+                else if (dentro < 6) y -= (1 - dentro / 6) * 1.2f; // the edge leans to the fall
             }
+            else
+            {
+                float alto = borda == NascenteDoRio.Borda.Penhasco ? 18 : borda == NascenteDoRio.Borda.Serra ? 15 : 6;
+                float largura = borda == NascenteDoRio.Borda.Penhasco ? 7 : borda == NascenteDoRio.Borda.Serra ? 12 : 16;
+                float subida = Mathf.Pow(1 - Mathf.Clamp(dentro, 0, largura) / largura, borda == NascenteDoRio.Borda.Penhasco ? 2.2f : 1.4f);
+                y += subida * alto * (1 + (Ruido(p, .08f, 57) - .5f) * .5f) * corredor;
+                if (dentro < 0) y += (Mathf.Clamp01(-dentro / 20) * alto * .5f + Ruido(p, .07f, 31) * 5 * Mathf.Clamp01(-dentro / 8)) * corredor;
+            }
+            // River bed, the stream and the pool of the spring (deep; the fords are shallow and can be walked).
+            float bank = Mathf.Min(agua, poco - NascenteDoRio.RaioDoPoco);
+            if (bank < 2.2f)
+            {
+                var vau = NascenteDoRio.VauEm(p);
+                float nivel = Nivel(p);
+                float fundo = poco < NascenteDoRio.RaioDoPoco + 1 ? -2.2f : vau != null ? -.42f : -1.6f;
+                y = Mathf.Lerp(nivel + fundo, y, S(-1.2f, 2.2f, bank));
+            }
+            // The ford island pokes out of the water.
+            float ilha = Vector2.Distance(p, NascenteDoRio.Ilha);
+            if (ilha < NascenteDoRio.RaioDaIlha + 2) y = Mathf.Max(y, Mathf.Lerp(.55f, -.42f, S(NascenteDoRio.RaioDaIlha - 1.5f, NascenteDoRio.RaioDaIlha + 2, ilha)));
             return y;
         }
 
@@ -87,18 +110,21 @@ namespace ForjaDasMares.Networking.Editor
         static (float breu, float rock, float dirt) Pintura(Vector2 p)
         {
             float road = 1 - S(1.8f, 3.4f, NascenteDoRio.AEstrada(p));
-            float bank = Mathf.Min(NascenteDoRio.AoRio(p) - NascenteDoRio.LarguraDoRio * .5f, Vector2.Distance(p, NascenteDoRio.Poco) - NascenteDoRio.RaioDoPoco);
-            float mud = 1 - S(0, 2.2f, bank);
-            float edge = Half - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-            float rock = Mathf.Max(Mathf.Clamp01(1 - edge / 9), 1 - S(2, 6.5f, Vector2.Distance(p, NascenteDoRio.Cachoeira))) * (1 - road);
+            float bank = Mathf.Min(NascenteDoRio.NaAgua(p), Vector2.Distance(p, NascenteDoRio.Poco) - NascenteDoRio.RaioDoPoco);
+            float mud = 1 - S(0, 2.6f, bank);
+            float dentro = NascenteDoRio.AoContorno(p, out int trecho); var borda = NascenteDoRio.BordaDe(trecho);
+            float rockEdge = borda == NascenteDoRio.Borda.Mata ? 0 : Mathf.Clamp01(1 - dentro / (borda == NascenteDoRio.Borda.Serra ? 11 : 7));
+            float rock = Mathf.Max(rockEdge, 1 - S(2, 7, Vector2.Distance(p, NascenteDoRio.Cachoeira))) * (1 - road);
             // Patches of soft earth across the grass (it should not look like one flat carpet).
-            float patches = S(.62f, .74f, Ruido(p, .11f, 913)) * .7f;
+            float patches = S(.62f, .74f, Ruido(p, .09f, 913)) * .7f;
             float dirt = Mathf.Max(road, Mathf.Max(mud * .85f, patches));
+            if (borda == NascenteDoRio.Borda.Queda && dentro < 3) dirt = Mathf.Max(dirt, .6f);
             float breu = 0;
             foreach (var c in NascenteDoRio.Cantos)
             {
                 float d = Vector2.Distance(p, c.centro);
-                if (c.tipo == NascenteDoRio.Tipo.Breu) breu = Mathf.Max(breu, 1 - S(c.raio * .8f, c.raio * 1.15f, d));
+                if (c.tipo == NascenteDoRio.Tipo.Breu) breu = Mathf.Max(breu, 1 - S(c.raio * .9f, c.raio * 1.3f, d));
+                else if (c.nome == "Charco Negro") { breu = Mathf.Max(breu, (1 - S(c.raio * .5f, c.raio * 1.1f, d)) * .75f); dirt = Mathf.Max(dirt, 1 - S(c.raio * .7f, c.raio * 1.2f, d)); }
                 else if (c.tipo == NascenteDoRio.Tipo.Perigo || c.tipo == NascenteDoRio.Tipo.Chefe)
                 {
                     // Stains of Breu where the creatures gather; trampled earth around them.
@@ -179,8 +205,8 @@ namespace ForjaDasMares.Networking.Editor
             string path = Data + "nascente_Terreno.asset";
             var data = AssetDatabase.LoadAssetAtPath<TerrainData>(path);
             if (data == null) { data = new TerrainData(); AssetDatabase.CreateAsset(data, path); }
-            const int res = 257; // must be 2^n + 1
-            data.heightmapResolution = res; data.alphamapResolution = 256; data.size = new Vector3(Outer * 2, Height, Outer * 2);
+            const int res = 257; // must be 2^n + 1 (1,5 m a sample: the light twin of the phone stays at 66 thousand points)
+            data.heightmapResolution = res; data.alphamapResolution = 512; data.size = new Vector3(Outer * 2, Height, Outer * 2);
             data.terrainLayers = Camadas();
             var heights = new float[res, res];
             for (int z = 0; z < res; z++)
@@ -190,7 +216,7 @@ namespace ForjaDasMares.Networking.Editor
                     heights[z, x] = Mathf.Clamp01((Ground + Altura(p)) / Height);
                 }
             data.SetHeights(0, 0, heights);
-            const int a = 256;
+            const int a = 512;
             var alpha = new float[a, a, 4];
             for (int z = 0; z < a; z++)
                 for (int x = 0; x < a; x++)
@@ -212,29 +238,57 @@ namespace ForjaDasMares.Networking.Editor
 
         static float Chao(Vector2 p) => terrain.SampleHeight(new Vector3(p.x, 0, p.y)) + terrain.transform.position.y;
 
-        // Invisible walls a few steps past the exit arrows: the arrow is the end of the way.
-        const float Parede = Half - 5;
+        // Invisible walls a few steps outside the outline (the exit arrows sit inside it), and the deep river:
+        // blocks over the water everywhere except at the fords and beyond the falls.
         static void Limites(Transform parent)
         {
             var holder = new GameObject("Limites").transform; holder.SetParent(parent, false);
-            foreach (var (pos, size) in new[] {
-                (new Vector3(0, 6, Parede), new Vector3(Parede * 2 + 2, 24, 1)), (new Vector3(0, 6, -Parede), new Vector3(Parede * 2 + 2, 24, 1)),
-                (new Vector3(Parede, 6, 0), new Vector3(1, 24, Parede * 2 + 2)), (new Vector3(-Parede, 6, 0), new Vector3(1, 24, Parede * 2 + 2)) })
+            var c = NascenteDoRio.Contorno; int n = c.Length;
+            // The outline pushed 3 m outwards (the centre of the shape is near the origin).
+            Vector2 Fora(Vector2 v) => v + v.normalized * 3;
+            for (int i = 0; i < n; i++) Parede(holder, "Limite", Fora(c[i]), Fora(c[(i + 1) % n]), 30, 1.2f);
+            var rio = RioSuave();
+            for (int i = 0; i + 2 < rio.Count; i += 2)
             {
-                var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.name = "Limite"; wall.transform.SetParent(holder, false);
-                wall.transform.position = pos; wall.transform.localScale = size; wall.layer = 9;
-                Object.DestroyImmediate(wall.GetComponent<MeshRenderer>());
+                Vector2 a = rio[i], b = rio[i + 2], meio = (a + b) * .5f;
+                if (NascenteDoRio.AoContorno(meio) < -2 || meio.y > NascenteDoRio.QuedaNorte.y || meio.y < NascenteDoRio.QuedaSul.y) continue;
+                bool vau = false; foreach (var v in NascenteDoRio.Vaus) if (Vector2.Distance(meio, v.centro) < v.raio + .5f) vau = true;
+                if (vau) continue;
+                Parede(holder, "RioFundo", a, b, 6, NascenteDoRio.LarguraDoRio - 1.4f).layer = Agua4;
             }
+            // The pool of the spring is deep too.
+            for (int i = 0; i < 3; i++)
+            {
+                float ang = i * 60;
+                var go = new GameObject("PocoFundo"); go.transform.SetParent(holder, false); go.layer = Agua4;
+                go.transform.SetPositionAndRotation(new Vector3(NascenteDoRio.Poco.x, 1, NascenteDoRio.Poco.y), Quaternion.Euler(0, ang, 0));
+                go.AddComponent<BoxCollider>().size = new Vector3(NascenteDoRio.RaioDoPoco * 1.5f, 6, NascenteDoRio.RaioDoPoco * .9f);
+            }
+        }
+        // The deep water is on the "Water" layer: it stops walking (the hero, the creatures' navigation), but the jumps and
+        // teleports of the abilities pass over it (Fabricio, 04/12: a Salto or Impulso can cut across the river).
+        // The outline walls stay on the wall layer: nothing leaves the place.
+        const int Agua4 = 4;
+        static GameObject Parede(Transform parent, string name, Vector2 a, Vector2 b, float altura, float espessura)
+        {
+            var go = new GameObject(name); go.transform.SetParent(parent, false); go.layer = 9;
+            var mid = (a + b) * .5f; var d = b - a;
+            float baixo = Mathf.Min(Chao(a), Mathf.Min(Chao(b), Chao(mid))) - 2, alto = Mathf.Max(Chao(a), Mathf.Max(Chao(b), Chao(mid))) + altura;
+            go.transform.SetPositionAndRotation(new Vector3(mid.x, (baixo + alto) * .5f, mid.y), Quaternion.LookRotation(new Vector3(d.x, 0, d.y)));
+            go.AddComponent<BoxCollider>().size = new Vector3(espessura, alto - baixo, d.magnitude + .6f);
+            // The auto-walk (minimap click) keeps a step away from walls and deep water, so it never rubs on them.
+            var vol = go.AddComponent<NavMeshModifierVolume>(); vol.size = new Vector3(espessura + 1.6f, alto - baixo, d.magnitude + .6f); vol.center = Vector3.zero; vol.area = 1;
+            return go;
         }
 
         // ---------- Water ----------
-        static List<Vector2> RioSuave()
+        static List<Vector2> Suave(Vector2[] pts, float passo = 1)
         {
-            var pts = NascenteDoRio.Rio; var list = new List<Vector2>();
+            var list = new List<Vector2>();
             for (int i = 0; i < pts.Length - 1; i++)
             {
                 Vector2 p0 = pts[Mathf.Max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Mathf.Min(pts.Length - 1, i + 2)];
-                int steps = Mathf.CeilToInt(Vector2.Distance(p1, p2));
+                int steps = Mathf.CeilToInt(Vector2.Distance(p1, p2) / passo);
                 for (int s = 0; s < steps; s++)
                 {
                     float t = s / (float)steps, t2 = t * t, t3 = t2 * t;
@@ -244,6 +298,7 @@ namespace ForjaDasMares.Networking.Editor
             list.Add(pts[pts.Length - 1]);
             return list;
         }
+        static List<Vector2> RioSuave() => Suave(NascenteDoRio.Rio);
 
         static Material Mat(string name, Color color, float smooth, Texture texture)
         {
@@ -263,7 +318,7 @@ namespace ForjaDasMares.Networking.Editor
             EditorUtility.CopySerialized(mesh, prior); return prior;
         }
 
-        static GameObject Malha(Transform parent, string name, Mesh mesh, Material mat, Vector2 flow)
+        static GameObject Malha(Transform parent, string name, Mesh mesh, Material mat)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
@@ -273,31 +328,41 @@ namespace ForjaDasMares.Networking.Editor
             return go;
         }
 
-        static void Agua(Transform parent)
+        // A strip of water along a line. The height follows the level of each point, so where the level jumps (the
+        // falls of the north cliff and of the south) the strip becomes a steep sheet: the waterfall.
+        static Mesh Faixa(string name, List<Vector2> line, float largura)
         {
-            var holder = new GameObject("Agua").transform; holder.SetParent(parent, false);
-            var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");
-            // The river gets darker towards the spring: the Breu is in the water.
-            var rio = Mat("Rio", new Color(.36f, .6f, .74f), .9f, ripples);
-            var escura = Mat("AguaDoBreu", new Color(.34f, .22f, .5f), .93f, ripples);
-            var queda = Mat("Cachoeira", new Color(.62f, .78f, .9f), .85f, ripples);
-            const float y = -.32f;
-
-            var line = RioSuave();
-            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>(); var colors = new List<Color>();
-            float along = 0; float half = NascenteDoRio.LarguraDoRio * .5f + .5f;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            float along = 0, half = largura * .5f + .5f;
             for (int i = 0; i < line.Count; i++)
             {
                 var dir = (line[Mathf.Min(line.Count - 1, i + 1)] - line[Mathf.Max(0, i - 1)]).normalized;
                 var side = new Vector2(-dir.y, dir.x);
                 if (i > 0) along += Vector2.Distance(line[i], line[i - 1]);
+                float y = Nivel(line[i]) - .32f;
                 var a = line[i] - side * half; var b = line[i] + side * half;
                 v.Add(new Vector3(a.x, y, a.y)); v.Add(new Vector3(b.x, y, b.y));
                 uv.Add(new Vector2(along / 6f, 0)); uv.Add(new Vector2(along / 6f, 1));
                 if (i > 0) { int k = i * 2; tri.AddRange(new[] { k - 2, k - 1, k, k - 1, k + 1, k }); } // facing up
             }
-            var strip = new Mesh { name = "Rio" }; strip.SetVertices(v); strip.SetUVs(0, uv); strip.SetTriangles(tri, 0); strip.RecalculateNormals(); strip.RecalculateBounds();
-            Malha(holder, "Rio", strip, rio, new Vector2(-.12f, .01f));
+            var mesh = new Mesh { name = name, indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        static void Agua(Transform parent)
+        {
+            var holder = new GameObject("Agua").transform; holder.SetParent(parent, false);
+            var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");
+            // The river gets darker at the spring: the Breu is in the water.
+            var rio = Mat("Rio", new Color(.36f, .6f, .74f), .9f, ripples);
+            var escura = Mat("AguaDoBreu", new Color(.34f, .22f, .5f), .93f, ripples);
+            var queda = Mat("Cachoeira", new Color(.62f, .78f, .9f), .85f, ripples);
+            const float y = -.32f;
+
+            Malha(holder, "Rio", Faixa("Rio", RioSuave(), NascenteDoRio.LarguraDoRio), rio);
+            var riacho = Malha(holder, "Riacho", Faixa("Riacho", Suave(new[] { NascenteDoRio.Poco }.Concat(NascenteDoRio.Riacho).ToArray()), NascenteDoRio.LarguraDoRiacho), Mat("Riacho", new Color(.33f, .42f, .62f), .9f, ripples));
+            riacho.transform.position = Vector3.up * .015f;
 
             // Pool of the spring (dark, the Breu is here).
             var disc = new Mesh { name = "Poco" }; var dv = new List<Vector3> { new Vector3(NascenteDoRio.Poco.x, y + .01f, NascenteDoRio.Poco.y) }; var duv = new List<Vector2> { NascenteDoRio.Poco / 6f }; var dt = new List<int>();
@@ -309,7 +374,7 @@ namespace ForjaDasMares.Networking.Editor
                 if (i > 0) dt.AddRange(new[] { 0, i + 1, i });
             }
             disc.SetVertices(dv); disc.SetUVs(0, duv); disc.SetTriangles(dt, 0); disc.RecalculateNormals(); disc.RecalculateBounds();
-            Malha(holder, "PocoDaNascente", disc, escura, new Vector2(.02f, .03f));
+            Malha(holder, "PocoDaNascente", disc, escura);
 
             // The small waterfall that comes out of the rocks, east of the pool.
             float top = Chao(NascenteDoRio.Cachoeira) - .3f;
@@ -318,9 +383,8 @@ namespace ForjaDasMares.Networking.Editor
             fall.SetVertices(new List<Vector3> { new Vector3(fx, y, fz - 1.4f), new Vector3(fx, y, fz + 1.4f), new Vector3(fx + .8f, top, fz - 1.1f), new Vector3(fx + .8f, top, fz + 1.1f) });
             fall.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 2), new Vector2(1, 2) });
             fall.SetTriangles(new[] { 0, 2, 1, 1, 2, 3, 0, 1, 2, 1, 3, 2 }, 0); fall.RecalculateNormals(); fall.RecalculateBounds();
-            Malha(holder, "Cachoeira", fall, queda, new Vector2(0, .9f));
-
-            // The river can be waded (slower, PassoNaAgua). Only the deep pool of the spring is closed on the navigation.
+            Malha(holder, "Cachoeira", fall, queda);
+            // The navigation also avoids the deep pool (the walls of Limites already close the river).
             var bloqueio = new GameObject("AguaBloqueio").transform; bloqueio.SetParent(holder, false);
             foreach (float ang in new[] { 0f, 45f })
             {
@@ -352,6 +416,7 @@ namespace ForjaDasMares.Networking.Editor
             if (altura > 0 && b.size.y > .001f) { go.transform.localScale = Vector3.one * (altura / b.size.y); b = Caixa(go); }
             go.transform.position += new Vector3(at.x - b.center.x, Chao(at) - b.min.y - afundar, at.y - b.center.z);
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) if (altura > 0 && altura < 1.6f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (bloqueia)
             {
                 b = Caixa(go);
@@ -365,78 +430,117 @@ namespace ForjaDasMares.Networking.Editor
             }
             return go;
         }
+        // A tree: blocks with a thin trunk (a capsule), not with its whole crown.
+        static GameObject Arvore(Transform parent, GameObject prefab, Vector2 at, float altura, System.Random random)
+        {
+            var t = Por(parent, prefab, at, altura, (float)random.NextDouble() * 360, false);
+            if (t == null) return null;
+            foreach (var c in t.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            var cap = t.AddComponent<CapsuleCollider>(); var s = t.transform.lossyScale.y;
+            cap.radius = .45f / s; cap.height = altura * .6f / s; cap.center = new Vector3(0, cap.height * .5f, 0);
+            cap.center = t.transform.InverseTransformPoint(new Vector3(at.x, Chao(at) + altura * .3f, at.y));
+            t.layer = 9;
+            // The crown: a trigger on the TransparentFX layer, only for the camera (the tree fades when it hides the hero).
+            var copa = new GameObject("Copa"); copa.layer = 1; copa.transform.SetParent(t.transform, false);
+            copa.transform.position = new Vector3(at.x, Chao(at) + altura * .68f, at.y);
+            var esfera = copa.AddComponent<SphereCollider>(); esfera.isTrigger = true; esfera.radius = altura * .36f / Mathf.Max(.001f, t.transform.lossyScale.y);
+            return t;
+        }
 
         static Vector2 Rand(System.Random r, float range) => new Vector2((float)(r.NextDouble() * 2 - 1) * range, (float)(r.NextDouble() * 2 - 1) * range);
+        static T Um<T>(System.Random r, T[] lista) => lista[r.Next(lista.Length)];
 
-        static bool Livre(Vector2 p, float estrada, float agua)
+        static bool Livre(Vector2 p, float estrada, float agua, float borda = 1.5f)
         {
-            if (Mathf.Abs(p.x) > Half - 1.5f || Mathf.Abs(p.y) > Half - 1.5f) return false;
+            if (NascenteDoRio.AoContorno(p) < borda) return false;
             if (NascenteDoRio.AEstrada(p) < estrada) return false;
-            if (NascenteDoRio.AoRio(p) < NascenteDoRio.LarguraDoRio * .5f + agua) return false;
+            if (NascenteDoRio.NaAgua(p) < agua) return false;
             if (Vector2.Distance(p, NascenteDoRio.Poco) < NascenteDoRio.RaioDoPoco + agua) return false;
             return true;
         }
+        static bool PertoDoBreu(Vector2 p) =>
+            NascenteDoRio.Cantos.Any(c => (c.tipo == NascenteDoRio.Tipo.Breu || c.nome == "Charco Negro" || c.nome == "Toca do Breu") && Vector2.Distance(p, c.centro) < c.raio + 10)
+            || Vector2.Distance(p, NascenteDoRio.Poco) < NascenteDoRio.RaioDoPoco + 8;
 
         static void Vegetacao(Transform parent, System.Random random)
         {
-            var arvores = VegetacaoInstaller.Load("Arvores"); var gramas = VegetacaoInstaller.Load("Gramas"); var flores = VegetacaoInstaller.Load("Flores");
+            bool kit = KitDeNatureza.Pronto;
+            // 04/12/2026 (FPS in the forest): the lighter models of the kit inside; the heaviest (CommonTree_1, Pine_1/2) only far.
+            var arvores = kit ? KitDeNatureza.Grupo(new[] { "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5", "Pine_3", "Pine_4", "Pine_5" }) : VegetacaoInstaller.Load("Arvores");
+            var leves = kit ? KitDeNatureza.Grupo(new[] { "CommonTree_4", "CommonTree_5", "Pine_4", "Pine_5" }) : arvores;
+            var pinheiros = kit ? KitDeNatureza.Grupo(new[] { "Pine_3", "Pine_4", "Pine_5" }) : arvores;
+            var secas = kit ? KitDeNatureza.Grupo(new[] { "DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5" }) : arvores;
+            var miudas = kit ? KitDeNatureza.Grupo(KitDeNatureza.Miudas) : VegetacaoInstaller.Load("Gramas");
+            var flores = kit ? KitDeNatureza.Grupo(KitDeNatureza.Flores) : VegetacaoInstaller.Load("Flores");
+            var arbustos = kit ? KitDeNatureza.Grupo(KitDeNatureza.Arbustos) : VegetacaoInstaller.Load("Gramas");
+            var juncos = kit ? KitDeNatureza.Grupo(new[] { "Grass_Common_Tall", "Grass_Wispy_Tall" }) : VegetacaoInstaller.Load("Gramas");
             var holder = new GameObject("Vegetacao").transform; holder.SetParent(parent, false);
+            var miudasHolder = new GameObject("Miudezas").transform; miudasHolder.SetParent(holder, false);
             int trees = 0, plants = 0;
+            // Trees inside the place: scattered, thick near the borders and in the Bosque Sussurrante, dead near the Breu.
             if (arvores.Length > 0)
-                for (float x = -Half + 2; x < Half - 1; x += 4.6f)
-                    for (float z = -Half + 2; z < Half - 1; z += 4.6f)
+                for (float x = -130; x < 130; x += 5.2f)
+                    for (float z = -152; z < 152; z += 5.2f)
                     {
-                        var p = new Vector2(x, z) + Rand(random, 1.8f);
-                        if (!Livre(p, 4.8f, 3.2f)) continue;
-                        float chance = .26f;
-                        float edge = Half - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-                        if (edge < 14) chance = .62f;
+                        var p = new Vector2(x, z) + Rand(random, 2f);
+                        if (!Livre(p, 7f, 3.2f, 2.5f)) continue;
+                        float dentro = NascenteDoRio.AoContorno(p, out int trecho); var borda = NascenteDoRio.BordaDe(trecho);
+                        float chance = .1f;
+                        if (dentro < 18) chance = borda == NascenteDoRio.Borda.Mata ? .45f : borda == NascenteDoRio.Borda.Queda ? .1f : .3f;
                         bool skip = false;
                         foreach (var c in NascenteDoRio.Cantos)
                         {
                             float d = Vector2.Distance(p, c.centro);
-                            if (c.nome == "Bosque Sussurrante") { if (d < c.raio) chance = d < 5 ? .15f : .8f; continue; }
-                            if (c.tipo == NascenteDoRio.Tipo.Segredo) { if (d < 3.2f) skip = true; else if (d < 8.5f && p.y < c.centro.y + 2) chance = .95f; continue; }
-                            if (c.tipo == NascenteDoRio.Tipo.Breu) { if (d < c.raio + 1.5f) skip = true; continue; }
-                            if (d < c.raio * .75f) skip = true;
+                            if (c.nome == "Bosque Sussurrante") { if (d < c.raio) chance = d < 6 ? .1f : .45f; continue; }
+                            if (c.tipo == NascenteDoRio.Tipo.Segredo) { if (d < 3.2f) skip = true; else if (d < 9 && p.y < c.centro.y + 2) chance = .95f; continue; }
+                            if (d < c.raio * .8f) skip = true;
                         }
-                        if (Vector2.Distance(p, NascenteDoRio.Cachoeira) < 6) skip = true;
+                        foreach (var v in NascenteDoRio.Vaus) if (Vector2.Distance(p, v.centro) < v.raio + 4) skip = true;
+                        if (Vector2.Distance(p, NascenteDoRio.Cachoeira) < 7) skip = true;
+                        if (Vector3.Distance(new Vector3(p.x, 0, p.y), NascenteDoRio.Chegada) < 10) skip = true;
                         if (skip || random.NextDouble() > chance) continue;
-                        var t = Por(holder, arvores[random.Next(arvores.Length)], p, 0, (float)random.NextDouble() * 360, false);
-                        if (t == null) continue;
-                        t.transform.localScale *= .85f + (float)random.NextDouble() * .4f;
-                        t.layer = 9; trees++; // the trunk (its capsule) blocks the way
+                        var lista = PertoDoBreu(p) ? secas : borda == NascenteDoRio.Borda.Serra || borda == NascenteDoRio.Borda.Penhasco ? (random.NextDouble() < .6 ? pinheiros : arvores) : arvores;
+                        bool seca = lista == secas;
+                        if (Arvore(holder, Um(random, lista), p, (seca ? 4.2f : 4.6f) + (float)random.NextDouble() * 1.6f, random) != null) trees++;
                     }
-            for (float x = -Half + 1; x < Half - 1; x += 2.8f)
-                for (float z = -Half + 1; z < Half - 1; z += 2.8f)
+            // Small plants: grass everywhere, flowers in the calm corners, bushes and ferns by the forest. They hide
+            // far away in the weak modes (LevezaDoCenario: under 1,6 m).
+            for (float x = -128; x < 128; x += 3.6f)
+                for (float z = -150; z < 150; z += 3.6f)
                 {
-                    var p = new Vector2(x, z) + Rand(random, 1.1f);
-                    if (!Livre(p, 2.6f, .8f)) continue;
-                    if (NascenteDoRio.Cantos.Any(c => c.tipo == NascenteDoRio.Tipo.Breu && Vector2.Distance(p, c.centro) < c.raio)) continue;
+                    var p = new Vector2(x, z) + Rand(random, 1.4f);
+                    if (!Livre(p, 2.6f, .8f, 1)) continue;
+                    if (NascenteDoRio.Cantos.Any(c => c.tipo == NascenteDoRio.Tipo.Breu && Vector2.Distance(p, c.centro) < c.raio + 1)) continue;
                     bool calmo = NascenteDoRio.Cantos.Any(c => c.tipo == NascenteDoRio.Tipo.Seguro && Vector2.Distance(p, c.centro) < c.raio);
+                    bool mato = NascenteDoRio.AoContorno(p) < 20;
                     double roll = random.NextDouble();
-                    if (flores.Length > 0 && roll < (calmo ? .32f : .07f)) { Por(holder, flores[random.Next(flores.Length)], p, 0, (float)random.NextDouble() * 360, false); plants++; }
-                    else if (gramas.Length > 0 && roll < .55f) { Por(holder, gramas[random.Next(gramas.Length)], p, 0, (float)random.NextDouble() * 360, false); plants++; }
+                    GameObject g = null;
+                    if (flores.Length > 0 && roll < (calmo ? .3f : .05f)) g = Por(miudasHolder, Um(random, flores), p, .5f + (float)random.NextDouble() * .4f, (float)random.NextDouble() * 360, false);
+                    else if (arbustos.Length > 0 && mato && roll < .2f) g = Por(miudasHolder, Um(random, arbustos), p, .8f + (float)random.NextDouble() * .6f, (float)random.NextDouble() * 360, false);
+                    else if (miudas.Length > 0 && roll < .45f) g = Por(miudasHolder, Um(random, miudas), p, .35f + (float)random.NextDouble() * .35f, (float)random.NextDouble() * 360, false);
+                    if (g != null) plants++;
                 }
             // Reeds along the river banks.
-            if (gramas.Length > 0)
+            if (juncos.Length > 0)
                 foreach (var p in RioSuave().Where((_, i) => i % 3 == 0))
                     for (int s = -1; s <= 1; s += 2)
                     {
-                        var q = p + Rand(random, 1.2f) + new Vector2(s * (NascenteDoRio.LarguraDoRio * .5f + 1.2f), 0);
-                        if (Livre(q, 2.4f, .5f)) { var g = Por(holder, gramas[random.Next(gramas.Length)], q, 0, (float)random.NextDouble() * 360, false); if (g != null) g.transform.localScale *= 1.5f; plants++; }
+                        var q = p + Rand(random, 1.2f) + new Vector2(s * (NascenteDoRio.LarguraDoRio * .5f + 1.4f), 0);
+                        if (Livre(q, 2.4f, .5f)) { if (Por(miudasHolder, Um(random, juncos), q, .9f + (float)random.NextDouble() * .5f, (float)random.NextDouble() * 360, false) != null) plants++; }
                     }
-            // Forest on the mountains around the place (beyond the edge), so the view never ends in a gap.
-            if (arvores.Length > 0)
-                for (float x = -Outer + 3; x < Outer - 2; x += 5.2f)
-                    for (float z = -Outer + 3; z < Outer - 2; z += 5.2f)
+            // Forest beyond the outline (on the cliffs, the ridge and the closed forest), so the view never ends in a gap.
+            // Lighter trees here; nothing below the south fall near the river.
+            if (leves.Length > 0)
+                for (float x = -Outer + 4; x < Outer - 4; x += 8.5f)
+                    for (float z = -Outer + 4; z < Outer - 4; z += 8.5f)
                     {
-                        var p = new Vector2(x, z) + Rand(random, 2);
-                        float out_ = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-                        if (out_ < Half + 1.5f || out_ > Outer - 4 || NascenteDoRio.AEstrada(p) < 6 || NascenteDoRio.AoRio(p) < 7) continue;
-                        if (random.NextDouble() > .6f) continue;
-                        var t = Por(holder, arvores[random.Next(arvores.Length)], p, 0, (float)random.NextDouble() * 360, false);
-                        if (t != null) { t.transform.localScale *= .95f + (float)random.NextDouble() * .5f; trees++; }
+                        var p = new Vector2(x, z) + Rand(random, 2.4f);
+                        float dentro = NascenteDoRio.AoContorno(p, out int trecho);
+                        if (dentro > -4 || dentro < -36 || NascenteDoRio.AEstrada(p) < 7 || NascenteDoRio.AoRio(p) < 9) continue;
+                        var borda = NascenteDoRio.BordaDe(trecho);
+                        float chance = borda == NascenteDoRio.Borda.Mata ? .6f : borda == NascenteDoRio.Borda.Queda ? .2f : .4f;
+                        if (random.NextDouble() > chance) continue;
+                        if (Arvore(holder, Um(random, borda == NascenteDoRio.Borda.Mata ? leves : pinheiros.Length > 0 ? pinheiros : leves), p, 6 + (float)random.NextDouble() * 3, random) != null) trees++;
                     }
             Debug.Log("NASCENTE_VEGETACAO arvores=" + trees + " plantas=" + plants);
         }
@@ -444,41 +548,65 @@ namespace ForjaDasMares.Networking.Editor
         static void Pedras(Transform parent, System.Random random)
         {
             var holder = new GameObject("Pedras").transform; holder.SetParent(parent, false);
-            var rochas = Load("Cidade/Rochas/Rochas.prefab"); var rock = Load("ExpeditionSet/rock.fbx");
-            var grande = rochas != null ? rochas : rock;
+            bool kit = KitDeNatureza.Pronto;
+            var rochas = kit ? KitDeNatureza.Grupo(KitDeNatureza.Rochas) : new GameObject[0];
+            var grande = rochas.Length > 0 ? null : (Load("Cidade/Rochas/Rochas.prefab") ?? Load("ExpeditionSet/rock.fbx"));
+            GameObject Rocha() => rochas.Length > 0 ? Um(random, rochas) : grande;
+            var seixos = kit ? KitDeNatureza.Grupo(KitDeNatureza.Seixos) : new[] { Load("ExpeditionSet/rock.fbx") };
+            var passagem = kit ? KitDeNatureza.Grupo(KitDeNatureza.Passagem) : seixos;
             // The rocks the spring comes out of, around the waterfall.
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 10; i++)
             {
-                float a = i * 40 * Mathf.Deg2Rad; float d = 2.6f + (float)random.NextDouble() * 2.4f;
+                float a = i * 36 * Mathf.Deg2Rad; float d = 2.8f + (float)random.NextDouble() * 2.6f;
                 var p = NascenteDoRio.Cachoeira + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d;
                 if (p.x < NascenteDoRio.Cachoeira.x - 2.2f && Mathf.Abs(p.y - NascenteDoRio.Cachoeira.y) < 1.8f) continue; // the waterfall itself
-                Por(holder, grande, p, 2.4f + (float)random.NextDouble() * 2.6f, (float)random.NextDouble() * 360, true, .5f);
+                Por(holder, Rocha(), p, 2.4f + (float)random.NextDouble() * 2.6f, (float)random.NextDouble() * 360, true, .5f);
             }
             // Pedras Partidas: big broken rocks with room to fight between them.
             var pedras = NascenteDoRio.Cantos.First(c => c.nome == "Pedras Partidas").centro;
-            for (int i = 0; i < 11; i++)
+            for (int i = 0; i < 14; i++)
             {
-                float a = (i * 33 + (float)random.NextDouble() * 15) * Mathf.Deg2Rad; float d = 7 + (float)random.NextDouble() * 6;
+                float a = (i * 26 + (float)random.NextDouble() * 15) * Mathf.Deg2Rad; float d = 8 + (float)random.NextDouble() * 7;
                 var p = pedras + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d;
                 if (!Livre(p, 4.5f, 2)) continue;
-                Por(holder, grande, p, 1.6f + (float)random.NextDouble() * 2.4f, (float)random.NextDouble() * 360, true, .3f);
+                Por(holder, Rocha(), p, 1.8f + (float)random.NextDouble() * 2.8f, (float)random.NextDouble() * 360, true, .3f);
             }
-            // Small rocks on the river banks.
+            // The stone ridge (east) and the cliffs (north): big rocks along the inner foot of the slope.
+            for (int i = 0; i < NascenteDoRio.Contorno.Length; i++)
+            {
+                var borda = NascenteDoRio.BordaDe(i);
+                if (borda == NascenteDoRio.Borda.Mata || borda == NascenteDoRio.Borda.Queda) continue;
+                Vector2 a = NascenteDoRio.Contorno[i], b = NascenteDoRio.Contorno[(i + 1) % NascenteDoRio.Contorno.Length];
+                for (float t = 0; t < 1; t += 9f / Vector2.Distance(a, b))
+                {
+                    var p = Vector2.Lerp(a, b, t); p -= p.normalized * (6 + (float)random.NextDouble() * 4);
+                    if (random.NextDouble() > .55f || !Livre(p, 6, 3, 2)) continue;
+                    Por(holder, Rocha(), p, 2.2f + (float)random.NextDouble() * 3, (float)random.NextDouble() * 360, true, .6f);
+                }
+            }
+            // Small stones on the river banks.
             var line = RioSuave();
-            for (int i = 4; i < line.Count; i += 7)
+            for (int i = 4; i < line.Count; i += 6)
             {
-                var dir = (line[Mathf.Min(line.Count - 1, i + 1)] - line[i - 1]).normalized; var side = new Vector2(-dir.y, dir.x) * (i % 14 == 4 ? 1 : -1);
-                var p = line[i] + side * (NascenteDoRio.LarguraDoRio * .5f + .7f);
-                if (Vector2.Distance(p, NascenteDoRio.Vau) < NascenteDoRio.RaioDoVau + 1 || !Livre(p, 3, -.2f)) continue;
-                Por(holder, rock, p, .5f + (float)random.NextDouble() * .6f, (float)random.NextDouble() * 360, false, .15f);
+                var dir = (line[Mathf.Min(line.Count - 1, i + 1)] - line[i - 1]).normalized; var side = new Vector2(-dir.y, dir.x) * (i % 12 == 4 ? 1 : -1);
+                var p = line[i] + side * (NascenteDoRio.LarguraDoRio * .5f + .8f);
+                if (NascenteDoRio.VauEm(p) != null || !Livre(p, 3, -.2f)) continue;
+                Por(holder, Um(random, seixos), p, .4f + (float)random.NextDouble() * .5f, (float)random.NextDouble() * 360, false, .1f);
             }
-            // Stepping stones across the ford.
-            var vdir = (NascenteDoRio.Rio[4] - NascenteDoRio.Rio[2]).normalized; var across = new Vector2(-vdir.y, vdir.x);
-            for (int i = -2; i <= 2; i++)
+            // Stepping stones across the working fords; the Vau das Pedras has its stones fallen in the water.
+            foreach (var vau in NascenteDoRio.Vaus)
             {
-                var p = NascenteDoRio.Vau + across * (i * 1.3f) + vdir * ((i % 2) * .8f);
-                var s = Por(holder, rock, p, .35f, (float)random.NextDouble() * 360, false, .05f);
-                if (s != null) s.transform.localScale = Vector3.Scale(s.transform.localScale, new Vector3(1.6f, 1, 1.6f));
+                if (vau.nome == "Ilha do Vau") continue; // the island is the crossing
+                var perto = line.OrderBy(q => Vector2.Distance(q, vau.centro)).First(); int k = line.IndexOf(perto);
+                var vdir = (line[Mathf.Min(line.Count - 1, k + 2)] - line[Mathf.Max(0, k - 2)]).normalized; var across = new Vector2(-vdir.y, vdir.x);
+                bool quebrado = vau.nome == "Vau das Pedras";
+                for (int i = -2; i <= 2; i++)
+                {
+                    var p = vau.centro + across * (i * 1.6f) + vdir * ((i % 2) * .7f);
+                    if (quebrado) p += vdir * (2.5f + (float)random.NextDouble() * 2.5f) * (i % 2 == 0 ? 1 : -1); // carried away by the water
+                    var s = Por(holder, Um(random, passagem), p, quebrado ? .3f : .4f, (float)random.NextDouble() * 360, false, quebrado ? .25f : .05f);
+                    if (s != null) s.transform.localScale = Vector3.Scale(s.transform.localScale, new Vector3(1.5f, 1, 1.5f));
+                }
             }
         }
 
@@ -499,7 +627,7 @@ namespace ForjaDasMares.Networking.Editor
             label.color = new Color(1f, .93f, .76f);
         }
 
-        static void Fogueira(Transform parent, Vector2 at)
+        static void Fogueira(Transform parent, Vector2 at, bool acesa = true)
         {
             var wood = AssetDatabase.LoadAssetAtPath<Material>("Assets/ForjaDasMares/Data/World/Wood.mat");
             var holder = new GameObject("Fogueira").transform; holder.SetParent(parent, false);
@@ -511,65 +639,126 @@ namespace ForjaDasMares.Networking.Editor
                 log.transform.localPosition = new Vector3(0, .12f, 0); log.transform.localRotation = Quaternion.Euler(80, i * 45, 0); log.transform.localScale = new Vector3(.13f, .45f, .13f);
                 if (wood != null) log.GetComponent<Renderer>().sharedMaterial = wood;
             }
+            if (!acesa) return;
             var light = new GameObject("Brasa").AddComponent<Light>(); light.transform.SetParent(holder, false); light.transform.localPosition = Vector3.up * .5f;
             light.type = LightType.Point; light.color = new Color(1f, .62f, .3f); light.range = 7; light.intensity = 2.4f; light.shadows = LightShadows.None;
         }
 
         // ---------- What each corner holds ----------
+        static Vector2 Centro(string nome) => NascenteDoRio.Cantos.First(c => c.nome == nome).centro;
         static void Cantos(Transform parent, System.Random random)
         {
             var holder = new GameObject("Cantos").transform; holder.SetParent(parent, false);
             var breu = Mat("Breu", new Color(.16f, .05f, .26f), .95f, null);
-            var cogumelos = Load("ExpeditionSet/mushrooms.fbx"); var arbusto = Load("ExpeditionSet/bush.fbx");
+            bool kit = KitDeNatureza.Pronto;
+            var cogumelos = kit ? KitDeNatureza.Grupo(KitDeNatureza.Cogumelos) : new[] { Load("ExpeditionSet/mushrooms.fbx") };
+            var arbusto = kit ? KitDeNatureza.Modelo("Bush_Common") : Load("ExpeditionSet/bush.fbx");
+            var secas = kit ? KitDeNatureza.Grupo(KitDeNatureza.Secas) : new GameObject[0];
             var barril = Load("ExpeditionSet/barrel.fbx"); var caixa = Load("ExpeditionSet/crate.fbx"); var selo = Load("ExpeditionSet/seal.fbx");
             var bandeira = Load("ExpeditionSet/banner.fbx"); var suprimento = Load("ExpeditionSet/supply.fbx");
+            var tenda = Load("Cidade/Tenda/Tenda.prefab"); var caixotes = Load("Cidade/Caixotes/Caixotes.prefab"); var banco = Load("Cidade/Banco/Banco.prefab");
+            void Cogumelos(Vector2 centro, int n, float raio) { for (int i = 0; i < n; i++) { var p = centro + Rand(random, raio); if (Livre(p, 3, 2)) Por(holder, Um(random, cogumelos), p, .5f + (float)random.NextDouble() * .5f, (float)random.NextDouble() * 360, false); } }
+            void Secas(Vector2 centro, int n, float raio) { if (secas.Length == 0) return; for (int i = 0; i < n; i++) { var p = centro + Rand(random, raio); if (Livre(p, 4, 3)) Arvore(holder, Um(random, secas), p, 4 + (float)random.NextDouble() * 1.5f, random); } }
 
             // Vau do Norte: where you arrive. A Liga camp left behind (Nara's map is old): tent, crates, a fire. Safe.
             var vau = new GameObject("VauDoNorte").transform; vau.SetParent(holder, false);
-            Por(vau, Load("Cidade/Tenda/Tenda.prefab"), new Vector2(-9, 52), 3.2f, 120, true);
-            Por(vau, Load("Cidade/Caixotes/Caixotes.prefab"), new Vector2(-10.5f, 46.5f), 1.3f, 30, true);
-            Por(vau, suprimento, new Vector2(-6.5f, 55.5f), 1, 200, true);
-            Por(vau, Load("Cidade/Banco/Banco.prefab"), new Vector2(-6.2f, 44.5f), .9f, 75, true);
-            Fogueira(vau, new Vector2(-5, 48));
-            Placa(vau, new Vector2(3.5f, 41), 0, "NASCENTE DO RIO\nPoço da Nascente ao sul");
+            var acamp = new Vector2(-28, 118);
+            Por(vau, tenda, acamp + new Vector2(-2, 5), 3.2f, 120, true);
+            Por(vau, caixotes, acamp + new Vector2(2.5f, -2.5f), 1.3f, 30, true);
+            Por(vau, suprimento, acamp + new Vector2(-4.5f, -1), 1, 200, true);
+            Por(vau, banco, acamp + new Vector2(4, 2), .9f, 75, true);
+            Fogueira(vau, acamp + new Vector2(1, 1.5f));
+            Placa(vau, new Vector2(-9, 128), 0, "NASCENTE DO RIO\nPoço da Nascente ao sul");
+
+            // Ninho do Javali-Rei: a ring of fallen dead trees and trampled earth; the boars live around it.
+            var ninho = Centro("Ninho do Javali-Rei");
+            Secas(ninho, 6, 12);
+            for (int i = 0; i < 8; i++) { float a = i * 45 * Mathf.Deg2Rad; var p = ninho + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 9; if (Livre(p, 3, 2)) Por(holder, arbusto, p, 1.3f, (float)random.NextDouble() * 360, true); }
 
             // Bosque Sussurrante: the forest (trees from the vegetation pass) with mushrooms; the taken animals live here.
-            var bosque = NascenteDoRio.Cantos.First(c => c.nome == "Bosque Sussurrante").centro;
-            for (int i = 0; i < 14; i++) { var p = bosque + Rand(random, 17); if (Livre(p, 4, 2)) Por(holder, cogumelos, p, .6f + (float)random.NextDouble() * .5f, (float)random.NextDouble() * 360, false); }
+            Cogumelos(Centro("Bosque Sussurrante"), 18, 20);
 
             // Clareira Quieta: an old well and benches. Safe.
-            var clareira = NascenteDoRio.Cantos.First(c => c.nome == "Clareira Quieta").centro;
+            var clareira = Centro("Clareira Quieta");
             Por(holder, Load("Cidade/Poco/Poco.prefab"), clareira, 2.2f, 20, true);
-            Por(holder, Load("Cidade/Banco/Banco.prefab"), clareira + new Vector2(3.6f, 2.8f), .9f, 230, true);
-            Por(holder, Load("Cidade/Banco/Banco.prefab"), clareira + new Vector2(-3.4f, -3), .9f, 50, true);
+            Por(holder, banco, clareira + new Vector2(3.6f, 2.8f), .9f, 230, true);
+            Por(holder, banco, clareira + new Vector2(-3.4f, -3), .9f, 50, true);
 
-            // Pedras Partidas: a broken banner and trampled Breu.
-            var pedras = NascenteDoRio.Cantos.First(c => c.nome == "Pedras Partidas").centro;
             // The three banners of the lost Liga patrol (side mission) and the note at the camp.
             foreach (var e in NascenteDoRio.Estandartes) Por(holder, bandeira, new Vector2(e.x, e.z), 2.2f, (e.x * 13) % 360, true);
 
-            // Toca do Breu: a dark seal in the ground, mushrooms and puddles of Breu.
-            var toca = NascenteDoRio.Cantos.First(c => c.nome == "Toca do Breu").centro;
+            // Toca do Breu: a dark seal in the ground, mushrooms and dead trees.
+            var toca = Centro("Toca do Breu");
             Por(holder, selo, toca, 1.3f, 0, true);
-            for (int i = 0; i < 8; i++) { var p = toca + Rand(random, 9); if (Livre(p, 4, 2)) Por(holder, cogumelos, p, .7f, (float)random.NextDouble() * 360, false); }
+            Cogumelos(toca, 8, 9); Secas(toca, 3, 10);
+
+            // Charco Negro: dark mud with puddles, dead trees and mushrooms (no longer burns: a swamp with creatures).
+            var charco = Centro("Charco Negro");
+            Secas(charco, 6, 13); Cogumelos(charco, 10, 12);
+            var lama = Mat("LamaDoCharco", new Color(.12f, .08f, .14f), .85f, null);
+            for (int i = 0; i < 6; i++)
+            {
+                var p = charco + Rand(random, 9);
+                var poca = GameObject.CreatePrimitive(PrimitiveType.Cylinder); poca.name = "Poca"; poca.transform.SetParent(holder, false);
+                Object.DestroyImmediate(poca.GetComponent<Collider>());
+                float r = 1.5f + (float)random.NextDouble() * 2.5f;
+                poca.transform.position = new Vector3(p.x, Chao(p) + .03f, p.y); poca.transform.localScale = new Vector3(r * 2, .02f, r * 1.6f);
+                poca.transform.rotation = Quaternion.Euler(0, (float)random.NextDouble() * 180, 0);
+                poca.GetComponent<Renderer>().sharedMaterial = lama; poca.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
 
             // Trilha dos Juncos: tall reeds on both sides of the path (the ambush).
-            var juncos = NascenteDoRio.Cantos.First(c => c.nome == "Trilha dos Juncos").centro;
-            var gramas = VegetacaoInstaller.Load("Gramas");
-            if (gramas.Length > 0)
-                for (int i = 0; i < 40; i++)
+            var juncosCentro = Centro("Trilha dos Juncos");
+            var juncos = kit ? KitDeNatureza.Grupo(new[] { "Grass_Common_Tall", "Grass_Wispy_Tall" }) : VegetacaoInstaller.Load("Gramas");
+            if (juncos.Length > 0)
+                for (int i = 0; i < 50; i++)
                 {
-                    var p = juncos + Rand(random, 8);
+                    var p = juncosCentro + Rand(random, 9);
                     if (NascenteDoRio.AEstrada(p) < 2.4f || !Livre(p, 2.4f, 1)) continue;
-                    var g = Por(holder, gramas[random.Next(gramas.Length)], p, 0, (float)random.NextDouble() * 360, false);
-                    if (g != null) g.transform.localScale *= 2.2f;
+                    Por(holder, Um(random, juncos), p, 1.6f + (float)random.NextDouble() * .6f, (float)random.NextDouble() * 360, false);
                 }
 
             // Poço da Nascente: cargo of a drowned ship scattered around, an old ruin behind, Breu on the shore.
-            var poco = NascenteDoRio.Cantos.First(c => c.nome == "Poço da Nascente").centro;
             Por(holder, Load("Cidade/RuinaGigante/RuinaGigante.prefab"), new Vector2(NascenteDoRio.Chefe.x, NascenteDoRio.Chefe.z - 11), 6.5f, 180, true);
             foreach (var (o, model, h) in new[] { (new Vector2(-8, -4), barril, .9f), (new Vector2(9, -6), caixa, .8f), (new Vector2(-10, -9), caixa, .8f), (new Vector2(7, -10), barril, .9f), (new Vector2(-4, -10), barril, .9f) })
                 Por(holder, model, new Vector2(NascenteDoRio.Chefe.x, NascenteDoRio.Chefe.z) + o + Rand(random, .6f), h, (float)random.NextDouble() * 360, true);
+
+            // Acampamento da Liga: the Liga's tents, taken by the Breu (a leader group lives here). The fire is out.
+            var liga = Centro("Acampamento da Liga");
+            Por(holder, tenda, liga + new Vector2(-5, 4), 3.2f, 160, true);
+            Por(holder, tenda, liga + new Vector2(5, 5), 3, 210, true);
+            Por(holder, caixotes, liga + new Vector2(6, -4), 1.3f, 70, true);
+            Por(holder, barril, liga + new Vector2(-6, -3), .9f, 10, true);
+            Por(holder, bandeira, liga + new Vector2(0, 8), 2.2f, 190, true);
+            Fogueira(holder, liga, false);
+            Secas(liga, 3, 14);
+
+            // Mirante da Queda: a bench looking at the fall, and a sign. Safe.
+            var mirante = Centro("Mirante da Queda");
+            Por(holder, banco, mirante + new Vector2(-2, -1), .9f, 200, true);
+            Placa(holder, mirante + new Vector2(2, 2), 0, "MIRANTE DA QUEDA\nGruta da Cachoeira lá embaixo");
+
+            // Ilha do Vau: a small tree and some stones on the island.
+            if (kit) Arvore(holder, KitDeNatureza.Modelo("Pine_5"), NascenteDoRio.Ilha + new Vector2(1.5f, 1), 4.5f, random);
+
+            // Vau das Pedras: a sign by the broken crossing.
+            Placa(holder, Centro("Vau das Pedras") + new Vector2(4, 3), 0, "TRAVESSIA CAÍDA\nPedras levadas pela água");
+
+            // A Carroça Tombada (Téo's side mission): his cart on its side by the Pedras Partidas.
+            var carroca = Por(holder, Load("Cidade/Carroca/Carroca.prefab"), new Vector2(NascenteDoRio.Carroca.x, NascenteDoRio.Carroca.z), 2.2f, 35, true);
+            if (carroca != null) { carroca.name = "CarrocaTombada"; carroca.transform.RotateAround(carroca.transform.position, carroca.transform.forward, 72); carroca.transform.position += Vector3.up * .6f; }
+
+            // People of the Nascente: Zeca (hunter, a hide of crates and bushes near the nest) and Olavo (hermit, a tent
+            // with a sign that keeps spies away). Their talks are in LugarDaNascente.
+            Pessoa(holder, "Zeca", "Cidade/NPCMercador/NPCMercador.prefab", NascenteDoRio.Zeca, new Color(.72f, .86f, .58f), 160);
+            var zeca = new Vector2(NascenteDoRio.Zeca.x, NascenteDoRio.Zeca.z);
+            Por(holder, caixotes, zeca + new Vector2(-2.2f, 1.5f), 1.1f, 20, true);
+            for (int i = 0; i < 4; i++) { float a = (60 + i * 40) * Mathf.Deg2Rad; Por(holder, arbusto, zeca + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 3.2f, 1.2f, i * 70, true); }
+            Pessoa(holder, "Olavo", "Cidade/NPCTeo/NPCTeo.prefab", NascenteDoRio.Olavo, new Color(.72f, .7f, .78f), 250);
+            var olavo = new Vector2(NascenteDoRio.Olavo.x, NascenteDoRio.Olavo.z);
+            Por(holder, tenda, olavo + new Vector2(4, 1), 3, 250, true);
+            Por(holder, barril, olavo + new Vector2(2.5f, -2.5f), .9f, 0, true);
+            Placa(holder, olavo + new Vector2(-3.5f, -2), 0, "NÃO ENTRE\nESPIÕES DA LIGA");
 
             // Recanto Escondido: bushes close it on three sides; the way in is from the north.
             var recanto = new Vector2(NascenteDoRio.Segredo.x, NascenteDoRio.Segredo.z);
@@ -579,37 +768,74 @@ namespace ForjaDasMares.Networking.Editor
                 var p = recanto + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (3.6f + (float)random.NextDouble() * .8f);
                 Por(holder, arbusto, p, 1.4f + (float)random.NextDouble() * .5f, (float)random.NextDouble() * 360, true);
             }
-            Por(holder, Pedrinha, recanto + new Vector2(1.6f, -1.2f), .9f, 30, false);
-            Por(holder, Pedrinha, recanto + new Vector2(-1.5f, -1.4f), .7f, 140, false);
 
-            // Breu zones: a cluster of dark crystals in the middle (for much later) and broken rocks around.
+            // Breu zones (sealed): a cluster of dark crystals in the middle and dead trees around.
             foreach (var zona in NascenteDoRio.Cantos.Where(c => c.tipo == NascenteDoRio.Tipo.Breu))
             {
                 var z = new GameObject("ZonaDoBreu_" + zona.nome).transform; z.SetParent(holder, false);
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < 7; i++)
                 {
                     var shard = GameObject.CreatePrimitive(PrimitiveType.Cube); shard.name = "Cristal"; shard.transform.SetParent(z, false);
                     Object.DestroyImmediate(shard.GetComponent<Collider>());
-                    float h = i == 0 ? 3.2f : 1.2f + (float)random.NextDouble() * 1.2f;
-                    var at = zona.centro + (i == 0 ? Vector2.zero : Rand(random, 1.3f));
+                    float h = i == 0 ? 4f : 1.4f + (float)random.NextDouble() * 1.6f;
+                    var at = zona.centro + (i == 0 ? Vector2.zero : Rand(random, 4));
                     shard.transform.position = new Vector3(at.x, Chao(at) + h * .4f, at.y);
                     shard.transform.rotation = Quaternion.Euler((float)random.NextDouble() * 24 - 12, (float)random.NextDouble() * 360, 45 + (float)random.NextDouble() * 20 - 10);
-                    shard.transform.localScale = new Vector3(.55f, h, .55f) * (i == 0 ? 1.2f : 1);
+                    shard.transform.localScale = new Vector3(.6f, h, .6f) * (i == 0 ? 1.3f : 1);
                     shard.GetComponent<Renderer>().sharedMaterial = breu;
                 }
-                for (int i = 0; i < 6; i++)
-                {
-                    float ang = i * 60 * Mathf.Deg2Rad; var at = zona.centro + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (zona.raio * .55f + (float)random.NextDouble() * 2);
-                    Por(z, Pedrinha, at, .6f + (float)random.NextDouble() * .7f, (float)random.NextDouble() * 360, false, .1f);
-                }
+                Secas(zona.centro, 5, zona.raio + 6);
             }
         }
-        static GameObject Pedrinha => Load("ExpeditionSet/rock.fbx");
 
-        // ---------- Creatures (camps of the region) ----------
+        // A person out in the world: a town model with its own tint (a copy of its material), standing and breathing.
+        static void Pessoa(Transform parent, string nome, string modelo, Vector3 onde, Color tinta, float giro)
+        {
+            var go = Por(parent, Load(modelo), new Vector2(onde.x, onde.z), 1.75f, giro, false);
+            if (go == null) return;
+            go.name = "NPC_" + nome;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    string path = Data + "Nascente_NPC_" + nome + "_" + i + ".mat";
+                    var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (m == null) { m = new Material(mats[i]); AssetDatabase.CreateAsset(m, path); } else m.CopyPropertiesFromMaterial(mats[i]);
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tinta); else m.color = tinta;
+                    EditorUtility.SetDirty(m); mats[i] = m;
+                }
+                r.sharedMaterials = mats;
+            }
+            go.AddComponent<NpcIdle>().Configure(NpcIdle.Style.Calmo);
+        }
+
+        // ---------- Creatures (bands, leader groups and the boss) ----------
         static EnemyDefinition Inimigo(string path) => AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/ForjaDasMares/Data/" + path + ".asset");
-
+        // A leader: a copy of a common creature, much tougher (a mini-boss), saved once in Data/Inimigos.
+        static EnemyDefinition Lider(EnemyDefinition baseDef, string id, string nome, int vezes, Color cor)
+        {
+            if (baseDef == null) return null;
+            string path = "Assets/ForjaDasMares/Data/Inimigos/" + id + ".asset";
+            var def = AssetDatabase.LoadAssetAtPath<EnemyDefinition>(path);
+            if (def == null) { def = Object.Instantiate(baseDef); AssetDatabase.CreateAsset(def, path); }
+            else EditorUtility.CopySerialized(baseDef, def);
+            def.name = id; def.enemyId = id; def.displayName = nome; def.maximumHealth = baseDef.maximumHealth * vezes;
+            def.miniboss = true; def.poolCapacity = 1; def.color = cor; def.knockbackResistance = Mathf.Max(def.knockbackResistance, .7f);
+            def.armor = Mathf.Max(def.armor, .2f);
+            EditorUtility.SetDirty(def);
+            return def;
+        }
         static Vector3 P(float x, float z) => new Vector3(x, Chao(new Vector2(x, z)) + .05f, z);
+        static Vector3 P(Vector2 v) => P(v.x, v.y);
+        static RegionCampDefinition Bando(string label, Vector2 c, float respawn, params EnemyDefinition[] quem)
+        {
+            var spawns = new Vector3[quem.Length];
+            for (int i = 0; i < quem.Length; i++) { float a = i * Mathf.PI * 2 / quem.Length; spawns[i] = P(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (i == 0 ? 0 : 3.5f)); }
+            return new RegionCampDefinition { label = label, center = P(c), respawnSeconds = respawn, spawns = spawns, enemies = quem };
+        }
 
         static void Regiao(RegionalWorld world)
         {
@@ -617,28 +843,45 @@ namespace ForjaDasMares.Networking.Editor
             if (world == null || region == null) { Debug.LogError("Nascente: não achei o RegionalWorld ou a região (nascente.asset)."); return; }
             var raspador = Inimigo("Enemies/raspador"); var fagulha = Inimigo("Enemies/fagulha"); var guarda = Inimigo("Enemies/guarda-mare");
             var vigia = Inimigo("Enemies/vigia-sombrio"); var capitao = Inimigo("Inimigos/CapitaoAfogado");
+            // More of each kind in the pool: the place is twice as big (creatures far away go back to the pool, RegionalWorld).
+            foreach (var d in new[] { raspador, fagulha, guarda, vigia }) if (d != null && d.poolCapacity < 8) { d.poolCapacity = 8; EditorUtility.SetDirty(d); }
+            var javaliRei = Lider(guarda, "javali-rei", "Javali-Rei", 5, new Color(.55f, .32f, .2f));
+            var sargento = Lider(vigia, "sargento-tomado", "Sargento Tomado", 5, new Color(.42f, .25f, .55f));
             region.displayName = "Nascente do Rio";
             region.refuge = NascenteDoRio.Chegada; region.route = new[] { region.refuge };
-            region.activeEnemyLimit = 14;
+            region.activeEnemyLimit = 20;
             var camps = new List<RegionCampDefinition>
             {
-                new RegionCampDefinition { label = "Pedras Partidas", center = P(36, 26), respawnSeconds = 120,
-                    spawns = new[] { P(33, 24), P(39, 23), P(36, 30), P(41, 28) }, enemies = new[] { raspador, raspador, raspador, vigia } },
-                new RegionCampDefinition { label = "Toca do Breu", center = P(-48, -10), respawnSeconds = 120,
-                    spawns = new[] { P(-50, -7), P(-45, -12), P(-51, -13), P(-45, -6) }, enemies = new[] { fagulha, fagulha, guarda, raspador } },
+                // 9 bands of 3 to 5, spread over the place.
+                Bando("Bando do Bosque", new Vector2(-62, 28), 120, raspador, raspador, fagulha),
+                Bando("Bando do Norte", new Vector2(-48, 96), 120, raspador, guarda, raspador, fagulha),
+                Bando("Bando da Serra", new Vector2(60, 72), 120, vigia, raspador, raspador),
+                Bando("Pedras Partidas", new Vector2(88, 34), 120, raspador, raspador, raspador, vigia),
+                Bando("Bando do Oeste", new Vector2(-108, 2), 120, fagulha, fagulha, guarda),
+                Bando("Bando dos Juncos", new Vector2(-64, -92), 120, raspador, fagulha, raspador, vigia),
+                Bando("Bando do Leste", new Vector2(72, -18), 120, guarda, raspador, raspador, fagulha, vigia),
+                Bando("Bando da Margem", new Vector2(-24, 62), 120, raspador, fagulha, raspador),
+                Bando("Bando da Toca", new Vector2(-96, -26), 120, fagulha, guarda, raspador, raspador),
+                Bando("Bando do Charco", new Vector2(-96, -58), 150, guarda, fagulha, fagulha, raspador),
+                Bando("Bando do Riacho", new Vector2(38, -54), 120, raspador, vigia, raspador),
+                // The two fixed groups with a leader.
+                Bando("Ninho do Javali-Rei", new Vector2(-74, 80), 240, javaliRei, guarda, raspador, raspador),
+                Bando("Acampamento da Liga", new Vector2(-30, -112), 240, sargento, guarda, guarda, vigia, fagulha),
+                // The boss of the spring and his guards.
                 new RegionCampDefinition { label = "Poço da Nascente", center = NascenteDoRio.Chefe, respawnSeconds = 300,
-                    spawns = new[] { P(NascenteDoRio.Chefe.x, NascenteDoRio.Chefe.z), P(20, -42), P(32, -42) }, enemies = new[] { capitao, vigia, vigia } },
+                    spawns = new[] { P(NascenteDoRio.Chefe.x, NascenteDoRio.Chefe.z), P(NascenteDoRio.Chefe.x - 6, NascenteDoRio.Chefe.z + 2), P(NascenteDoRio.Chefe.x + 6, NascenteDoRio.Chefe.z + 2) },
+                    enemies = new[] { capitao, vigia, vigia } },
             };
             camps.RemoveAll(c => c.enemies.Any(e => e == null));
             region.camps = camps.ToArray();
-            region.bounds = new Bounds(Vector3.zero, new Vector3(Half * 2 + 4, 40, Half * 2 + 4));
+            region.bounds = new Bounds(new Vector3(0, 0, 0), new Vector3(270, 60, 310));
             EditorUtility.SetDirty(region);
             // The creatures the place can show at once (the pool makes them when the scene opens).
             var pool = world.Enemies;
             if (pool != null)
             {
                 var so = new SerializedObject(pool); var list = so.FindProperty("definitions");
-                var all = new[] { raspador, fagulha, guarda, vigia, capitao }.Where(e => e != null).ToArray();
+                var all = new[] { raspador, fagulha, guarda, vigia, capitao, javaliRei, sargento }.Where(e => e != null).ToArray();
                 list.arraySize = all.Length;
                 for (int i = 0; i < all.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = all[i];
                 so.ApplyModifiedPropertiesWithoutUndo();
@@ -651,7 +894,7 @@ namespace ForjaDasMares.Networking.Editor
         {
             var sun = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(x => x.type == LightType.Directional);
             if (sun != null) { sun.intensity = 1.2f; sun.color = new Color(1f, .91f, .78f); sun.transform.rotation = Quaternion.Euler(48, -35, 0); }
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 160;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 165;
             RenderSettings.fogColor = new Color(.42f, .55f, .56f); RenderSettings.ambientLight = new Color(.42f, .47f, .48f);
         }
 
@@ -659,7 +902,7 @@ namespace ForjaDasMares.Networking.Editor
         {
             var go = new GameObject("AreaNavigation");
             var nav = go.AddComponent<NavMeshSurface>();
-            nav.layerMask = (1 << 8) | (1 << 9); nav.useGeometry = NavMeshCollectGeometry.PhysicsColliders; nav.collectObjects = CollectObjects.All;
+            nav.layerMask = (1 << 4) | (1 << 8) | (1 << 9); nav.useGeometry = NavMeshCollectGeometry.PhysicsColliders; nav.collectObjects = CollectObjects.All;
             nav.BuildNavMesh();
             string navPath = Data + "nascente_Navegacao.asset";
             var prior = AssetDatabase.LoadAssetAtPath<NavMeshData>(navPath);
@@ -672,7 +915,7 @@ namespace ForjaDasMares.Networking.Editor
             foreach (var saida in AreasDoMundo.PorId("nascente").saidas) alvos.Add(("saida " + saida.para, AreasDoMundo.Ponto(saida)));
             alvos.AddRange(new List<(string, Vector3)> {
                 ("chefe", NascenteDoRio.Chefe), ("segredo", NascenteDoRio.Segredo + new Vector3(0, 0, 1.5f)), ("emboscada", NascenteDoRio.Emboscada) });
-            foreach (var c in NascenteDoRio.Cantos) alvos.Add((c.nome, new Vector3(c.centro.x, 0, c.centro.y)));
+            foreach (var c in NascenteDoRio.Cantos) if (c.tipo != NascenteDoRio.Tipo.Breu && c.tipo != NascenteDoRio.Tipo.Chefe) alvos.Add((c.nome, new Vector3(c.centro.x, 0, c.centro.y)));
             foreach (var (nome, alvo) in alvos)
             {
                 var a = new Vector3(alvo.x, Chao(new Vector2(alvo.x, alvo.z)), alvo.z);

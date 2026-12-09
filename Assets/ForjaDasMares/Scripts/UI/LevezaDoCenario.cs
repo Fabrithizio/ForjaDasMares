@@ -33,7 +33,7 @@ namespace ForjaDasMares
         {
             // a second look a few seconds after a scene opens: places build part of their scenery at start
             if (segundaPassada > 0 && Time.unscaledTime >= segundaPassada) { segundaPassada = 0; Miudos(); }
-            if (modoDoChao >= 0 && modoDoChao != PresentationQuality.Selected) Terreno(); // the mode changed in the settings
+            if (modoDoChao >= 0 && modoDoChao != PresentationQuality.Selected) Miudos(); // the mode changed in the settings (ground and small things)
             if (Time.unscaledTime < proximo) return;
             proximo = Time.unscaledTime + 2f;
             float f = FatorDeParticulas;
@@ -71,21 +71,46 @@ namespace ForjaDasMares
         }
 
         // Small things fade out with distance: a one-step LOD that hides them below a share of the screen height.
+        // 08/12/2026: only scenery. Before, people made of small pieces (the walking residents), the Erva-luz, notes,
+        // names and the "!"/"?" over people vanished too (Fabricio's test). Anything a person can click, read or talk to stays.
+        readonly List<LODGroup> criados = new List<LODGroup>();
+        float corteAplicado = -1;
+        static bool DeGente(MeshRenderer r)
+        {
+            if (r.GetComponent<TextMesh>() != null) return true;
+            var t = r.transform;
+            for (int i = 0; t != null && i < 8; i++, t = t.parent)
+                foreach (var c in t.GetComponents<MonoBehaviour>())
+                {
+                    if (c == null) continue;
+                    var nome = c.GetType().Name;
+                    if (nome == "WorldClickTarget" || nome == "TownResident" || nome == "NpcIdle" || nome == "PontoDeColeta" || nome == "Animator") return true;
+                }
+            return r.GetComponentInParent<Animator>() != null || r.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null;
+        }
         void Miudos()
         {
             Terreno();
             float corte = SumirMiudos;
-            if (corte <= 0) return;
+            // the mode went up (EQUILIBRADO/NÍTIDO): everything that was hidden comes back
+            if (corte <= 0)
+            {
+                foreach (var g in criados) if (g != null) Destroy(g);
+                criados.Clear(); corteAplicado = -1; return;
+            }
+            if (!Mathf.Approximately(corte, corteAplicado))
+                foreach (var g in criados) if (g != null) { var lods = g.GetLODs(); if (lods.Length == 1) { lods[0].screenRelativeTransitionHeight = corte; g.SetLODs(lods); } }
+            corteAplicado = corte;
             int n = 0;
             foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 if (r == null || r.gameObject.layer == CamadaDoEstudio || r.GetComponentInParent<LODGroup>() != null) continue;
-                if (r.GetComponentInParent<Canvas>() != null || r.GetComponentInParent<Health>() != null) continue;
+                if (r.GetComponentInParent<Canvas>() != null || r.GetComponentInParent<Health>() != null || DeGente(r)) continue;
                 var tamanho = r.bounds.size;
                 if (tamanho.magnitude > 1.6f || tamanho.magnitude < .01f) continue;
                 var grupo = r.gameObject.AddComponent<LODGroup>();
                 grupo.SetLODs(new[] { new LOD(corte, new Renderer[] { r }) });
-                grupo.RecalculateBounds();
+                grupo.RecalculateBounds(); criados.Add(grupo);
                 n++;
             }
             if (n > 0) Debug.Log("LEVEZA: " + n + " miudezas somem de longe (" + PresentationQuality.ModeName(PresentationQuality.Selected) + ")");

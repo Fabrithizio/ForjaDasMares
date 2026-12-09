@@ -140,6 +140,19 @@ namespace ForjaDasMares
             // Recycling = dismantling (02/12/2026): any item becomes refine crystals (Atributos.CristaisDoItem).
             if (!confirmed) { Message = "Confirme o descarte."; return false; }
             if (Profile.Item(itemId) == null) return false;
+            // 08/12/2026 (Fabricio): you always keep at least one piece of each kind you already have. The last weapon,
+            // the last armour, the last ring... can't be recycled until you get another one of that kind.
+            var esta = catalog.Find(Profile.Item(itemId).definitionId);
+            if (esta != null)
+            {
+                int mesmoTipo = 0;
+                foreach (var outro in Profile.inventory)
+                {
+                    var d = catalog.Find(outro.definitionId);
+                    if (d != null && d.slot == esta.slot) mesmoTipo++;
+                }
+                if (mesmoTipo <= 1) { Message = "É a sua única peça desse tipo: consiga outra antes de reciclar esta."; return false; }
+            }
             foreach (var set in Profile.loadouts) foreach (var id in set.items) if (id == itemId) { Message = "Desequipe de todos os heróis antes de descartar."; return false; }
             return Transaction(next => {next.inventory.RemoveAll(item => item.instanceId == itemId);next.expedition?.items.RemoveAll(item=>item.instanceId==itemId);next.cristais=Mathf.Min(99999999,next.cristais+Atributos.CristaisDoItem(catalog.Find(Profile.Item(itemId).definitionId),Profile.Item(itemId)));}, "Peça desmontada: +"+Atributos.CristaisDoItem(catalog.Find(Profile.Item(itemId).definitionId),Profile.Item(itemId))+" cristais de refino.");
         }
@@ -392,7 +405,7 @@ namespace ForjaDasMares
                     if (nivelDoHeroi) it.nivel = nivel;
                     if (perfeito && !def.unique)
                     {
-                        for (int i = 0; i < 4; i++) Atributos.Definir(it, (Atributos.Tipo)i, Atributos.Teto(def.slot, it.rarity, (Atributos.Tipo)i, Atributos.NivelDoItem(it)));
+                        for (int i = 0; i < 4; i++) Atributos.Definir(it, (Atributos.Tipo)i, Atributos.Teto(def, it.rarity, (Atributos.Tipo)i, Atributos.NivelDoItem(it)));
                         if (def.slot == EquipmentSlot.MainHand) it.danoSorteado = 1;
                         it.atributos = true;
                     }

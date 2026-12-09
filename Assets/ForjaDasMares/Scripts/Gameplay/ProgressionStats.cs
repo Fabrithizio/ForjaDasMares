@@ -22,7 +22,10 @@ namespace ForjaDasMares
             float ofensa = s.damage * Mathf.Max(.1f, s.attacksPerSecond) * (1 + s.criticalChance * (s.criticalMultiplier - 1));
             float vida = s.maximumHealth / Mathf.Max(.25f, 1 - s.defense);
             float movimento = 1 + .25f * Mathf.Max(0, s.speed / 6f - 1);
-            return Mathf.RoundToInt(Mathf.Sqrt(Mathf.Max(0, ofensa * vida)) * 10 * movimento);
+            // 08/12/2026: every attribute point also counts on its own (+1 PC each), so any piece that changes an
+            // attribute changes the PC, even without a weapon (Fabricio: "mesmo que seja por 0,1 deveria mudar o PC").
+            float atributos = s.ataque + s.defesa + s.agilidade + s.sorte;
+            return Mathf.RoundToInt(Mathf.Sqrt(Mathf.Max(0, ofensa * vida)) * 10 * movimento + atributos);
         }
         public static int MitigatedDamage(int incoming,float defense,float protection=0)=>incoming<=0?0:Mathf.Max(1,Mathf.RoundToInt(incoming*(1-Mathf.Clamp(defense,0,.75f))*(1-Mathf.Clamp(protection,0,.8f))));
         public static int RequiredExperience(int level) => 60 + 35 * (level - 1);

@@ -35,9 +35,11 @@ namespace ForjaDasMares
         static readonly float[] ChancePorDiferenca = { .12f, .15f, .18f, .22f, .26f, .30f };
         static float ChanceDeItem(int diferenca) => ChancePorDiferenca[Math.Max(0, Math.Min(5, diferenca))];
         //                                   Comum Incomum Rara Épica Lendária   (% of the items that drop)
-        static readonly float[] NoNivel  = { 70f, 22f, 6.5f, 1.3f, .2f };
-        static readonly float[] DoisAcima = { 55f, 28f, 12f, 4f, 1f };
-        static readonly float[] CincoAcima = { 35f, 30f, 20f, 10f, 5f };
+        // 08/12/2026 (Fabricio: "o jogador tem que ficar full comum e sofrer um pouco para conseguir itens melhores"):
+        // Common is the rule now; Incomum about 1 in 8 items at your level, Rara 1 in 40.
+        static readonly float[] NoNivel  = { 85f, 12f, 2.5f, .45f, .05f };
+        static readonly float[] DoisAcima = { 72f, 20f, 6f, 1.7f, .3f };
+        static readonly float[] CincoAcima = { 55f, 27f, 12f, 4.5f, 1.5f };
         static float[] Pesos(int diferenca)
         {
             var w = new float[5];

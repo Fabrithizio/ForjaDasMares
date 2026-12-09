@@ -13,12 +13,14 @@ namespace ForjaDasMares.Networking.Editor
     // overturned wagons, a dead locomotive, the line keeper's house and water tower, trees, rocks, the props of each
     // corner, the creatures of the line (new variants made here) with the Custódio in the yard, and the navigation.
     // Can be run again: everything it made is replaced.
+    // 04/12/2026: rebuilt for the new shape (a band of ~320 × 170 m along the line, from the world map), with the
+    // Quaternius nature kit, deep lake, people (Lia, Tobias), the four lanterns and the two trolley stops (runtime).
     public static class TrilhosInstaller
     {
         const string ScenePath = "Assets/ForjaDasMares/Scenes/Areas/Area_Trilhos.unity";
         const string Data = "Assets/ForjaDasMares/Data/World/Areas/";
         const string Art = "Assets/ForjaDasMares/Art/";
-        const float Half = 64, Outer = 96, Ground = 2, Height = 32;
+        const float Outer = 200, Ground = 16, Height = 56;
         static Terrain terrain;
 
         [MenuItem("Forja/Mundo/Montar os Trilhos Velhos")]
@@ -31,7 +33,8 @@ namespace ForjaDasMares.Networking.Editor
             foreach (var go in scene.GetRootGameObjects())
                 if (go.name == "AreaEnvironment" || go.name == "AreaNavigation" || go.name == "TrilhosMontados") Object.DestroyImmediate(go);
             var root = new GameObject("TrilhosMontados").transform;
-            var random = new System.Random(20261123);
+            var random = new System.Random(20261204);
+            if (!KitDeNatureza.Garantir()) Debug.LogWarning("TRILHOS: sem o kit de natureza; uso a vegetação antiga.");
 
             Terreno(root);
             Limites(root);
@@ -61,22 +64,28 @@ namespace ForjaDasMares.Networking.Editor
         static float Altura(Vector2 p)
         {
             float road = TrilhosVelhos.AEstrada(p), linha = TrilhosVelhos.ALinha(p);
-            // Rolling hills (a bit more than the Nascente: this is the dry side). Each corner is flat at the height of
-            // its own middle, with a long gentle ramp around it (no pits: a corner below the hills could not be walked out of).
+            // Rolling hills. Each corner is flat at the height of its own middle, with a long gentle ramp around it.
             float y = Colinas(p);
             foreach (var c in TrilhosVelhos.Cantos)
                 y = Mathf.Lerp(Colinas(c.centro), y, S(c.raio * .55f, c.raio * 1.8f, Vector2.Distance(p, c.centro)));
             y *= S(4, 13, road);
             // The railway runs on a low embankment.
             y += (1 - S(1.6f, 3.4f, linha)) * .25f;
-            // Cliffs at the edge and mountains beyond, open only where the line and the roads pass.
-            float corridor = S(3.6f, 7.5f, road);
-            float edge = Half - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-            if (edge < 14) y += Mathf.Pow(1 - Mathf.Clamp(edge, 0, 14) / 14, 1.3f) * 15 * corridor;
-            if (edge < 0) y += (Mathf.Clamp01(-edge / 14) * 6 + Ruido(p, .07f, 91) * 5 * Mathf.Clamp01(-edge / 6)) * corridor;
+            // The edge, by its kind: ruins (northwest), forest (north/northeast), lake (southeast), red cliffs (southwest).
+            // Near the exits the slopes keep away from the road and the line.
+            float dentro = TrilhosVelhos.AoContorno(p, out int trecho); var borda = TrilhosVelhos.BordaDe(trecho);
+            float corredor = S(5f, 16f, road);
+            float alto = borda == TrilhosVelhos.Borda.Penhasco ? 20 : borda == TrilhosVelhos.Borda.Ruinas ? 10 : borda == TrilhosVelhos.Borda.Mata ? 6 : 3;
+            float largura = borda == TrilhosVelhos.Borda.Penhasco ? 8 : borda == TrilhosVelhos.Borda.Ruinas ? 10 : 16;
+            float subida = Mathf.Pow(1 - Mathf.Clamp(dentro, 0, largura) / largura, borda == TrilhosVelhos.Borda.Penhasco ? 2.4f : 1.4f);
+            y += subida * alto * (1 + (Ruido(p, .08f, 57) - .5f) * .5f) * corredor;
+            if (dentro < 0) y += (Mathf.Clamp01(-dentro / 20) * alto * .5f + Ruido(p, .07f, 91) * 5 * Mathf.Clamp01(-dentro / 8)) * corredor;
             // The narrow cut: rock walls on both sides of the line (where the ambush comes from).
             float corte = Vector2.Distance(p, new Vector2(TrilhosVelhos.Emboscada.x, TrilhosVelhos.Emboscada.z));
-            if (corte < 14) y += S(4.5f, 7.5f, linha) * (1 - S(8, 14, corte)) * 4.5f;
+            if (corte < 16) y += S(4.5f, 7.5f, linha) * (1 - S(9, 16, corte)) * 5f;
+            // The lake by the Foz: a deep bowl.
+            float lago = Vector2.Distance(p, TrilhosVelhos.Lago) - TrilhosVelhos.RaioDoLago;
+            if (lago < 3) y = Mathf.Lerp(-2.2f, y, S(-2, 3, lago));
             return y;
         }
 
@@ -87,8 +96,9 @@ namespace ForjaDasMares.Networking.Editor
             foreach (var e in TrilhosVelhos.Estradas) estrada = Mathf.Min(estrada, S(1.6f, 3.2f, NascenteDoRio.Distancia(p, e)));
             float road = 1 - estrada;
             float lastro = 1 - S(1.8f, 2.8f, linha); // gravel under the sleepers
-            float edge = Half - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-            float rock = Mathf.Max(Mathf.Max(Mathf.Clamp01(1 - edge / 9), lastro), (1 - S(6, 10, Vector2.Distance(p, new Vector2(TrilhosVelhos.Emboscada.x, TrilhosVelhos.Emboscada.z)))) * S(2.5f, 4.5f, linha));
+            float dentro = TrilhosVelhos.AoContorno(p, out int trecho); var borda = TrilhosVelhos.BordaDe(trecho);
+            float beira = borda == TrilhosVelhos.Borda.Mata ? 0 : Mathf.Clamp01(1 - dentro / (borda == TrilhosVelhos.Borda.Penhasco ? 9 : 7));
+            float rock = Mathf.Max(Mathf.Max(beira, lastro), (1 - S(6, 10, Vector2.Distance(p, new Vector2(TrilhosVelhos.Emboscada.x, TrilhosVelhos.Emboscada.z)))) * S(2.5f, 4.5f, linha));
             float patches = S(.58f, .7f, Ruido(p, .1f, 613)) * .8f; // dry side: more bare earth
             float dirt = Mathf.Max(road, patches);
             float breu = 0;
@@ -96,6 +106,8 @@ namespace ForjaDasMares.Networking.Editor
             {
                 float d = Vector2.Distance(p, c.centro);
                 if (c.tipo == NascenteDoRio.Tipo.Breu) breu = Mathf.Max(breu, 1 - S(c.raio * .8f, c.raio * 1.15f, d));
+                // Pitch and the dark pit: dark ground that no longer burns.
+                else if (c.nome == "Vala de Piche" || c.nome == "Fosso Negro") { breu = Mathf.Max(breu, (1 - S(c.raio * .5f, c.raio * 1.1f, d)) * .75f); dirt = Mathf.Max(dirt, 1 - S(c.raio * .7f, c.raio * 1.2f, d)); }
                 else if (c.tipo == NascenteDoRio.Tipo.Perigo || c.tipo == NascenteDoRio.Tipo.Chefe)
                 {
                     float near = 1 - S(c.raio * .3f, c.raio * .95f, d);
@@ -179,7 +191,7 @@ namespace ForjaDasMares.Networking.Editor
             var data = AssetDatabase.LoadAssetAtPath<TerrainData>(path);
             if (data == null) { data = new TerrainData(); AssetDatabase.CreateAsset(data, path); }
             const int res = 257; // must be 2^n + 1
-            data.heightmapResolution = res; data.alphamapResolution = 256; data.size = new Vector3(Outer * 2, Height, Outer * 2);
+            data.heightmapResolution = res; data.alphamapResolution = 512; data.size = new Vector3(Outer * 2, Height, Outer * 2);
             data.terrainLayers = Camadas();
             var heights = new float[res, res];
             for (int z = 0; z < res; z++)
@@ -189,7 +201,7 @@ namespace ForjaDasMares.Networking.Editor
                     heights[z, x] = Mathf.Clamp01((Ground + Altura(p)) / Height);
                 }
             data.SetHeights(0, 0, heights);
-            const int a = 256;
+            const int a = 512;
             var alpha = new float[a, a, 4];
             for (int z = 0; z < a; z++)
                 for (int x = 0; x < a; x++)
@@ -212,18 +224,45 @@ namespace ForjaDasMares.Networking.Editor
 
         static float Chao(Vector2 p) => terrain.SampleHeight(new Vector3(p.x, 0, p.y)) + terrain.transform.position.y;
 
-        const float Parede = Half - 5;
+        // Invisible walls 3 m outside the outline (the exit arrows sit inside), and the deep lake (water layer: it stops
+        // walking, not jumps). The walls go from below the ground to well above it, and the auto-walk keeps a step away.
+        const int Agua4 = 4;
         static void Limites(Transform parent)
         {
             var holder = new GameObject("Limites").transform; holder.SetParent(parent, false);
-            foreach (var (pos, size) in new[] {
-                (new Vector3(0, 6, Parede), new Vector3(Parede * 2 + 2, 24, 1)), (new Vector3(0, 6, -Parede), new Vector3(Parede * 2 + 2, 24, 1)),
-                (new Vector3(Parede, 6, 0), new Vector3(1, 24, Parede * 2 + 2)), (new Vector3(-Parede, 6, 0), new Vector3(1, 24, Parede * 2 + 2)) })
+            var c = TrilhosVelhos.Contorno; int n = c.Length;
+            Vector2 Fora(Vector2 v) => v + v.normalized * 3;
+            for (int i = 0; i < n; i++) Parede(holder, "Limite", Fora(c[i]), Fora(c[(i + 1) % n]), 30, 1.2f);
+            for (int i = 0; i < 3; i++)
             {
-                var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.name = "Limite"; wall.transform.SetParent(holder, false);
-                wall.transform.position = pos; wall.transform.localScale = size; wall.layer = 9;
-                Object.DestroyImmediate(wall.GetComponent<MeshRenderer>());
+                var go = new GameObject("LagoFundo"); go.transform.SetParent(holder, false); go.layer = Agua4;
+                go.transform.SetPositionAndRotation(new Vector3(TrilhosVelhos.Lago.x, 0, TrilhosVelhos.Lago.y), Quaternion.Euler(0, i * 60, 0));
+                go.AddComponent<BoxCollider>().size = new Vector3(TrilhosVelhos.RaioDoLago * 1.6f, 8, TrilhosVelhos.RaioDoLago * .95f);
+                var vol = go.AddComponent<NavMeshModifierVolume>(); vol.size = new Vector3(TrilhosVelhos.RaioDoLago * 1.9f, 8, TrilhosVelhos.RaioDoLago * 1.2f); vol.area = 1;
             }
+            // The water of the lake.
+            var disc = new Mesh { name = "Lago" }; var dv = new List<Vector3> { new Vector3(TrilhosVelhos.Lago.x, -.32f, TrilhosVelhos.Lago.y) }; var duv = new List<Vector2> { TrilhosVelhos.Lago / 6f }; var dt = new List<int>();
+            for (int i = 0; i <= 40; i++)
+            {
+                float ang = i * Mathf.PI * 2 / 40; var p = TrilhosVelhos.Lago + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (TrilhosVelhos.RaioDoLago + 1.2f);
+                dv.Add(new Vector3(p.x, -.32f, p.y)); duv.Add(p / 6f); if (i > 0) dt.AddRange(new[] { 0, i + 1, i });
+            }
+            disc.SetVertices(dv); disc.SetUVs(0, duv); disc.SetTriangles(dt, 0); disc.RecalculateNormals(); disc.RecalculateBounds();
+            var agua = new GameObject("Rio", typeof(MeshFilter), typeof(MeshRenderer)); agua.transform.SetParent(holder, false); // "Rio": RioAnimado moves its ripples
+            agua.GetComponent<MeshFilter>().sharedMesh = Salvar(disc);
+            var mat = Mat("Lago", new Color(.32f, .55f, .68f), .9f); var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");
+            if (ripples != null) { mat.SetTexture("_BaseMap", ripples); EditorUtility.SetDirty(mat); }
+            agua.GetComponent<MeshRenderer>().sharedMaterial = mat; agua.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        static GameObject Parede(Transform parent, string name, Vector2 a, Vector2 b, float altura, float espessura)
+        {
+            var go = new GameObject(name); go.transform.SetParent(parent, false); go.layer = 9;
+            var mid = (a + b) * .5f; var d = b - a;
+            float baixo = Mathf.Min(Chao(a), Mathf.Min(Chao(b), Chao(mid))) - 2, alto = Mathf.Max(Chao(a), Mathf.Max(Chao(b), Chao(mid))) + altura;
+            go.transform.SetPositionAndRotation(new Vector3(mid.x, (baixo + alto) * .5f, mid.y), Quaternion.LookRotation(new Vector3(d.x, 0, d.y)));
+            go.AddComponent<BoxCollider>().size = new Vector3(espessura, alto - baixo, d.magnitude + .6f);
+            var vol = go.AddComponent<NavMeshModifierVolume>(); vol.size = new Vector3(espessura + 1.6f, alto - baixo, d.magnitude + .6f); vol.center = Vector3.zero; vol.area = 1;
+            return go;
         }
 
         // ---------- Materials and meshes ----------
@@ -294,7 +333,7 @@ namespace ForjaDasMares.Networking.Editor
                 for (int i = 0; i < line.Count; i++)
                 {
                     var p = line[i];
-                    if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) > Outer - 2) continue;
+                    if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) > Outer - 2 || TrilhosVelhos.AoContorno(p) < -60) continue;
                     var dir = (line[Mathf.Min(line.Count - 1, i + 1)] - line[Mathf.Max(0, i - 1)]).normalized;
                     var rot = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
                     float y = Chao(p);
@@ -454,72 +493,99 @@ namespace ForjaDasMares.Networking.Editor
 
         static Vector2 Rand(System.Random r, float range) => new Vector2((float)(r.NextDouble() * 2 - 1) * range, (float)(r.NextDouble() * 2 - 1) * range);
 
-        static bool Livre(Vector2 p, float estrada)
+        static bool Livre(Vector2 p, float estrada, float borda = 1.5f)
         {
-            if (Mathf.Abs(p.x) > Half - 1.5f || Mathf.Abs(p.y) > Half - 1.5f) return false;
+            if (TrilhosVelhos.AoContorno(p) < borda) return false;
+            if (Vector2.Distance(p, TrilhosVelhos.Lago) < TrilhosVelhos.RaioDoLago + 2) return false;
             return TrilhosVelhos.AEstrada(p) >= estrada;
+        }
+        static T Um<T>(System.Random r, T[] lista) => lista[r.Next(lista.Length)];
+        // A tree: a thin trunk blocks; the crown is a trigger only the camera sees (the tree hides when in front of the hero).
+        static GameObject Arvore(Transform parent, GameObject prefab, Vector2 at, float altura, System.Random random)
+        {
+            var t = Por(parent, prefab, at, altura, (float)random.NextDouble() * 360, false);
+            if (t == null) return null;
+            foreach (var c in t.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            var cap = t.AddComponent<CapsuleCollider>(); var s = t.transform.lossyScale.y;
+            cap.radius = .45f / s; cap.height = altura * .6f / s;
+            cap.center = t.transform.InverseTransformPoint(new Vector3(at.x, Chao(at) + altura * .3f, at.y));
+            t.layer = 9;
+            var copa = new GameObject("Copa"); copa.layer = 1; copa.transform.SetParent(t.transform, false);
+            copa.transform.position = new Vector3(at.x, Chao(at) + altura * .68f, at.y);
+            var esfera = copa.AddComponent<SphereCollider>(); esfera.isTrigger = true; esfera.radius = altura * .36f / Mathf.Max(.001f, s);
+            return t;
         }
 
         static void Vegetacao(Transform parent, System.Random random)
         {
-            var arvores = VegetacaoInstaller.Load("Arvores"); var gramas = VegetacaoInstaller.Load("Gramas"); var flores = VegetacaoInstaller.Load("Flores");
+            bool kit = KitDeNatureza.Pronto;
+            var arvores = kit ? KitDeNatureza.Grupo(new[] { "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5", "Pine_3", "Pine_4", "Pine_5" }) : VegetacaoInstaller.Load("Arvores");
+            var leves = kit ? KitDeNatureza.Grupo(new[] { "CommonTree_4", "CommonTree_5", "Pine_4", "Pine_5" }) : arvores;
+            var secas = kit ? KitDeNatureza.Grupo(new[] { "DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5" }) : arvores;
+            var miudas = kit ? KitDeNatureza.Grupo(KitDeNatureza.Miudas) : VegetacaoInstaller.Load("Gramas");
+            var flores = kit ? KitDeNatureza.Grupo(KitDeNatureza.Flores) : VegetacaoInstaller.Load("Flores");
+            var arbustos = kit ? KitDeNatureza.Grupo(KitDeNatureza.Arbustos) : VegetacaoInstaller.Load("Gramas");
             var holder = new GameObject("Vegetacao").transform; holder.SetParent(parent, false);
+            var miudasHolder = new GameObject("Miudezas").transform; miudasHolder.SetParent(holder, false);
             int trees = 0, plants = 0;
+            // Trees: thick in the forest side and the Bosque de Ferro, dead ones on the dry canyon side, few near the line.
             if (arvores.Length > 0)
-                for (float x = -Half + 2; x < Half - 1; x += 4.8f)
-                    for (float z = -Half + 2; z < Half - 1; z += 4.8f)
+                for (float x = -170; x < 160; x += 5.4f)
+                    for (float z = -155; z < 152; z += 5.4f)
                     {
-                        var p = new Vector2(x, z) + Rand(random, 1.8f);
-                        if (!Livre(p, 5)) continue;
-                        float chance = .2f;
-                        float edge = Half - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-                        if (edge < 14) chance = .6f;
+                        var p = new Vector2(x, z) + Rand(random, 2f);
+                        if (!Livre(p, 7f, 2.5f) || TrilhosVelhos.ALinha(p) < 6) continue;
+                        float dentro = TrilhosVelhos.AoContorno(p, out int trecho); var borda = TrilhosVelhos.BordaDe(trecho);
+                        float chance = .09f;
+                        if (dentro < 18) chance = borda == TrilhosVelhos.Borda.Mata ? .45f : borda == TrilhosVelhos.Borda.Penhasco ? .12f : .25f;
                         bool skip = false;
                         foreach (var c in TrilhosVelhos.Cantos)
                         {
                             float d = Vector2.Distance(p, c.centro);
-                            if (c.nome == "Bosque de Ferro") { if (d < c.raio) chance = d < 5 ? .1f : .75f; continue; }
+                            if (c.nome == "Bosque de Ferro") { if (d < c.raio) chance = d < 5 ? .1f : .45f; continue; }
                             if (c.tipo == NascenteDoRio.Tipo.Segredo) { if (d < 3.2f) skip = true; else if (d < 9 && p.y < c.centro.y + 2) chance = .95f; continue; }
-                            if (c.tipo == NascenteDoRio.Tipo.Breu) { if (d < c.raio + 1.5f) skip = true; continue; }
-                            if (d < c.raio * .75f) skip = true;
+                            if (d < c.raio * .8f) skip = true;
                         }
+                        if (Vector3.Distance(new Vector3(p.x, 0, p.y), TrilhosVelhos.Chegada) < 10) skip = true;
                         if (skip || random.NextDouble() > chance) continue;
-                        var t = Por(holder, arvores[random.Next(arvores.Length)], p, 0, (float)random.NextDouble() * 360, false);
-                        if (t == null) continue;
-                        t.transform.localScale *= .8f + (float)random.NextDouble() * .4f;
-                        t.layer = 9; trees++;
+                        bool seco = borda == TrilhosVelhos.Borda.Penhasco && dentro < 40 || TrilhosVelhos.Cantos.Any(c => (c.nome == "Vala de Piche" || c.nome == "Fosso Negro") && Vector2.Distance(p, c.centro) < c.raio + 10);
+                        if (Arvore(holder, Um(random, seco ? secas : arvores), p, (seco ? 4.2f : 4.6f) + (float)random.NextDouble() * 1.6f, random) != null) trees++;
                     }
-            for (float x = -Half + 1; x < Half - 1; x += 3f)
-                for (float z = -Half + 1; z < Half - 1; z += 3f)
+            // Small plants (they hide far away in the weak modes).
+            for (float x = -168; x < 158; x += 3.8f)
+                for (float z = -152; z < 150; z += 3.8f)
                 {
-                    var p = new Vector2(x, z) + Rand(random, 1.2f);
-                    if (!Livre(p, 2.6f)) continue;
-                    if (TrilhosVelhos.Cantos.Any(c => c.tipo == NascenteDoRio.Tipo.Breu && Vector2.Distance(p, c.centro) < c.raio)) continue;
+                    var p = new Vector2(x, z) + Rand(random, 1.4f);
+                    if (!Livre(p, 2.6f, 1) || TrilhosVelhos.ALinha(p) < 2.2f) continue;
                     bool calmo = TrilhosVelhos.Cantos.Any(c => c.tipo == NascenteDoRio.Tipo.Seguro && Vector2.Distance(p, c.centro) < c.raio);
+                    bool mato = TrilhosVelhos.AoContorno(p, out int tr) < 20 && TrilhosVelhos.BordaDe(tr) == TrilhosVelhos.Borda.Mata;
                     double roll = random.NextDouble();
-                    if (flores.Length > 0 && roll < (calmo ? .28f : .04f)) { Por(holder, flores[random.Next(flores.Length)], p, 0, (float)random.NextDouble() * 360, false); plants++; }
-                    else if (gramas.Length > 0 && roll < .5f) { Por(holder, gramas[random.Next(gramas.Length)], p, 0, (float)random.NextDouble() * 360, false); plants++; }
+                    GameObject g = null;
+                    if (flores.Length > 0 && roll < (calmo ? .28f : .04f)) g = Por(miudasHolder, Um(random, flores), p, .5f + (float)random.NextDouble() * .4f, (float)random.NextDouble() * 360, false);
+                    else if (arbustos.Length > 0 && mato && roll < .2f) g = Por(miudasHolder, Um(random, arbustos), p, .8f + (float)random.NextDouble() * .6f, (float)random.NextDouble() * 360, false);
+                    else if (miudas.Length > 0 && roll < .42f) g = Por(miudasHolder, Um(random, miudas), p, .35f + (float)random.NextDouble() * .35f, (float)random.NextDouble() * 360, false);
+                    if (g != null) plants++;
                 }
-            // Weeds growing between the sleepers here and there.
-            if (gramas.Length > 0)
+            // Weeds between the sleepers.
+            if (miudas.Length > 0)
                 foreach (var line in TrilhosVelhos.Trilhos)
                     foreach (var p in Suave(line).Where((_, i) => i % 9 == 0))
                     {
-                        if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) > Half - 2 || random.NextDouble() > .5f) continue;
-                        var g = Por(holder, gramas[random.Next(gramas.Length)], p + Rand(random, .5f), 0, (float)random.NextDouble() * 360, false);
-                        if (g != null) { g.transform.localScale *= .7f; plants++; }
+                        if (TrilhosVelhos.AoContorno(p) < 2 || random.NextDouble() > .5f) continue;
+                        if (Por(miudasHolder, Um(random, miudas), p + Rand(random, .5f), .3f, (float)random.NextDouble() * 360, false) != null) plants++;
                     }
-            // Forest on the mountains around.
-            if (arvores.Length > 0)
-                for (float x = -Outer + 3; x < Outer - 2; x += 5.2f)
-                    for (float z = -Outer + 3; z < Outer - 2; z += 5.2f)
+            // Forest beyond the outline (lighter trees); none on the red cliffs.
+            if (leves.Length > 0)
+                for (float x = -Outer + 4; x < Outer - 4; x += 8.5f)
+                    for (float z = -Outer + 4; z < Outer - 4; z += 8.5f)
                     {
-                        var p = new Vector2(x, z) + Rand(random, 2);
-                        float out_ = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-                        if (out_ < Half + 1.5f || out_ > Outer - 4 || TrilhosVelhos.AEstrada(p) < 6) continue;
-                        if (random.NextDouble() > .55f) continue;
-                        var t = Por(holder, arvores[random.Next(arvores.Length)], p, 0, (float)random.NextDouble() * 360, false);
-                        if (t != null) { t.transform.localScale *= .95f + (float)random.NextDouble() * .5f; trees++; }
+                        var p = new Vector2(x, z) + Rand(random, 2.4f);
+                        float dentro = TrilhosVelhos.AoContorno(p, out int trecho);
+                        if (dentro > -4 || dentro < -36 || TrilhosVelhos.AEstrada(p) < 7) continue;
+                        var borda = TrilhosVelhos.BordaDe(trecho);
+                        float chance = borda == TrilhosVelhos.Borda.Mata ? .6f : borda == TrilhosVelhos.Borda.Penhasco ? .06f : .35f;
+                        if (random.NextDouble() > chance) continue;
+                        if (Arvore(holder, Um(random, borda == TrilhosVelhos.Borda.Penhasco ? secas : leves), p, 6 + (float)random.NextDouble() * 3, random) != null) trees++;
                     }
             Debug.Log("TRILHOS_VEGETACAO arvores=" + trees + " plantas=" + plants);
         }
@@ -539,9 +605,9 @@ namespace ForjaDasMares.Networking.Editor
             }
             // Scattered boulders across the dry hills.
             // (Small ones only: the big rock clusters are wide and closed whole paths.)
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 160; i++)
             {
-                var p = Rand(random, Half - 4);
+                var p = new Vector2((float)(random.NextDouble() * 320 - 165), (float)(random.NextDouble() * 300 - 150));
                 if (!Livre(p, 5) || TrilhosVelhos.Cantos.Any(c => Vector2.Distance(p, c.centro) < c.raio + 4)) continue;
                 bool big = random.NextDouble() < .3f;
                 Por(holder, rock, p, big ? 1f + (float)random.NextDouble() * .5f : .45f + (float)random.NextDouble() * .4f, (float)random.NextDouble() * 360, big, .2f);
@@ -566,7 +632,7 @@ namespace ForjaDasMares.Networking.Editor
             Por(holder, suprimento, mirante + new Vector2(6, -3), 1, 30, true);
             Por(holder, Load("Cidade/Banco/Banco.prefab"), mirante + new Vector2(-6, -1), .9f, 45, true);
             Fogueira(holder, mirante + new Vector2(-4, 2));
-            Placa(holder, mirante + new Vector2(2, -4), 225, "TRILHOS VELHOS\nEstação Antiga · noroeste");
+            Placa(holder, mirante + new Vector2(2, -4), 0, "TRILHOS VELHOS\nEstação Antiga · noroeste");
 
             // Casa do Guarda-Linha: the ruined house, the water tower and a bench. Safe.
             var casa = Centro("Casa do Guarda-Linha");
@@ -632,6 +698,59 @@ namespace ForjaDasMares.Networking.Editor
             for (int i = 0; i < 5; i++)
                 Peca(laje.transform, PrimitiveType.Cube, new Vector3(-.3f + i * .14f, -.2f + (i % 2) * .25f, -.52f), new Vector3(.32f, .03f, .05f), new Vector3(0, 0, 30 - i * 18), sulco);
 
+            // ---- New corners (04/12/2026) ----
+            // Vagão do Tobias: an upright wagon (his home) with a chimney, a bench and a little fire. The bell with the
+            // gear is painted on its south face at runtime (LugarDosTrilhos). Tobias stands beside it.
+            var tobias = Centro("Vagão do Tobias");
+            VagaoVelho(holder, new Vector2(TrilhosVelhos.SinoDoVagao.x, TrilhosVelhos.SinoDoVagao.z + 1.4f), 90, 0);
+            Peca(holder, PrimitiveType.Cylinder, new Vector3(TrilhosVelhos.SinoDoVagao.x + 1.5f, Chao(new Vector2(TrilhosVelhos.SinoDoVagao.x, TrilhosVelhos.SinoDoVagao.z + 1.4f)) + 3f, TrilhosVelhos.SinoDoVagao.z + 1.4f), new Vector3(.3f, .7f, .3f), Vector3.zero, Ferro);
+            Por(holder, Load("Cidade/Banco/Banco.prefab"), tobias + new Vector2(5, -4), .9f, 300, true);
+            Fogueira(holder, tobias + new Vector2(3, -7));
+            Pessoa(holder, "Tobias", "Cidade/NPCOficial/NPCOficial.prefab", TrilhosVelhos.Tobias, new Color(.82f, .7f, .55f), 200);
+            // Cabo Lia, wounded, inside the keeper's house.
+            Pessoa(holder, "Lia", "Cidade/NPCIria/NPCIria.prefab", TrilhosVelhos.Lia, new Color(.62f, .72f, .88f), 160);
+            // Torre de Sinal: a tall signal post with a blinking lamp, guarded by the Sentinela-Mãe.
+            var torre = Centro("Torre de Sinal");
+            var t = new GameObject("TorreDeSinal"); t.transform.SetParent(holder, false); t.transform.position = new Vector3(torre.x, Chao(torre), torre.y);
+            foreach (var x in new[] { -1.2f, 1.2f }) foreach (var z in new[] { -1.2f, 1.2f })
+                Peca(t.transform, PrimitiveType.Cube, new Vector3(x, 4.5f, z), new Vector3(.25f, 9, .25f), new Vector3(x * -2, 0, z * 2), Ferro);
+            Peca(t.transform, PrimitiveType.Cube, new Vector3(0, 9.2f, 0), new Vector3(2.8f, .2f, 2.8f), Vector3.zero, Madeira);
+            Peca(t.transform, PrimitiveType.Cube, new Vector3(0, 10f, 0), new Vector3(.9f, 1.2f, .9f), Vector3.zero, Ferrugem);
+            var lamp = new GameObject("Lampada").AddComponent<Light>(); lamp.transform.SetParent(t.transform, false); lamp.transform.localPosition = new Vector3(0, 10.2f, 0);
+            lamp.type = LightType.Point; lamp.color = new Color(1f, .45f, .3f); lamp.range = 14; lamp.intensity = 2.5f; lamp.shadows = LightShadows.None;
+            var tb = t.AddComponent<BoxCollider>(); tb.center = new Vector3(0, 4.5f, 0); tb.size = new Vector3(3, 9, 3); t.layer = 9;
+            // Ponte de Ferro: iron girders on both sides of the line, over a dry gully.
+            var ponte = Centro("Ponte de Ferro");
+            var dir = (TrilhosVelhos.Trilhos[0][8] - TrilhosVelhos.Trilhos[0][7]).normalized; var lado = new Vector2(-dir.y, dir.x);
+            float giro = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
+            foreach (float sgn in new[] { -1f, 1f })
+            {
+                var at = ponte + lado * 2.2f * sgn;
+                Peca(holder, PrimitiveType.Cube, new Vector3(at.x, Chao(at) + 1.1f, at.y), new Vector3(.25f, 1.2f, 14), new Vector3(0, giro, 0), Ferrugem);
+                for (int k = -3; k <= 3; k++) { var q = at + dir * k * 2.2f; Peca(holder, PrimitiveType.Cube, new Vector3(q.x, Chao(q) + .8f, q.y), new Vector3(.2f, 1.6f, .2f), new Vector3(0, giro, k % 2 == 0 ? 35 : -35), Ferro); }
+            }
+            // Lago da Foz: reeds around the lake.
+            var juncos = KitDeNatureza.Pronto ? KitDeNatureza.Grupo(new[] { "Grass_Common_Tall", "Grass_Wispy_Tall" }) : VegetacaoInstaller.Load("Gramas");
+            if (juncos.Length > 0)
+                for (int i = 0; i < 30; i++)
+                {
+                    float ang = (float)random.NextDouble() * Mathf.PI * 2; var p = TrilhosVelhos.Lago + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (TrilhosVelhos.RaioDoLago + 2.5f + (float)random.NextDouble() * 2);
+                    if (TrilhosVelhos.ALinha(p) < 3) continue;
+                    Por(holder, juncos[random.Next(juncos.Length)], p, 1.2f + (float)random.NextDouble() * .5f, (float)random.NextDouble() * 360, false);
+                }
+            // Vala de Piche and Fosso Negro: dark puddles and dead trees (no longer burning).
+            var lama = Mat("Piche", new Color(.1f, .07f, .12f), .85f);
+            foreach (var nome in new[] { "Vala de Piche", "Fosso Negro" })
+            {
+                var c = Centro(nome);
+                for (int i = 0; i < 6; i++)
+                {
+                    var p = c + Rand(random, 7);
+                    var poca = Peca(holder, PrimitiveType.Cylinder, new Vector3(p.x, Chao(p) + .03f, p.y), new Vector3(2 + (float)random.NextDouble() * 4, .02f, 2 + (float)random.NextDouble() * 3), new Vector3(0, (float)random.NextDouble() * 180, 0), lama);
+                    poca.name = "Poca"; poca.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+
             // Breu zones: dark crystals and broken rocks.
             foreach (var zona in TrilhosVelhos.Cantos.Where(c => c.tipo == NascenteDoRio.Tipo.Breu))
             {
@@ -650,6 +769,30 @@ namespace ForjaDasMares.Networking.Editor
                     Por(z, Pedrinha, at, .6f + (float)random.NextDouble() * .7f, (float)random.NextDouble() * 360, false, .1f);
                 }
             }
+        }
+
+        // A person out in the world: a town model with its own tint (a copy of its material), standing and breathing.
+        static void Pessoa(Transform parent, string nome, string modelo, Vector3 onde, Color tinta, float giro)
+        {
+            var go = Por(parent, Load(modelo), new Vector2(onde.x, onde.z), 1.75f, giro, false);
+            if (go == null) return;
+            go.name = "NPC_" + nome;
+            foreach (var tr in go.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    string path = Data + "Trilhos_NPC_" + nome + "_" + i + ".mat";
+                    var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (m == null) { m = new Material(mats[i]); AssetDatabase.CreateAsset(m, path); } else m.CopyPropertiesFromMaterial(mats[i]);
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tinta); else m.color = tinta;
+                    EditorUtility.SetDirty(m); mats[i] = m;
+                }
+                r.sharedMaterials = mats;
+            }
+            go.AddComponent<NpcIdle>().Configure(NpcIdle.Style.Calmo);
         }
 
         // ---------- Creatures of the line: variants of the known ones ----------
@@ -676,8 +819,8 @@ namespace ForjaDasMares.Networking.Editor
 
         sealed class Lista
         {
-            public EnemyDefinition rato, sentinela, maquinista, raspador, fagulha, guarda, vigia, eco, fragmento, custodio;
-            public IEnumerable<EnemyDefinition> Todos => new[] { rato, sentinela, maquinista, raspador, fagulha, guarda, vigia, eco, fragmento, custodio }.Where(e => e != null);
+            public EnemyDefinition rato, sentinela, maquinista, raspador, fagulha, guarda, vigia, eco, fragmento, custodio, capataz, sentinelaMae;
+            public IEnumerable<EnemyDefinition> Todos => new[] { rato, sentinela, maquinista, raspador, fagulha, guarda, vigia, eco, fragmento, custodio, capataz, sentinelaMae }.Where(e => e != null);
         }
 
         static Lista Inimigos()
@@ -690,7 +833,13 @@ namespace ForjaDasMares.Networking.Editor
                 raspador = Inimigo("Enemies/raspador"), fagulha = Inimigo("Enemies/fagulha"), guarda = Inimigo("Enemies/guarda-mare"),
                 vigia = Inimigo("Enemies/vigia-sombrio"), eco = Inimigo("Enemies/eco-forja"), fragmento = Inimigo("Enemies/fragmento"),
                 custodio = Inimigo("Enemies/custodio"),
+                // The two leaders (04/12/2026): much tougher than their band.
+                capataz = Variante("guarda-mare", "capataz-enferrujado", "Capataz Enferrujado", 320, .85f, new Color(.62f, .34f, .2f), true),
+                sentinelaMae = Variante("vigia-sombrio", "sentinela-mae", "Sentinela-Mãe", 280, .9f, new Color(.95f, .7f, .35f), true),
             };
+            // More of each kind in the pool: the place is much bigger (creatures far away go back to the pool).
+            foreach (var d in new[] { l.rato, l.sentinela, l.raspador, l.fagulha, l.guarda, l.vigia, l.eco, l.fragmento }) if (d != null && d.poolCapacity < 8) { d.poolCapacity = 8; EditorUtility.SetDirty(d); }
+            foreach (var d in new[] { l.capataz, l.sentinelaMae }) if (d != null) { d.poolCapacity = 1; EditorUtility.SetDirty(d); }
             // The Custódio used the big-agent navigation type, which these places do not bake: it never appeared.
             // Here it walks on the normal navigation like everyone else.
             if (l.custodio != null) { l.custodio.displayName = "Custódio dos Trilhos"; l.custodio.agentTypeId = 0; EditorUtility.SetDirty(l.custodio); }
@@ -707,26 +856,40 @@ namespace ForjaDasMares.Networking.Editor
             if (world == null || region == null) { Debug.LogError("Trilhos: não achei o RegionalWorld ou a região (trilhos.asset)."); return; }
             region.displayName = "Trilhos Velhos";
             region.refuge = TrilhosVelhos.Chegada; region.route = new[] { region.refuge };
-            region.activeEnemyLimit = 16;
-            var vagoes = Centro("Vagões Tombados"); var bosque = Centro("Bosque de Ferro"); var trincheira = Centro("Trincheira dos Ecos"); var patio = Centro("Pátio de Manobras");
+
+            RegionCampDefinition Bando(string label, Vector2 c, float respawn, params EnemyDefinition[] quem)
+            {
+                var spawns = new Vector3[quem.Length];
+                for (int i = 0; i < quem.Length; i++) { float ang = i * Mathf.PI * 2 / quem.Length; spawns[i] = P(c, i == 0 ? 0 : Mathf.Cos(ang) * 3.5f, i == 0 ? 0 : Mathf.Sin(ang) * 3.5f); }
+                return new RegionCampDefinition { label = label, center = P(c, 0, 0), respawnSeconds = respawn, spawns = spawns, enemies = quem };
+            }
+            var patio = Centro("Pátio de Manobras");
+            region.activeEnemyLimit = 20;
             var camps = new List<RegionCampDefinition>
             {
-                new RegionCampDefinition { label = "Vagões Tombados", center = P(vagoes, 0, 0), respawnSeconds = 150,
-                    spawns = new[] { P(vagoes, -3, -2), P(vagoes, 3, 1), P(vagoes, 0, 4), P(vagoes, -1, -5) }, enemies = new[] { e.rato, e.rato, e.rato, e.maquinista } },
-                new RegionCampDefinition { label = "Bosque de Ferro", center = P(bosque, 0, 0), respawnSeconds = 120,
-                    spawns = new[] { P(bosque, -4, 2), P(bosque, 4, -1), P(bosque, 0, -4), P(bosque, 2, 5) }, enemies = new[] { e.sentinela, e.sentinela, e.guarda, e.vigia } },
-                new RegionCampDefinition { label = "Trincheira dos Ecos", center = P(trincheira, 0, 0), respawnSeconds = 140,
-                    spawns = new[] { P(trincheira, 0, 2), P(trincheira, -4, -2), P(trincheira, 4, -2) }, enemies = new[] { e.eco, e.fagulha, e.fagulha } },
+                // 10 bands of 3 to 5 along and around the line.
+                Bando("Bando das Ruínas", new Vector2(-100, 60), 120, e.rato, e.rato, e.raspador),
+                Bando("Bando do Norte", new Vector2(-50, 100), 120, e.raspador, e.fagulha, e.rato, e.rato),
+                Bando("Bando da Mata", new Vector2(0, 60), 120, e.sentinela, e.raspador, e.raspador),
+                Bando("Bando do Desvio", new Vector2(20, -40), 120, e.rato, e.rato, e.fagulha, e.vigia),
+                Bando("Bosque de Ferro", new Vector2(40, 30), 120, e.sentinela, e.sentinela, e.guarda, e.vigia),
+                Bando("Bando do Lago", new Vector2(130, -50), 120, e.raspador, e.fagulha, e.rato),
+                Bando("Trincheira dos Ecos", new Vector2(20, -80), 140, e.eco, e.fagulha, e.fagulha),
+                Bando("Bando do Fosso", new Vector2(-100, -25), 140, e.fragmento, e.rato, e.rato, e.fagulha),
+                Bando("Bando da Ponte", new Vector2(50, -100), 120, e.sentinela, e.rato, e.raspador),
+                Bando("Bando do Oeste", new Vector2(-130, 40), 120, e.raspador, e.raspador, e.guarda),
+                Bando("Vala de Piche", new Vector2(104, -10), 140, e.fragmento, e.fagulha, e.guarda, e.rato),
+                // The two groups with a leader.
+                Bando("Vagões Tombados", Centro("Vagões Tombados"), 240, e.capataz, e.rato, e.rato, e.guarda, e.raspador),
+                Bando("Torre de Sinal", Centro("Torre de Sinal"), 240, e.sentinelaMae, e.sentinela, e.sentinela, e.vigia),
+                // The boss of the yard.
                 new RegionCampDefinition { label = "Pátio de Manobras", center = P(TrilhosVelhos.Chefe.x, TrilhosVelhos.Chefe.z), respawnSeconds = 300,
                     spawns = new[] { P(TrilhosVelhos.Chefe.x, TrilhosVelhos.Chefe.z), P(patio, -5, 3), P(patio, 5, 3) }, enemies = new[] { e.custodio, e.sentinela, e.sentinela } },
-                // A few rats along the line between the camps (the line is never fully safe).
-                new RegionCampDefinition { label = "Linha", center = P(-20, 20), respawnSeconds = 90,
-                    spawns = new[] { P(-22, 22), P(-18, 18) }, enemies = new[] { e.rato, e.raspador } },
             };
             foreach (var c in camps.Where(c => c.enemies.Any(x => x == null))) Debug.LogWarning("TRILHOS: acampamento sem criatura: " + c.label);
             camps.RemoveAll(c => c.enemies.Any(x => x == null));
             region.camps = camps.ToArray();
-            region.bounds = new Bounds(Vector3.zero, new Vector3(Half * 2 + 4, 40, Half * 2 + 4));
+            region.bounds = new Bounds(Vector3.zero, new Vector3(330, 60, 310));
             EditorUtility.SetDirty(region);
             var pool = world.Enemies;
             if (pool != null)
@@ -754,7 +917,7 @@ namespace ForjaDasMares.Networking.Editor
         {
             var go = new GameObject("AreaNavigation");
             var nav = go.AddComponent<NavMeshSurface>();
-            nav.layerMask = (1 << 8) | (1 << 9); nav.useGeometry = NavMeshCollectGeometry.PhysicsColliders; nav.collectObjects = CollectObjects.All;
+            nav.layerMask = (1 << 4) | (1 << 8) | (1 << 9); nav.useGeometry = NavMeshCollectGeometry.PhysicsColliders; nav.collectObjects = CollectObjects.All;
             nav.BuildNavMesh();
             string navPath = Data + "trilhos_Navegacao.asset";
             var prior = AssetDatabase.LoadAssetAtPath<NavMeshData>(navPath);
@@ -767,13 +930,20 @@ namespace ForjaDasMares.Networking.Editor
             alvos.Add(("chefe", TrilhosVelhos.Chefe)); alvos.Add(("pedra", TrilhosVelhos.Pedra + new Vector3(0, 0, 2))); alvos.Add(("emboscada", TrilhosVelhos.Emboscada));
             alvos.Add(("bilhete", TrilhosVelhos.Bilhete));
             foreach (var pg in TrilhosVelhos.Paginas) alvos.Add(("pagina", pg));
-            foreach (var c in TrilhosVelhos.Cantos) alvos.Add((c.nome, new Vector3(c.centro.x, 0, c.centro.y)));
+            foreach (var c in TrilhosVelhos.Cantos) if (c.nome != "Lago da Foz") alvos.Add((c.nome, new Vector3(c.centro.x, 0, c.centro.y)));
+            alvos.Add(("trole desvio", TrilhosVelhos.TroleDesvio)); alvos.Add(("trole lago", TrilhosVelhos.TroleLago)); alvos.Add(("tobias", TrilhosVelhos.Tobias + new Vector3(2, 0, -2)));
             foreach (var (nome, alvo) in alvos)
             {
-                var a = new Vector3(alvo.x, Chao(new Vector2(alvo.x, alvo.z)), alvo.z);
-                var path = new NavMeshPath();
-                if (!NavMesh.SamplePosition(a, out var end, 5, NavMesh.AllAreas) || !NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
-                { Debug.LogWarning("TRILHOS: sem caminho até " + nome + " " + alvo); ok = false; }
+                // Tries the point itself and the ground around it (a tower or rock can sit right on the spot).
+                bool chega = false;
+                foreach (var d in new[] { Vector2.zero, new Vector2(4, 0), new Vector2(-4, 0), new Vector2(0, 4), new Vector2(0, -4), new Vector2(5, 5), new Vector2(-5, -5) })
+                {
+                    var q = new Vector2(alvo.x + d.x, alvo.z + d.y);
+                    var a = new Vector3(q.x, Chao(q), q.y);
+                    var path = new NavMeshPath();
+                    if (NavMesh.SamplePosition(a, out var end, 3, NavMesh.AllAreas) && NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete) { chega = true; break; }
+                }
+                if (!chega) { Debug.LogWarning("TRILHOS: sem caminho até " + nome + " " + alvo); ok = false; }
             }
             return ok;
         }

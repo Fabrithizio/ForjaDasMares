@@ -40,7 +40,7 @@ namespace ForjaDasMares.Networking
             desktopLegend=Label(root,"Controls",new Vector2(22,-674),new Vector2(1200,35),"Mouse: mover e atacar · "+Teclas.Nome("parado")+": atacar parado · "+Teclas.Nome("hab1")+" / "+Teclas.Nome("hab2")+" / "+Teclas.Nome("hab3")+": habilidades · "+Teclas.Nome("esquiva")+": esquiva · roda: zoom · "+Teclas.Nome("interagir")+": interagir",13).gameObject;desktopLegend.SetActive(false);
             Label(root,"Scope",new Vector2(22,-640),new Vector2(320,24),world.Definition.displayName.ToUpperInvariant()+" · PRÉVIA LOCAL",12).gameObject.SetActive(false);
             {
-                var dialogue = RusticHudTheme.Rect(root,"StoryNotice",Top,new Vector2(20,-116),new Vector2(315,126));
+                var dialogue = RusticHudTheme.Rect(root,"StoryNotice",Top,new Vector2(12,-132),new Vector2(315,126));
                 storyPanel = dialogue;
                 RusticHudTheme.Panel(dialogue,RusticHudTheme.Ink,14);
                 var heading = Label(dialogue,"StoryTitle",new Vector2(13,-6),new Vector2(237,29),"ACOMPANHAMENTO",13);
@@ -391,7 +391,7 @@ namespace ForjaDasMares.Networking
             var profile = bag != null && bag.Service != null ? bag.Service.Profile : null;
             if (profile == null || bag.Catalog == null) return;
             int nivel = ProgressionStats.Level(profile.experience, bag.Catalog.maximumLevel);
-            if (nivelVisto > 0 && nivel > nivelVisto) { SonsDoJogo.Tocar("Nivel", .6f); AvisoNaTela.Mostrar("Você subiu para o nível " + nivel + "!", 4); }
+            if (nivelVisto > 0 && nivel > nivelVisto) FestaDoNivel.Mostrar(world.Hero != null ? world.Hero.transform : null, nivel); // 08/12/2026: pillar of light + panel (Drakensang)
             nivelVisto = nivel;
         }
         void RefreshArea()
@@ -528,22 +528,80 @@ namespace ForjaDasMares.Networking
             PlayerPrefs.Save();
         }
 
+        // 08/12/2026 (Fabricio, art from Gemini in Resources/HUD): the portrait inside a steel-and-gold ring. The ring's outer
+        // groove holds the life (red, 65% of the circle, from the bottom up the left side) and the Super charging (purple, the
+        // rest of it); the inner groove holds the Fôlego (blue, the right half). The left half of the inner groove is free for
+        // something later. Beside it, the name plate (name, level, life and Fôlego) and the coins under it; the little
+        // knob at the bottom left opens the talents. The XP runs in a thin bar at the bottom of the screen.
+        Image vidaArco, folegoArco, superArco; Text moedasTexto, nivelTexto; RectTransform xpFill; Text xpTexto;
+        const float Anel = 122f;
         void BuildVitals(RectTransform root)
         {
-            var panel=RusticHudTheme.Rect(root,"HeroVitals",Top,new Vector2(18,-16),new Vector2(360,108));RusticHudTheme.Panel(panel,new Color(.025f,.045f,.055f,.94f),20);
-            var frame=RusticHudTheme.Rect(panel,"Portrait",Top,new Vector2(8,-8),new Vector2(74,74));RusticHudTheme.Panel(frame,RusticHudTheme.Ink,37);frame.gameObject.AddComponent<Mask>().showMaskGraphic=true;
-            var image=RusticHudTheme.Rect(frame,"Hero",Vector2.one*.5f,Vector2.zero,new Vector2(68,68)).gameObject.AddComponent<RawImage>();image.raycastTarget=false;portrait=frame.gameObject.AddComponent<EquipmentPaperDoll>();portrait.Configure(image,true);
-            life=Label(panel,"HeroName",new Vector2(94,-7),new Vector2(252,26),"",18);life.color=RusticHudTheme.Gold;
-            var track=RusticHudTheme.Rect(panel,"HealthTrack",Top,new Vector2(94,-36),new Vector2(238,16));track.gameObject.AddComponent<Image>().color=new Color(.18f,.05f,.055f);
-            healthFill=RusticHudTheme.Rect(track,"Fill",Top,Vector2.zero,new Vector2(238,14));healthFill.gameObject.AddComponent<Image>().color=new Color(.76f,.12f,.18f);
-            healthCaption=Label(panel,"HealthValue",new Vector2(96,-32),new Vector2(230,23),"",13);
-            // Inner energy: spent by the dodge and by the abilities (no mana).
-            var energy=RusticHudTheme.Rect(panel,"EnergyTrack",Top,new Vector2(94,-58),new Vector2(238,12));energy.gameObject.AddComponent<Image>().color=new Color(.07f,.12f,.08f);
-            energyFill=RusticHudTheme.Rect(energy,"Fill",Top,Vector2.zero,new Vector2(238,12));energyImage=energyFill.gameObject.AddComponent<Image>();energyImage.color=new Color(.86f,.72f,.26f);
-            energyCaption=Label(panel,"EnergyValue",new Vector2(96,-56),new Vector2(230,17),"",11);
-            var focus=RusticHudTheme.Rect(panel,"FocusTrack",Top,new Vector2(94,-80),new Vector2(238,5));focus.gameObject.AddComponent<Image>().color=RusticHudTheme.Surface;
-            superFill=RusticHudTheme.Rect(focus,"Fill",Top,Vector2.zero,new Vector2(0,5));superFill.gameObject.AddComponent<Image>().color=new Color(.18f,.6f,.85f);
-            superCaption=Label(panel,"SuperValue",new Vector2(94,-86),new Vector2(238,16),"",11);
+            // 08/12/2026 (second version): drawn in code in the game's look, wood + gold (HudMadeira), thick tubes.
+            var panel=RusticHudTheme.Rect(root,"HeroVitals",Top,new Vector2(8,-6),new Vector2(400,124));
+            float cx=Anel*.5f, cy=Anel*.5f;
+            // the plate first (the ring sits over its left end): name + level plaque, life · Fôlego, coins
+            var placa=RusticHudTheme.Rect(panel,"Placa",Top,new Vector2(Anel-22,-(cy-40)),new Vector2(286,80));
+            var p=placa.gameObject.AddComponent<RawImage>();p.texture=HudMadeira.Placa();p.raycastTarget=false;
+            life=RusticHudTheme.Label(placa,"HeroName",Top,new Vector2(32,-9),new Vector2(150,26),"",19);life.color=new Color(.98f,.93f,.8f);life.fontStyle=FontStyle.Bold;
+            life.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.8f);
+            var nv=RusticHudTheme.Rect(placa,"Nivel",Top,new Vector2(182,-11),new Vector2(52,22));var nvArte=nv.gameObject.AddComponent<RawImage>();nvArte.texture=HudMadeira.Plaquinha();nvArte.raycastTarget=false;
+            nivelTexto=RusticHudTheme.Label(nv,"Texto",Vector2.one*.5f,Vector2.zero,new Vector2(52,22),"",12,TextAnchor.MiddleCenter);nivelTexto.color=new Color(1f,.88f,.55f);nivelTexto.fontStyle=FontStyle.Bold;
+            healthCaption=RusticHudTheme.Label(placa,"HealthValue",Top,new Vector2(32,-35),new Vector2(220,18),"",13);healthCaption.supportRichText=true;
+            moedasTexto=RusticHudTheme.Label(placa,"Moedas",Top,new Vector2(32,-54),new Vector2(220,18),"",13);moedasTexto.supportRichText=true;
+            // the ring, the portrait in its hole and the bars in its tubes
+            var anel=RusticHudTheme.Rect(panel,"Anel",Top,Vector2.zero,new Vector2(Anel,Anel));
+            var a=anel.gameObject.AddComponent<RawImage>();a.texture=HudMadeira.Anel();a.raycastTarget=false;
+            float furo=Anel*(HudMadeira.Furo-2)/512f;
+            var frame=RusticHudTheme.Rect(anel,"Portrait",Top,new Vector2(cx-furo,-(cy-furo)),new Vector2(furo*2,furo*2));RusticHudTheme.Panel(frame,new Color(.1f,.07f,.05f),furo);frame.gameObject.AddComponent<Mask>().showMaskGraphic=true;
+            var image=RusticHudTheme.Rect(frame,"Hero",Vector2.one*.5f,Vector2.zero,new Vector2(furo*2,furo*2)).gameObject.AddComponent<RawImage>();image.raycastTarget=false;portrait=frame.gameObject.AddComponent<EquipmentPaperDoll>();portrait.Configure(image,true);
+            vidaArco=Arco(anel,"Vida",cx,cy,HudMadeira.Fora0+1,HudMadeira.Fora1-1,new Color(.9f,.2f,.17f),Image.Origin360.Bottom,true);
+            superArco=Arco(anel,"Super",cx,cy,HudMadeira.Fora0+1,HudMadeira.Fora1-1,new Color(.66f,.4f,.95f),Image.Origin360.Bottom,false);
+            folegoArco=Arco(anel,"Folego",cx,cy,HudMadeira.Dentro0+1,HudMadeira.Dentro1-1,new Color(.2f,.75f,.85f),Image.Origin360.Top,true);
+            energyImage=folegoArco;
+            var enfeites=RusticHudTheme.Rect(anel,"Enfeites",Top,Vector2.zero,new Vector2(Anel,Anel)).gameObject.AddComponent<RawImage>();enfeites.texture=HudMadeira.Enfeites();enfeites.raycastTarget=false;
+            // the knob at the bottom left: talents
+            var botao=RusticHudTheme.Rect(anel,"Talentos",Top,new Vector2(Anel*.05f,-Anel*.76f),new Vector2(Anel*.2f,Anel*.2f));
+            var alvo=botao.gameObject.AddComponent<Image>();alvo.color=new Color(0,0,0,0);
+            botao.gameObject.AddComponent<Button>().onClick.AddListener(()=>FindFirstObjectByType<MochilaPanel>()?.OpenPage(2));
+            // compatibility with the old bars (other code still sets them)
+            var oculto=RusticHudTheme.Rect(panel,"Antigo",Top,Vector2.zero,Vector2.zero);oculto.gameObject.SetActive(false);
+            healthFill=RusticHudTheme.Rect(oculto,"Vida",Top,Vector2.zero,Vector2.zero);energyFill=RusticHudTheme.Rect(oculto,"Folego",Top,Vector2.zero,Vector2.zero);superFill=RusticHudTheme.Rect(oculto,"Super",Top,Vector2.zero,Vector2.zero);
+            energyCaption=RusticHudTheme.Label(oculto,"EnergyValue",Top,Vector2.zero,Vector2.zero,"",11);superCaption=RusticHudTheme.Label(oculto,"SuperValue",Top,Vector2.zero,Vector2.zero,"",11);
+            // XP: a thin gold bar at the bottom of the screen
+            var xp=RusticHudTheme.Rect(root,"BarraXP",new Vector2(.5f,0),new Vector2(0,4),new Vector2(560,8));
+            var trilho=xp.gameObject.AddComponent<RoundedHudGraphic>();trilho.color=new Color(.1f,.06f,.03f,.9f);trilho.radius=4f;trilho.border=1.5f;trilho.borderColor=new Color(.78f,.58f,.26f);trilho.raycastTarget=false;
+            xpFill=RusticHudTheme.Rect(xp,"Cheio",new Vector2(0,.5f),new Vector2(1,0),new Vector2(0,5));
+            var cheio=xpFill.gameObject.AddComponent<RoundedHudGraphic>();cheio.color=new Color(.98f,.78f,.32f);cheio.radius=2.5f;cheio.raycastTarget=false;
+            xpTexto=RusticHudTheme.Label(xp,"Texto",new Vector2(.5f,1),new Vector2(0,9),new Vector2(300,14),"",10,TextAnchor.MiddleCenter);xpTexto.color=new Color(.98f,.88f,.6f,.9f);
+            xpTexto.gameObject.AddComponent<Outline>().effectColor=new Color(0,0,0,.8f);
+        }
+        // One bar in a groove of the ring: a filled annulus between two radii (measured on the 1024 px art).
+        static readonly System.Collections.Generic.Dictionary<string,Sprite> arcos=new System.Collections.Generic.Dictionary<string,Sprite>();
+        static Image Arco(RectTransform anel,string nome,float cx,float cy,float r0,float r1,Color cor,Image.Origin360 origem,bool horario)
+        {
+            float raio=Anel*r1/512f;
+            string chave=r0+"-"+r1;
+            if(!arcos.TryGetValue(chave,out var sprite)||sprite==null)
+            {
+                const int n=256;var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+                float dentro=r0/r1,meio=n*.5f;var px=new Color32[n*n];
+                for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+                {
+                    float d=Mathf.Sqrt((x+.5f-meio)*(x+.5f-meio)+(y+.5f-meio)*(y+.5f-meio))/meio;
+                    float a=Mathf.Clamp01((1-d)*n*.5f)*Mathf.Clamp01((d-dentro)*n*.5f);
+                    // a little lighter in the middle of the groove, like liquid in a tube
+                    float t=Mathf.InverseLerp(dentro,1,d),brilho=1-Mathf.Abs(t-.45f)*1.1f;
+                    byte v=(byte)(255*Mathf.Lerp(.7f,1f,brilho));
+                    px[y*n+x]=new Color32(v,v,v,(byte)(255*a));
+                }
+                tex.SetPixels32(px);tex.Apply();
+                sprite=Sprite.Create(tex,new Rect(0,0,n,n),Vector2.one*.5f,100);arcos[chave]=sprite;
+            }
+            var r=RusticHudTheme.Rect(anel,nome,Top,new Vector2(cx-raio,-(cy-raio)),new Vector2(raio*2,raio*2));
+            var img=r.gameObject.AddComponent<Image>();img.sprite=sprite;img.type=Image.Type.Filled;img.fillMethod=Image.FillMethod.Radial360;
+            img.fillOrigin=(int)origem;img.fillClockwise=horario;img.fillAmount=0;img.color=cor;img.raycastTarget=false;
+            return img;
         }
         Button CombatAction(RectTransform root, string name, Vector2 position, float size, string caption,
             HudSymbol symbol, Color accent, UnityEngine.Events.UnityAction action, bool round = false)
@@ -765,11 +823,24 @@ namespace ForjaDasMares.Networking
             RefreshArea();
             movementMode.GetComponentInChildren<Text>().text="CONTROLES · AJUDA";
             controlHint.text=UnityEngine.Device.Application.isMobilePlatform?"Joystick: mover · ataque: mira automática\nInteragir: conversar e investigar":"Chão: andar · alvo: atacar sem perseguir\nShift + ataque: disparar parado sem alvo";
-            var hero=world.Hero;string heroTitle=AccountService.Genders[Mathf.Clamp(AccountService.Character!=null?AccountService.Character.gender:0,0,1)];life.text=string.IsNullOrEmpty(CampaignHome.CharacterName)?heroTitle:CampaignHome.CharacterName+" · "+heroTitle;
-            healthCaption.text="VIDA  "+hero.Health.Current+" / "+hero.Health.Maximum;healthFill.sizeDelta=new Vector2(238f*hero.Health.Current/Mathf.Max(1,hero.Health.Maximum),14);
-            var energia=EnergiaInterior.Of(hero);energyFill.sizeDelta=new Vector2(238*energia.Fraction,12);energyCaption.text=EnergiaInterior.Nome+"  "+Mathf.FloorToInt(energia.Current)+" / "+Mathf.RoundToInt(energia.maximum);
-            energyImage.color=Time.time-energia.LastFail<.45f?new Color(.9f,.2f,.18f):new Color(.86f,.72f,.26f);
-            float focus=HeroiCombate.SuperProgress;superFill.sizeDelta=new Vector2(238*focus,5);superCaption.text="SUPER "+Mathf.RoundToInt(focus*100)+"%";
+            var hero=world.Hero;string heroTitle=AccountService.Genders[Mathf.Clamp(AccountService.Character!=null?AccountService.Character.gender:0,0,1)];
+            var bolsa=world.GetComponent<RegionalInventory>();var perfil=bolsa!=null&&bolsa.Service!=null?bolsa.Service.Profile:null;
+            int nivel=perfil!=null&&bolsa.Catalog!=null?ProgressionStats.Level(perfil.experience,bolsa.Catalog.maximumLevel):1;
+            life.text=string.IsNullOrEmpty(CampaignHome.CharacterName)?heroTitle:CampaignHome.CharacterName;nivelTexto.text="Nv "+nivel;
+            var energia=EnergiaInterior.Of(hero);
+            healthCaption.text="<color=#FF8A7A>Vida</color> "+hero.Health.Current+" / "+hero.Health.Maximum+"  ·  <color=#6FD8E8>"+EnergiaInterior.Nome+"</color> "+Mathf.FloorToInt(energia.Current);
+            vidaArco.fillAmount=.65f*hero.Health.Current/Mathf.Max(1,hero.Health.Maximum);
+            folegoArco.fillAmount=.5f*energia.Fraction;
+            energyImage.color=Time.time-energia.LastFail<.45f?new Color(.95f,.25f,.2f):new Color(.2f,.75f,.85f);
+            float focus=HeroiCombate.SuperProgress;superArco.fillAmount=.35f*focus;superArco.color=focus>=1?Color.Lerp(new Color(.62f,.36f,.92f),Color.white,.35f+.35f*Mathf.Sin(Time.time*6)):new Color(.62f,.36f,.92f);
+            if(perfil!=null)
+            {
+                moedasTexto.text="<color=#F2C24E>●</color> "+perfil.coins.ToString("N0")+"     <color=#8FD3F2>◆</color> "+perfil.cristais.ToString("N0");
+                int maximo=bolsa.Catalog!=null?bolsa.Catalog.maximumLevel:30;
+                bool topo=nivel>=maximo;int dentro=ProgressionStats.ExperienceInLevel(perfil.experience,maximo),precisa=ProgressionStats.RequiredExperience(nivel);
+                float k=topo?1:Mathf.Clamp01((float)dentro/Mathf.Max(1,precisa));
+                xpFill.sizeDelta=new Vector2(558*k,5);xpTexto.text=topo?"Nível máximo":"XP "+dentro+" / "+precisa;
+            }
             portrait.Refresh(HeroiVisual,world.GetComponent<RegionalInventory>()?.Service?.Profile??previewProfile,hero.Current.heroId);
             // New places of the world (sketches): just the name and what to do there, no old challenge portal.
             if(AreasDoMundo.Selvagem(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name))objective.text=world.Definition.displayName.ToUpperInvariant()+"\nExplore. Siga as setas no chão para os lugares vizinhos.";

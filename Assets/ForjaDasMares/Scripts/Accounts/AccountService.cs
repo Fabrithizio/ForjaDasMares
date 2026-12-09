@@ -182,6 +182,7 @@ namespace ForjaDasMares
         {
             if (ValidateName(name) != null) return null;
             SignIn();
+            SomPadrao();
             current.character = new CharacterRecord
             {
                 id = Guid.NewGuid().ToString("N"),
@@ -191,6 +192,15 @@ namespace ForjaDasMares
             };
             Save();
             return current.character;
+        }
+
+        // 08/12/2026: a new character starts with the default sound, even if the last one on this phone turned it off.
+        // (The graphics mode stays: it belongs to the phone, not to the character.)
+        public static void SomPadrao()
+        {
+            foreach (var chave in new[] { Volumes.Geral, Volumes.Musica, Volumes.Ambiente, Volumes.Efeitos }) PlayerPrefs.DeleteKey(chave);
+            PlayerPrefs.Save();
+            AudioListener.volume = Volumes.De(Volumes.Geral);
         }
 
         // The fighting style follows the first weapon (sword = close combat look 0, staff = distance look 2).

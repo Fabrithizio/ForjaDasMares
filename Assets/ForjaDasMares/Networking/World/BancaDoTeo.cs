@@ -180,11 +180,6 @@ namespace ForjaDasMares.Networking
                 AddTrigger(trigger, UnityEngine.EventSystems.EventTriggerType.PointerClick, () => ShowInfo(index));
                 if (!UnityEngine.Device.Application.isMobilePlatform) AddTrigger(trigger, UnityEngine.EventSystems.EventTriggerType.PointerExit, HideInfo);
             }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // Test line: the unique weapons without depending on luck. Not in the final build.
-            var test = RusticHudTheme.Button(shopView, "Teste", Top, new Vector2(420, -70), new Vector2(296, 40), "TESTE · armas Únicas grátis", GiveTestItems);
-            test.GetComponentInChildren<Text>().fontSize = 13; test.GetComponentInChildren<Text>().color = new Color(1f, .62f, .82f);
-#endif
         }
 
         static void AddTrigger(UnityEngine.EventSystems.EventTrigger trigger, UnityEngine.EventSystems.EventTriggerType type, System.Action action)
@@ -262,17 +257,6 @@ namespace ForjaDasMares.Networking
             Refresh();
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        static readonly string[] TestItemIds = { "coracao-v1", "netuno-v3" };
-        void GiveTestItems()
-        {
-            var service = inventory.Service;
-            int given = 0;
-            foreach (var id in TestItemIds) if (service.GrantTestEquipment(id, ItemRarity.Legendary)) given++;
-            feedback.text = given > 0 ? given + " arma(s) única(s) foram para a mochila." : service.Message;
-            Refresh();
-        }
-#endif
 
         void Refresh()
         {

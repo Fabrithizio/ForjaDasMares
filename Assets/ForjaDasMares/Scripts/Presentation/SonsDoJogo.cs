@@ -58,6 +58,29 @@ namespace ForjaDasMares
             var clip = Um(nome);
             CombatAudioPool.Play(clip != null ? clip : antigo, volume, pitch * (clip != null ? Random.Range(.94f, 1.06f) : 1));
         }
+
+        // 08/12/2026: a soft "paper" blip when a talk opens or goes to the next line (Fabricio: "barulho quando troca de
+        // balão"). Uses Resources/Som/Efeitos/Dialogo_Balao if it exists (Kenney interface sounds), otherwise a short
+        // sound made here.
+        static AudioClip blip;
+        public static void Balao()
+        {
+            if (Um("Dialogo_Balao") != null) { Tocar("Dialogo_Balao", .5f); return; }
+            if (blip == null)
+            {
+                const int rate = 44100; int n = rate * 7 / 100; var data = new float[n];
+                var rnd = new System.Random(7);
+                for (int i = 0; i < n; i++)
+                {
+                    float t = (float)i / rate, env = Mathf.Exp(-t * 55f) * Mathf.Clamp01(t * 900f);
+                    float tom = Mathf.Sin(2 * Mathf.PI * (880f - 2600f * t) * t);
+                    float ar = (float)(rnd.NextDouble() * 2 - 1) * .25f;
+                    data[i] = (tom * .6f + ar) * env * .5f;
+                }
+                blip = AudioClip.Create("Balao", n, 1, rate, false); blip.SetData(data, 0);
+            }
+            CombatAudioPool.Play(blip, .45f, Random.Range(.96f, 1.06f));
+        }
     }
 
     // Sounds of what happens to enemies, heard from one place: a critical hit and a defeat (26/11).

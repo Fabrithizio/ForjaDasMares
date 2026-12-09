@@ -6,11 +6,21 @@ namespace ForjaDasMares.Networking
     public static class Recursos
     {
         public const string ErvaLuz = "erva_luz", Couro = "couro", Carne = "carne", Chifre = "chifre", PocaoCura = "pocao_cura";
+        // Mission items (04/12/2026): they go to the backpack (page RECURSOS, row "itens de missão") and are handed over.
+        public const string EscamaDeLuz = "escama_luz", FerramentaDoTeo = "ferramenta_teo", PedraLisa = "pedra_lisa", AmostraDoBreu = "amostra_breu",
+            CaixaDoBras = "caixa_bras", NucleoDeSentinela = "nucleo_sentinela", OleoDeLanterna = "oleo_lanterna", Engrenagem = "engrenagem_velha",
+            Carvao = "carvao", Caixinha = "caixinha_musica", CristalPuro = "cristal_puro", SinoDaEstacao = "sino_estacao";
         public static string Nome(string id) =>
-            id == ErvaLuz ? "Erva-luz" : id == Couro ? "Couro" : id == Carne ? "Carne" : id == Chifre ? "Chifre de cervo" : id == PocaoCura ? "Poção de cura" : id;
+            id == ErvaLuz ? "Erva-luz" : id == Couro ? "Couro" : id == Carne ? "Carne" : id == Chifre ? "Chifre de cervo" : id == PocaoCura ? "Poção de cura" :
+            id == EscamaDeLuz ? "Escama de luz" : id == FerramentaDoTeo ? "Ferramenta do Téo" : id == PedraLisa ? "Pedra lisa" : id == AmostraDoBreu ? "Amostra do Breu" :
+            id == CaixaDoBras ? "Caixa do Brás" : id == NucleoDeSentinela ? "Núcleo de sentinela" : id == OleoDeLanterna ? "Óleo de lanterna" : id == Engrenagem ? "Engrenagem velha" :
+            id == Carvao ? "Saco de carvão" : id == Caixinha ? "Caixinha de música" : id == CristalPuro ? "Cristal puro" : id == SinoDaEstacao ? "Sino da Estação" : id;
         public static readonly string[] Todos = { ErvaLuz, Couro, Carne, Chifre, PocaoCura };
+        public static readonly string[] DeMissao = { EscamaDeLuz, FerramentaDoTeo, PedraLisa, AmostraDoBreu, CaixaDoBras, NucleoDeSentinela, OleoDeLanterna, Engrenagem, Carvao, Caixinha, CristalPuro, SinoDaEstacao };
         public static Color Cor(string id) =>
-            id == ErvaLuz ? new Color(.5f, 1f, .8f) : id == PocaoCura ? new Color(1f, .4f, .45f) : id == Chifre ? new Color(.95f, .9f, .75f) : new Color(.85f, .65f, .45f);
+            id == ErvaLuz ? new Color(.5f, 1f, .8f) : id == PocaoCura ? new Color(1f, .4f, .45f) : id == Chifre ? new Color(.95f, .9f, .75f) :
+            id == EscamaDeLuz ? new Color(.6f, 1f, .95f) : id == FerramentaDoTeo ? new Color(.75f, .78f, .82f) : id == PedraLisa ? new Color(.6f, .8f, .95f) : id == AmostraDoBreu ? new Color(.7f, .4f, 1f) :
+            new Color(.85f, .65f, .45f);
 
         // The profile of the local player in this scene.
         public static ProfileService Servico

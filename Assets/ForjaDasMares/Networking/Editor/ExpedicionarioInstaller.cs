@@ -165,6 +165,62 @@ namespace ForjaDasMares.Networking.Editor
             Debug.Log(report.ToString());
         }
 
+        // 08/12/2026 (Fabricio: "o andar está todo desengonçado"): a natural walk and jog from Quaternius' Universal
+        // Animation Library (CC0), Animacoes/Quaternius/UAL1_Standard_RM.fbx, for every weapon. To go back to the old
+        // Mixamo walks: Forja/Personagem/Animações por arma (Espada e Cajado).
+        const string Quaternius = Animations + "Quaternius/UAL1_Standard_RM.fbx";
+        [MenuItem("Forja/Personagem/Andar e correr novos (Quaternius)")]
+        public static void AndarQuaternius()
+        {
+            if (!File.Exists(Quaternius) || !(AssetImporter.GetAtPath(Quaternius) is ModelImporter importer)) { Debug.LogError("Faltando " + Quaternius); return; }
+            importer.bakeAxisConversion = true;
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.importAnimation = true; importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.importCameras = importer.importLights = false;
+            importer.SaveAndReimport();
+            var clips = importer.defaultClipAnimations;
+            foreach (var clip in clips)
+            {
+                clip.name = clip.takeName.Split('|').Last();
+                clip.loopTime = clip.name.EndsWith("_Loop"); clip.loopPose = false;
+                clip.lockRootRotation = true; clip.keepOriginalOrientation = true; clip.rotationOffset = 0;
+                clip.lockRootPositionXZ = false; clip.lockRootHeightY = true; clip.keepOriginalPositionY = true;
+            }
+            importer.clipAnimations = clips; importer.SaveAndReimport();
+            AnimationClip Pega(string nome) => AssetDatabase.LoadAllAssetsAtPath(Quaternius).OfType<AnimationClip>().FirstOrDefault(c => c.name == nome);
+            var andar = Pega("Walk_Loop"); var correr = Pega("Jog_Fwd_Loop");
+            if (andar == null || correr == null) { Debug.LogError("QUATERNIUS: não achei Walk_Loop / Jog_Fwd_Loop no arquivo (o avatar Humanoid foi criado? veja o Rig do FBX)."); return; }
+            var set = AssetDatabase.LoadAssetAtPath<LocomocaoPorArma>(ResourcesFolder + "LocomocaoPorArma.asset");
+            if (set == null) { Debug.LogError("Rode antes: Forja/Personagem/Animações por arma (Espada e Cajado)"); return; }
+            var passadaAndar = new float[Genders.Length]; var passadaCorrer = new float[Genders.Length];
+            for (int g = 0; g < Genders.Length; g++)
+            {
+                passadaAndar[g] = .95f; passadaCorrer[g] = 2.45f;
+                var source = AssetDatabase.LoadAssetAtPath<GameObject>(Root + Genders[g] + "/" + Corpo);
+                if (source == null) continue;
+                var rig = Object.Instantiate(source);
+                try
+                {
+                    var b = Bounds(rig); float scale = b.size.y > .01f ? Heights[g] / b.size.y : 1;
+                    passadaAndar[g] = Mathf.Clamp(Stride(rig, andar, scale, .95f), .6f, 2.4f);
+                    passadaCorrer[g] = Mathf.Clamp(Stride(rig, correr, scale, 2.45f), 1.2f, 5f);
+                }
+                finally { Object.DestroyImmediate(rig); }
+            }
+            int trocados = 0;
+            foreach (var jeito in new[] { set.espada, set.cajado, set.pesada, set.arco })
+            {
+                if (jeito == null) continue;
+                jeito.andar = andar; jeito.correr = correr;
+                jeito.passadaAndar = (float[])passadaAndar.Clone(); jeito.passadaCorrer = (float[])passadaCorrer.Clone();
+                trocados++;
+            }
+            EditorUtility.SetDirty(set); AssetDatabase.SaveAssets();
+            Debug.Log("QUATERNIUS_ANDAR ok · " + trocados + " armas · passada " + passadaAndar[0].ToString("0.00") + "/" + passadaCorrer[0].ToString("0.00"));
+            EditorUtility.DisplayDialog("Forja", "Andar e correr novos colocados em " + trocados + " armas.\nDê Play e ande pelo Refúgio.\n\nPara voltar ao antigo: Forja → Personagem → Animações por arma (Espada e Cajado).", "OK");
+        }
+
         // How each weapon fights (chosen from the pictures of "Ver golpes novos da espada", 24/11):
         // sword = Mixamo "Pro Sword And Shield": quick slash, backhand, overhead finish; jump smash when charged;
         // spinning blow for the Super; sword raised then brought down for abilities; its own hit reaction.

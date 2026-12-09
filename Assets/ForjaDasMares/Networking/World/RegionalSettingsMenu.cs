@@ -27,7 +27,7 @@ namespace ForjaDasMares.Networking
                 int index=i;float y=136+i*70;Label("AudioLabel"+i,names[i],32,y,240);values[i]=Label("AudioValue"+i,"",520,y,120,23);
                 Button("AudioDown"+i,"−",350,y,100,()=>ChangeVolume(index,-.1f));Button("AudioUp"+i,"+",690,y,100,()=>ChangeVolume(index,.1f));
             }
-            qualityButton=Button("RegionalGraphics","",30,432,565,()=>{var q=world.GetComponentInChildren<PresentationQuality>();if(q==null&&Camera.main!=null)q=Camera.main.GetComponent<PresentationQuality>();q?.Cycle();Refresh();});
+            qualityButton=Button("RegionalGraphics","",30,432,565,()=>{var q=world.GetComponentInChildren<PresentationQuality>();if(q==null&&Camera.main!=null)q=Camera.main.GetComponent<PresentationQuality>();if(q==null)q=FindFirstObjectByType<PresentationQuality>();if(q!=null)q.Cycle();else{PlayerPrefs.SetInt(PresentationQuality.Preference,(PresentationQuality.Selected+1)%PresentationQuality.Modes);PlayerPrefs.Save();}Refresh();});
             quality=qualityButton.GetComponentInChildren<Text>();
             Button("RegionalFps","MOSTRAR / OCULTAR FPS",615,432,295,()=>{GetComponent<CampaignPerformanceHud>()?.Toggle();Close();});
             Button("ReturnToMenu","VOLTAR AO MENU",675,505,235,world.ReturnToStartMenu);

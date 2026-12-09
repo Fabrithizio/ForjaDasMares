@@ -14,7 +14,7 @@ namespace ForjaDasMares
         [Header("Limited floating area (relative to the touch panel)")]
         [SerializeField] bool floating = true;
         [SerializeField] Vector2 activationMin = new Vector2(0, 0);
-        [SerializeField] Vector2 activationMax = new Vector2(.42f, .45f);
+        [SerializeField] Vector2 activationMax = new Vector2(.36f, .42f);
         [SerializeField] Vector2 edgePadding = new Vector2(16, 24);
         [SerializeField, Range(0, 1)] float idleOpacity = .35f;
         RectTransform area;
@@ -42,6 +42,11 @@ namespace ForjaDasMares
             activationArea.anchorMin = new Vector2(Mathf.Clamp(activationMin.x, 0, .3f), Mathf.Clamp(activationMin.y, 0, .2f));
             activationArea.anchorMax = new Vector2(Mathf.Clamp(activationMax.x, .3f, .48f), Mathf.Clamp(activationMax.y, .3f, .5f));
             activationArea.offsetMin = edgePadding; activationArea.offsetMax = -edgePadding;
+            // 08/12/2026 (Fabricio: "não dá para clicar em Voltar, o joystick fica na frente"): the zone goes to the very
+            // back of the whole HUD, so any button drawn over that corner gets the touch first; and it is a bit smaller.
+            var canvas = parent.GetComponentInParent<Canvas>();
+            var fundo = canvas != null ? (RectTransform)canvas.rootCanvas.transform : null;
+            if (fundo != null && fundo != parent) { activationArea.SetParent(fundo, true); activationArea.SetAsFirstSibling(); }
             var image = zone.GetComponent<Image>(); image.color = Color.clear; image.raycastTarget = true;
             zone.GetComponent<FloatingStickArea>().Configure(this);
             visuals = GetComponent<CanvasGroup>();

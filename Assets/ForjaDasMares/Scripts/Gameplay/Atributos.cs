@@ -25,7 +25,7 @@ namespace ForjaDasMares
         public static float Escala(int nivel) => Mathf.Pow(Crescimento, Mathf.Clamp(nivel, 1, NivelMaximo + 5) - 1);
 
         // ---- Hero base at level 1 (× Escala) ----
-        public const float VidaBase = 27f, ArmaduraBase = 2.75f, DanoSemArma = .4f;
+        public const float VidaBase = 27f, ArmaduraBase = 2.75f, DanoSemArma = 1f; // 08/12/2026: bare fists hit, half a Common weapon (was .4 = 0 on screen)
         static readonly float[] AtributoBase = { 18f, 18f, 17f, 17f }; // Ataque, Defesa, Agilidade, Sorte
         public const float CriticoBase = .05f, DanoCriticoBase = 2f; // critical ×2 (Fabricio, 30/11: more impact)
         public static int Heroi(Tipo tipo, int nivel) => Mathf.RoundToInt(AtributoBase[(int)tipo] * Escala(nivel));
@@ -104,7 +104,7 @@ namespace ForjaDasMares
                 case EquipmentSlot.Legs: return 2.5f;
                 case EquipmentSlot.Hands: return .02f;
                 case EquipmentSlot.Feet: return .02f;
-                case EquipmentSlot.Accessory: return .2f;
+                case EquipmentSlot.Accessory: return .6f; // 08/12/2026: rings showed "0 dano" (.2 rounded down); now 1 at Common, more with rarity and level
                 case EquipmentSlot.Artifact: return .01f;
                 default: return 0;
             }
@@ -146,7 +146,32 @@ namespace ForjaDasMares
             return Mathf.Max(TetosComum[s, (int)tipo] > 0 ? 1 : 0, Mathf.RoundToInt(TetosComum[s, (int)tipo] * Raridade(rarity) * Escala(nivelDoItem)));
         }
         public static int Teto(EquipmentDefinition item, ItemInstance instance, Tipo tipo) =>
-            item == null || instance == null ? 0 : item.unique ? Unica(item, new ItemInstance { forgeLevel = ForgeRules.MaxLevel, nivel = instance.nivel }, tipo) : Teto(item.slot, instance.rarity, tipo, NivelDoItem(instance));
+            item == null || instance == null ? 0 : item.unique ? Unica(item, new ItemInstance { forgeLevel = ForgeRules.MaxLevel, nivel = instance.nivel }, tipo) : Teto(item, instance.rarity, tipo, NivelDoItem(instance));
+
+        // 08/12/2026 (Fabricio: "itens diferentes têm que ter diferenças"): pieces of the same kind, level and rarity share
+        // the same ceilings, but each piece puts its strongest one on its own attribute. Example (armour, level 1): the
+        // Túnica do Aprendiz is Defesa 5 · Sorte 3; the Gibão do Explorador could be Sorte 5 · Defesa 3. The total power
+        // is the same, only where it is highest changes. Which attribute leads comes from the piece's id (always the same).
+        public static Tipo Foco(EquipmentDefinition item)
+        {
+            if (item == null) return Tipo.Ataque;
+            int s = Mathf.Clamp((int)item.slot, 0, TetosComum.GetLength(0) - 1);
+            int nativo = 0; for (int i = 1; i < Quantos; i++) if (TetosComum[s, i] > TetosComum[s, nativo]) nativo = i;
+            if (item.starter || item.slot == EquipmentSlot.MainHand || string.IsNullOrEmpty(item.itemId)) return (Tipo)nativo;
+            uint h = 2166136261; foreach (char c in item.itemId) h = (h ^ c) * 16777619;
+            return (Tipo)(h % (uint)Quantos);
+        }
+        public static int Teto(EquipmentDefinition item, ItemRarity rarity, Tipo tipo, int nivelDoItem)
+        {
+            if (item == null) return 0;
+            int s = Mathf.Clamp((int)item.slot, 0, TetosComum.GetLength(0) - 1);
+            int nativo = 0; for (int i = 1; i < Quantos; i++) if (TetosComum[s, i] > TetosComum[s, nativo]) nativo = i;
+            int foco = (int)Foco(item), t = (int)tipo;
+            // swap the slot's strongest attribute with the piece's focus
+            int de = t == foco ? nativo : t == nativo ? foco : t;
+            float baseValor = TetosComum[s, de];
+            return Mathf.Max(baseValor > 0 ? 1 : 0, Mathf.RoundToInt(baseValor * Raridade(rarity) * Escala(nivelDoItem)));
+        }
         // Each attribute of a dropped item falls between 70% and 100% of its ceiling (never zero).
         public const float SorteioMinimo = .7f;
         // Common weapons roll their damage too (02/12/2026: "caçar a arma perfeita"): 70%..100% of the rarity's value.
@@ -160,7 +185,7 @@ namespace ForjaDasMares
             if (item.slot == EquipmentSlot.MainHand) instance.danoSorteado = SortearDano(random);
             for (int i = 0; i < Quantos; i++)
             {
-                int teto = Teto(item.slot, instance.rarity, (Tipo)i, NivelDoItem(instance));
+                int teto = Teto(item, instance.rarity, (Tipo)i, NivelDoItem(instance));
                 int minimo = Mathf.CeilToInt(teto * SorteioMinimo);
                 Definir(instance, (Tipo)i, teto <= 0 ? 0 : random.Next(minimo, teto + 1));
             }

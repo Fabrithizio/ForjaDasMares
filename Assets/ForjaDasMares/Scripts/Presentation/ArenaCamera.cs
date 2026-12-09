@@ -29,11 +29,13 @@ namespace ForjaDasMares
         [SerializeField, Range(1f, 1.5f)] float fullscreenRpgDistance = 1.2744f;
         bool rpgFraming;
         float zoom=1,desiredZoom=1;UnityEngine.InputSystem.InputAction wheel;
-        public void UseRpgFraming(){rpgFraming=true;offset=rpgOffset;verticalFieldOfView=rpgFieldOfView;zoom=desiredZoom=1;minimumZoom=CloseZoom;maximumZoom=1.6f;}
+        public void UseRpgFraming(){rpgFraming=true;offset=rpgOffset;verticalFieldOfView=rpgFieldOfView;minimumZoom=CloseZoom;maximumZoom=1.6f;zoom=desiredZoom=Mathf.Clamp(PlayerPrefs.GetFloat(ZoomKey,1),minimumZoom,maximumZoom);}
+        // 08/12/2026: the zoom the player chose stays when the place changes (it used to go back to 1 every time).
+        const string ZoomKey="CampaignCameraZoom";
         // Close-up: the camera can come right up to the hero, and the closer it gets the lower it looks,
         // so the face, the clothes and the weapon in the hand can be seen. Far away it stays high for combat.
         const float CloseZoom=.22f, FlattenFrom=.6f, CloseUpPitch=16f;
-        public void SetZoom(float value){desiredZoom=Mathf.Clamp(value,minimumZoom,maximumZoom);}
+        public void SetZoom(float value,bool lembrar=true){desiredZoom=Mathf.Clamp(value,minimumZoom,maximumZoom);if(rpgFraming&&lembrar)PlayerPrefs.SetFloat(ZoomKey,desiredZoom);}
         // Turning the view around the hero. Movement already follows the camera, so controls stay natural.
         float yaw,desiredYaw;
         public float Yaw=>yaw;

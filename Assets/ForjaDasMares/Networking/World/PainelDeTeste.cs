@@ -8,9 +8,15 @@ namespace ForjaDasMares.Networking
     // Exists only in the Editor and in test builds (Development Build): the final game does not have it.
     // 03/12/2026: everything straight to where we want it, no luck: the hero to any level, the items to any Forge and
     // rarity, perfect rolls and full refine, free talent points, and abilities without waiting or Fôlego.
+    // 04/12/2026 (Fabricio: "remove as ajudas, deixa só no lugar de desenvolvedor"): every test help lives here now.
+    // The forge "ganhar pedras" button, the free unique weapons at Téo's shop, the "revelar tudo" of the world map,
+    // the forge roll numbers and the automatic FPS test were taken out of the game screens and moved into this panel.
+    // The TESTE tab on the left edge stays (PC and phone): Fabricio uses it. F1 also opens the panel.
     public sealed class PainelDeTeste : MonoBehaviour
     {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Read by the Forge (outside the test builds it is always false).
+        public static bool MostrarSorteio;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORJA_TESTE
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Criar()
         {
@@ -138,6 +144,24 @@ namespace ForjaDasMares.Networking
                 foreach (var id in new[] { Recursos.ErvaLuz, Recursos.Couro, Recursos.Carne, Recursos.Chifre, Recursos.PocaoCura })
                     service.GanharRecurso(id, 10, "");
                 aviso = "TESTE: +10 de erva, couro, carne, chifre e poção de cura.";
+            }
+
+            // ---- Developer: helps that used to be spread on the game screens ----
+            GUILayout.Space(6);
+            GUILayout.Label("<b>Desenvolvedor</b>", titulo);
+            if (GUILayout.Button("Armas únicas (Coração e Netuno, lendárias)"))
+            {
+                int dadas = 0;
+                foreach (var id in new[] { "coracao-v1", "netuno-v3" }) if (service.GrantTestEquipment(id, ItemRarity.Legendary)) dadas++;
+                aviso = dadas > 0 ? "TESTE: " + dadas + " arma(s) única(s) na mochila." : service.Message;
+            }
+            bool mapa = GUILayout.Toggle(DescobertasDoMapa.RevelarTudo, " Mapa do mundo todo revelado");
+            if (mapa != DescobertasDoMapa.RevelarTudo) { DescobertasDoMapa.RevelarTudo = mapa; aviso = mapa ? "TESTE: mapa revelado (abra o mapa de novo)." : "TESTE: mapa só com o que você descobriu."; }
+            MostrarSorteio = GUILayout.Toggle(MostrarSorteio, " Mostrar o sorteio da Forja");
+            if (MedidorDeDesempenho.Existe)
+            {
+                MedidorDeDesempenho.TesteAoEntrar = GUILayout.Toggle(MedidorDeDesempenho.TesteAoEntrar, " Teste de FPS ao entrar em área nova");
+                if (GUILayout.Button("Testar FPS aqui agora (fique parado 1 min)")) { MedidorDeDesempenho.TestarAgora(); aviso = "TESTE: medindo. Fique parado por 1 minuto."; }
             }
 
             GUILayout.EndScrollView();

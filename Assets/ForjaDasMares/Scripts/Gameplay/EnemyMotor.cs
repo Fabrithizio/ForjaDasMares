@@ -59,8 +59,16 @@ namespace ForjaDasMares
         {
             if (profile == null || !health.IsAlive) return;
             direction.y = 0; impulse = Vector3.ClampMagnitude(impulse + direction.normalized * force * (1 - profile.knockbackResistance), 10);
-            if (profile.staggerDuration > 0) health.Stun(profile.staggerDuration);
+            // 08/12/2026: a blow staggers at most once every 1,4 s, and never while the enemy is already swinging.
+            // Before, every hit cancelled the swing: shield bearers charged forever and never hit (Fabricio's test).
+            if (profile.staggerDuration > 0 && Time.time >= proximoCambaleio)
+            {
+                if (combat == null) combat = GetComponent<EnemyCombat>();
+                if (combat != null && combat.IsBusy && !combat.IsRecovering) return;
+                health.Stun(profile.staggerDuration); proximoCambaleio = Time.time + 1.4f;
+            }
         }
+        float proximoCambaleio; EnemyCombat combat;
         public void Tick(float deltaTime)
         {
             if (!Ready || !health.IsAlive || deltaTime <= 0) return;

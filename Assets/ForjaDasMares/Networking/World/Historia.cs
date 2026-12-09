@@ -20,7 +20,18 @@ namespace ForjaDasMares.Networking
         public const string Vila = "RefugioAntigo", Refugio = "RefugioUltimoSino";
         static readonly string[] Passos = { "prologo", "chegada", "nara", "teo", "no", "m1_aceita", "m1_feita", "m2_aceita", "m2_feita", "m3_aceita", "m3_feita", "m4_aceita", "m4_chegou", "m4_fonte", "m5_aceita", "m5_e0", "m5_e1", "m5_e2", "m5_feita",
             "m6_aceita", "m6_chegou", "m6_custodio", "m6_feita", "m7_aceita", "m7_pedra", "m7_feita", "m8_aceita", "m8_p0", "m8_p1", "m8_p2", "m8_feita",
-            "hab_brotar", "hab_brasa", "hab_raizes", "hab_rajada", "hab_bolha", "hab_marca", "hab_gelo" };
+            "hab_brotar", "hab_brasa", "hab_raizes", "hab_rajada", "hab_bolha", "hab_marca", "hab_gelo",
+            // The side missions of the Nascente (04/12/2026).
+            "n1_aceita", "n1_feita", "n1_p0", "n1_p1", "n1_p2", "n1_p3", "n1_p4", "n1_p5", "n2_aceita", "n2_rei", "n2_feita",
+            "n3_aceita", "n3_f0", "n3_f1", "n3_f2", "n3_feita", "n4_aceita", "n4_b0", "n4_b1", "n4_b2", "n4_feita",
+            "n5_aceita", "n5_amostra", "n5_feita", "n6_aceita", "n6_p0", "n6_p1", "n6_p2", "n6_p3", "n6_feita", "nas_vau_feito",
+            "n7_aceita", "n7_feita", "n8_aceita", "n8_feita",
+            // Trilhos Velhos (04/12/2026).
+            "n9_aceita", "n9_feita", "n10_aceita", "n10_c0", "n10_c1", "n10_c2", "n10_feita", "n11_aceita", "n11_n0", "n11_n1", "n11_n2", "n11_feita",
+            "n12_aceita", "n12_l0", "n12_l1", "n12_l2", "n12_l3", "n12_feita",
+            // Estação Antiga and the rest of Act 1 (05/12/2026).
+            "m9_aceita", "m9_chegou", "m9_patrulha", "m9_vigia", "m9_nucleo", "m9_feita", "m10_aceita", "m10_chegou", "m10_colosso", "m10_cristal", "m10_acesa", "m10_feita", "m11_aceita", "m11_chegou", "m11_feita", "m12_aceita", "m12_chegou", "m12_capitao", "m12_feita", "m13_aceita", "m13_chegou", "m13_ilha", "m13_faroleiro", "m13_sino", "m13_feita", "ato1_fim",
+            "e1_aceita", "e1_foguista", "e1_carvao", "e1_feita", "e2_aceita", "e2_b0", "e2_b1", "e2_b2", "e2_feita", "e3_aceita", "e3_caixa", "e3_feita" };
         internal static string Who => string.IsNullOrEmpty(CampaignHome.CharacterName) ? "padrao" : CampaignHome.CharacterName;
         static string Key(string step) => "ForjaHistoria_" + Who + "_" + step;
         public static bool Feito(string step) => PlayerPrefs.GetInt(Key(step), 0) == 1;
@@ -35,8 +46,11 @@ namespace ForjaDasMares.Networking
         public static void Recomecar()
         {
             foreach (var s in Passos) PlayerPrefs.DeleteKey(Key(s));
+            // Every ability learned (the list above only had the first ones).
+            foreach (var h in HabilidadesReais.Todas) PlayerPrefs.DeleteKey(Key("hab_" + h.scriptId));
             PlayerPrefs.DeleteKey("ForjaNo_" + Who);
             Missoes.Limpar();
+            Pensamentos.Limpar();
             PlayerPrefs.Save();
         }
         // First scene when entering the game: the village until the prologue is done, then the Refúgio.
@@ -124,6 +138,8 @@ namespace ForjaDasMares.Networking
                 Marcar("m6_chegou");
                 AvisoNaTela.Mostrar("Trilhos no meio do mato... Lá perto de casa tinha uma linha assim. Abandonada também.", 5);
             }
+            // Mission 9: arriving at the Estação Antiga.
+            if (scene.name == EstacaoAntiga.Cena && Feito("m9_aceita") && !Feito("m9_chegou")) Marcar("m9_chegou");
             if (!vila && !chegada) return;
             if (UnityEngine.Object.FindFirstObjectByType<CenaDaHistoria>() != null) return;
             new GameObject("Historia").AddComponent<CenaDaHistoria>().Begin(vila);
@@ -135,7 +151,7 @@ namespace ForjaDasMares.Networking
         RegionalWorld world;
         Canvas canvas; RectTransform root;
         CanvasGroup curtain; Image curtainImage;
-        GameObject box; Text speaker, line, next; bool waitingClick; bool skipTyping;
+        GameObject box, speakerPlate; Text speaker, line, next; bool waitingClick; bool skipTyping;
         Text banner; CanvasGroup bannerGroup;
         LineRenderer marker; Transform markerTarget;
         AudioSource sound;
@@ -179,8 +195,13 @@ namespace ForjaDasMares.Networking
             var anywhere = RusticHudTheme.Rect(d, "ToqueNaTela", new Vector2(.5f, .5f), Vector2.zero, new Vector2(6000, 6000));
             anywhere.SetAsFirstSibling();
             var anywhereImage = anywhere.gameObject.AddComponent<Image>(); anywhereImage.color = new Color(0, 0, 0, 0);
-            speaker = RusticHudTheme.Label(d, "Quem", new Vector2(0, 1), new Vector2(250, -34), new Vector2(460, 40), "", 28); speaker.color = RusticHudTheme.Gold;
-            line = RusticHudTheme.Label(d, "Texto", new Vector2(.5f, .5f), new Vector2(0, -14), new Vector2(1160, 130), "", 26, TextAnchor.UpperLeft);
+            // 08/12/2026: the name sits on its own small plate on the top edge of the box, away from the text (it was
+            // glued to the first line).
+            var plate = RusticHudTheme.Rect(d, "Placa", new Vector2(0, 1), new Vector2(170, 4), new Vector2(300, 46));
+            var plateBack = RusticHudTheme.Panel(plate, new Color(.09f, .075f, .05f, .98f), 12); plateBack.borderColor = RusticHudTheme.Gold; plateBack.border = 2;
+            speaker = RusticHudTheme.Label(plate, "Quem", new Vector2(.5f, .5f), Vector2.zero, new Vector2(280, 40), "", 26, TextAnchor.MiddleCenter); speaker.color = RusticHudTheme.Gold; speaker.fontStyle = FontStyle.Bold;
+            speakerPlate = plate.gameObject;
+            line = RusticHudTheme.Label(d, "Texto", new Vector2(.5f, .5f), new Vector2(0, -6), new Vector2(1160, 140), "", 26, TextAnchor.UpperLeft);
             line.horizontalOverflow = HorizontalWrapMode.Wrap; line.verticalOverflow = VerticalWrapMode.Overflow;
             next = RusticHudTheme.Label(d, "Seguir", new Vector2(1, 0), new Vector2(-150, 26), new Vector2(280, 30), "toque para continuar ▸", 18, TextAnchor.MiddleRight); next.color = RusticHudTheme.Muted;
             var click = d.gameObject.AddComponent<Button>(); click.transition = Selectable.Transition.None;
@@ -221,12 +242,14 @@ namespace ForjaDasMares.Networking
         {
             if (!box.activeSelf) Plates(true);
             box.SetActive(true); box.transform.SetAsLastSibling(); speaker.text = who; line.text = ""; next.enabled = false;
-            skipTyping = false;
+            if (speakerPlate != null) speakerPlate.SetActive(!string.IsNullOrEmpty(who));
+            skipTyping = false; SonsDoJogo.Balao();
             yield return null; // the key or tap that opened the talk must not skip the first line
-            for (int i = 1; i <= text.Length; i++)
+            // 08/12/2026: faster writing (about 75 letters a second; it was ~38).
+            for (int i = 1; i <= text.Length; i += 2)
             {
                 if (skipTyping || Pressed) { i = text.Length; skipTyping = false; }
-                line.text = text.Substring(0, i);
+                line.text = text.Substring(0, Mathf.Min(i, text.Length));
                 yield return new WaitForSecondsRealtime(.026f);
             }
             line.text = text; next.enabled = true; waitingClick = true;
@@ -380,7 +403,7 @@ namespace ForjaDasMares.Networking
             Hud(false); Control(false);
 
             // The dead station wakes up: the roots light up, the bell three times, and you are pulled away.
-            var follow = FindFirstObjectByType<ArenaCamera>(); follow?.SetZoom(.6f);
+            var follow = FindFirstObjectByType<ArenaCamera>(); follow?.SetZoom(.6f, false); // a scene close-up: not the player's choice
             var pillar = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pillar.GetComponent<Collider>());
             pillar.transform.position = at + Vector3.up * 6; pillar.transform.localScale = new Vector3(.2f, 6, .2f);
             var glow = new Material(Shader.Find("Universal Render Pipeline/Unlit")); glow.SetColor("_BaseColor", new Color(.55f, 1f, .9f)); pillar.GetComponent<Renderer>().sharedMaterial = glow;
@@ -516,12 +539,21 @@ namespace ForjaDasMares.Networking
                     if (Recursos.Quantos(Recursos.ErvaLuz) < Historia.ErvasPedidas) return false;
                     StartCoroutine(IriaRecebe()); return true;
                 }
+                // Side mission "Peixes de Luz" (Nascente), once the player is going there.
+                if (Historia.Feito("m4_aceita") && !Historia.Feito("n1_aceita")) { StartCoroutine(IriaPeixes()); return true; }
+                if (Historia.Feito("n1_aceita") && !Historia.Feito("n1_feita") && NascenteDoRio.EscamasAchadas >= NascenteDoRio.EscamasPedidas) { StartCoroutine(IriaPeixesRecebe()); return true; }
                 StartCoroutine(IriaAlquimia()); return true;
             }
             if (target == TargetOf(bras))
             {
                 if (!Historia.Feito("m2_aceita")) { StartCoroutine(BrasPede()); return true; }
                 if (!Historia.Feito("m2_feita") && Recursos.Quantos(Recursos.Carne) >= Historia.CarnesPedidas) { StartCoroutine(BrasRecebe()); return true; }
+                // Side mission "O Javali-Rei" (Nascente).
+                if (Historia.Feito("m2_feita") && Historia.Feito("m4_aceita") && !Historia.Feito("n2_aceita")) { StartCoroutine(BrasJavali()); return true; }
+                if (Historia.Feito("n2_aceita") && Historia.Feito("n2_rei") && !Historia.Feito("n2_feita")) { StartCoroutine(BrasJavaliFeito()); return true; }
+                // Side mission "Carga Perdida" (Trilhos), once the player is going there.
+                if (Historia.Feito("m2_feita") && Historia.Feito("m6_aceita") && !Historia.Feito("n10_aceita")) { StartCoroutine(BrasCarga()); return true; }
+                if (Historia.Feito("n10_aceita") && !Historia.Feito("n10_feita") && TrilhosVelhos.CaixasAchadas >= 3) { StartCoroutine(BrasCargaFeita()); return true; }
                 return false;
             }
             if (target == TargetOf(teo) && !Historia.Feito("m3_feita"))
@@ -529,6 +561,12 @@ namespace ForjaDasMares.Networking
                 if (!Historia.Feito("m3_aceita")) { StartCoroutine(TeoPede()); return true; }
                 if (Recursos.Quantos(Recursos.Couro) >= Historia.CourosPedidos) { StartCoroutine(TeoFazManto()); return true; }
                 return false;
+            }
+            // Side mission "A Carroça Tombada" (Nascente).
+            if (target == TargetOf(teo) && Historia.Feito("m4_aceita") && !Historia.Feito("n3_feita"))
+            {
+                if (!Historia.Feito("n3_aceita")) { StartCoroutine(TeoCarroca()); return true; }
+                if (NascenteDoRio.FerramentasAchadas >= 3) { StartCoroutine(TeoCarrocaFeita()); return true; }
             }
             // Téo's stone (side mission 7): after the Nascente. If the player already found the stone, he goes straight to it.
             if (target == TargetOf(teo) && Historia.Feito("m4_fonte") && !Historia.Feito("m7_feita"))
@@ -542,9 +580,18 @@ namespace ForjaDasMares.Networking
                 if (!Historia.Feito("m2_feita")) StartCoroutine(Short("Nara", "Ainda se ajeitando? Ajude o pessoal da cidade. Quando eu precisar de você, eu chamo."));
                 else if (!Historia.Feito("m4_aceita")) StartCoroutine(NaraNascente());
                 else if (Historia.Feito("m4_fonte") && !Habilidades.Aprendeu("rajada")) StartCoroutine(NaraRajada());
+                else if (Historia.Feito("n5_amostra") && !Historia.Feito("n5_feita")) StartCoroutine(NaraAmostra());
                 else if (Habilidades.Aprendeu("rajada") && !Historia.Feito("m6_aceita")) StartCoroutine(NaraTrilhos());
                 else if (Historia.Feito("m6_custodio") && !Historia.Feito("m6_feita")) StartCoroutine(NaraPatrulha());
-                else if (Historia.Feito("m6_feita")) StartCoroutine(Short("Nara", "A Estação Antiga fica a noroeste dos Trilhos. Ainda estou juntando o que sei de lá. Descansa enquanto isso."));
+                else if (Historia.Feito("m6_feita") && !Historia.Feito("m9_aceita")) StartCoroutine(NaraEstacao());
+                else if (Historia.Feito("m13_feita")) StartCoroutine(Short("Nara", "O Sino Primeiro... Vou juntar tudo que existe sobre ele. Quando o Desfiladeiro abrir, você vai saber."));
+                else if (Historia.Feito("m13_sino")) StartCoroutine(Short("Nara", "Você trouxe o sino?! Leva pra Estação. A Raiz-Mãe está esperando."));
+                else if (Historia.Feito("m12_feita")) StartCoroutine(Short("Nara", "A maré desceu? Então vai até o farol. Cuidado com a luz."));
+                else if (Historia.Feito("m11_feita")) StartCoroutine(Short("Nara", "Um gigante com o sino nas costas... O Ivo não bebe tanto assim. Vai pela Costa."));
+                else if (Historia.Feito("m10_feita")) StartCoroutine(Short("Nara", "O sino foi pra sudeste, pela linha. Vila da Foz. Fala com os pescadores."));
+                else if (Historia.Feito("m10_acesa")) StartCoroutine(Short("Nara", "Estou na Estação. Venha me ver lá."));
+                else if (Historia.Feito("m9_feita")) StartCoroutine(Short("Nara", "Cristal puro, do fundo da Mina. A trilha sai a noroeste da Estação, pela linha."));
+                else if (Historia.Feito("m9_aceita")) StartCoroutine(Short("Nara", "A Estação fica a noroeste dos Trilhos. Ache o Duarte na plataforma."));
                 else if (Historia.Feito("m6_chegou")) StartCoroutine(Short("Nara", "Siga a linha até o pátio de manobras. Alguma coisa parou a patrulha lá. Descubra o quê."));
                 else if (Historia.Feito("m6_aceita")) StartCoroutine(Short("Nara", "Os Trilhos Velhos: saia da Nascente pelo sudoeste e siga a linha de ferro."));
                 else if (Historia.Feito("m4_chegou")) StartCoroutine(Short("Nara", "O rio ainda escurece. Tem alguma coisa lá no Poço da Nascente. Descubra o quê."));
@@ -574,6 +621,117 @@ namespace ForjaDasMares.Networking
             yield return Say("Nara", "E isto é da Liga, pelo trabalho. Um elmo e um pouco de ouro. Cabeça inteira pensa melhor.");
             var s = Recursos.Servico;
             if (s != null) { s.GrantTestEquipment("item-elmo-do-templo", ItemRarity.Common); s.CollectRegionalGold(80); AvisoNaTela.Mostrar("Elmo do Templo na mochila · +80 de ouro", 3.5f); }
+            // The start of the antidote line (04/12/2026): Nara wants a sample of the Breu.
+            if (!Historia.Feito("n5_aceita"))
+            {
+                yield return Say("Nara", "Mais uma coisa. Na Nascente, a nordeste, tem uma fenda fechada por uma parede de Breu.");
+                yield return Say("Nara", "Eu preciso de um pouco daquilo. Raspa da parede, põe neste vidro. Não entra. Não encosta mais que o necessário.");
+                yield return Say(Me, "Pra que você quer isso?");
+                yield return Say("Nara", "Pra entender. Tudo que se entende se mapeia. E o que se mapeia... um dia se vence.");
+                Historia.Marcar("n5_aceita");
+            }
+            End();
+        }
+
+        IEnumerator NaraAmostra()
+        {
+            yield return StartTalk(nara);
+            yield return Say("Nara", "Trouxe. E inteiro. Me dá isso, devagar.");
+            if (Recursos.Quantos(Recursos.AmostraDoBreu) > 0) Recursos.Servico?.GastarRecurso(Recursos.AmostraDoBreu, 1, "Amostra entregue à Nara.");
+            yield return Say("Nara", "(segura o vidro contra a luz; o escuro lá dentro se encolhe) ...Ele foge da luz. Olha só.");
+            yield return Say("Nara", "Se ele foge de alguma coisa, então alguma coisa machuca ele.");
+            yield return Say(Me, "Dá pra fazer um remédio contra isso?");
+            yield return Say("Nara", "Um antídoto. Talvez. Não prometo o que não sei. Mas agora eu sei por onde começar.");
+            yield return Say("Nara", "Vou precisar de mais coisas, de lugares mais longe. Quando eu souber quais, você vai ser o primeiro a saber.");
+            Recursos.Servico?.CollectRegionalGold(80);
+            AvisoNaTela.Mostrar("Missão concluída: Amostra do Breu · +80 de ouro", 4);
+            Historia.Marcar("n5_feita");
+            End();
+        }
+
+        // ---- Side missions of the Nascente given in the Refúgio (04/12/2026) ----
+        IEnumerator IriaPeixes()
+        {
+            yield return StartTalk(iria);
+            yield return Say("Iria", "Ei! Ei, vai pra Nascente? Vai, né? A Nara contou. Escuta, escuta!");
+            yield return Say("Iria", "Nos vaus de lá tem peixe que brilha. Peixe de luz! A escama deles deixa a poção muito mais forte.");
+            yield return Say("Iria", "Me traz quatro escamas? Só quatro. Eles soltam fácil, não dói, juro. Eles brilham onde a água é rasa.");
+            Historia.Marcar("n1_aceita");
+            End();
+        }
+        IEnumerator IriaPeixesRecebe()
+        {
+            yield return StartTalk(iria);
+            yield return Say("Iria", "Você trouxe! Olha isso, olha como brilha! Até a fonte ficou com inveja.");
+            yield return Say("Iria", "Toma, toma: três poções, das fortes. E um pouco de ouro, que eu sei que lá fora tudo custa.");
+            Recursos.Servico?.GastarRecurso(Recursos.EscamaDeLuz, Mathf.Min(Recursos.Quantos(Recursos.EscamaDeLuz), NascenteDoRio.EscamasPedidas), "Escamas entregues à Iria.");
+            Recursos.Ganhar(Recursos.PocaoCura, 3, world.Hero.transform.position);
+            Recursos.Servico?.CollectRegionalGold(40);
+            AvisoNaTela.Mostrar("Missão concluída: Peixes de Luz · +3 Poções de cura · +40 de ouro", 4);
+            Historia.Marcar("n1_feita");
+            End();
+        }
+        IEnumerator BrasJavali()
+        {
+            yield return StartTalk(bras);
+            yield return Say("Brás", "Você de novo! Tô gostando de você. Escuta essa, que é das boas.");
+            yield return Say("Brás", "Na Nascente, pro noroeste, tem um javali do tamanho de uma carroça. Os caçadores chamam de Javali-Rei.");
+            yield return Say("Brás", "Os outros bichos andam atrás dele em bando. Enquanto ele estiver lá, ninguém caça naquele lado.");
+            yield return Say("Brás", "Derruba o rei e eu te dou uma veste nova. Coisa fina. Bom, fina pra quem anda no mato.");
+            Historia.Marcar("n2_aceita");
+            End();
+        }
+        IEnumerator BrasJavaliFeito()
+        {
+            yield return StartTalk(bras);
+            yield return Say("Brás", "Já tá todo mundo falando! O Javali-Rei caiu! Eu disse que você era dos bons. Eu disse? Disse.");
+            yield return Say("Brás", "Promessa é promessa. Toma a veste. E sessenta de ouro, que os caçadores já voltaram a me vender carne.");
+            var s = Recursos.Servico;
+            if (s != null) { s.GrantTestEquipment("item-veste-de-navegador", ItemRarity.Uncommon); s.CollectRegionalGold(60); }
+            AvisoNaTela.Mostrar("Missão concluída: O Javali-Rei · veste nova na mochila · +60 de ouro", 4);
+            Historia.Marcar("n2_feita");
+            End();
+        }
+        IEnumerator BrasCarga()
+        {
+            yield return StartTalk(bras);
+            yield return Say("Brás", "Vai pros Trilhos? Então escuta o seu amigo Brás, que é negócio bom pros dois.");
+            yield return Say("Brás", "Minha mercadoria vinha no último trem. Três caixas, marcadas com um B bem grande. B de Brás. Ou de Bonito.");
+            yield return Say("Brás", "O trem tombou lá nos vagões, a oeste da linha. Tem um capataz enferrujado mandando no lugar. Grandão. Feio. Nada bonito.");
+            yield return Say("Brás", "Me traz as três e eu divido o lucro. Bom, uma parte do lucro. Uma parte boa.");
+            Historia.Marcar("n10_aceita");
+            End();
+        }
+        IEnumerator BrasCargaFeita()
+        {
+            yield return StartTalk(bras);
+            yield return Say("Brás", "As três! Com o B e tudo! Deixa eu ver... (abre uma) ...tecido fino, temperos e... um sapo seco? Isso não é meu.");
+            yield return Say("Brás", "Toma: noventa de ouro. E um desconto pra sempre na minha banca. Pra sempre é muito tempo, então aproveita.");
+            Recursos.Servico?.GastarRecurso(Recursos.CaixaDoBras, Mathf.Min(3, Recursos.Quantos(Recursos.CaixaDoBras)), "Caixas entregues ao Brás.");
+            Recursos.Servico?.CollectRegionalGold(90);
+            AvisoNaTela.Mostrar("Missão concluída: Carga Perdida · +90 de ouro", 4);
+            Historia.Marcar("n10_feita");
+            End();
+        }
+
+        IEnumerator TeoCarroca()
+        {
+            yield return StartTalk(teo);
+            yield return Say("Téo", "Vai pra Nascente. Então me faz um favor.");
+            yield return Say("Téo", "Minha carroça vinha de lá com as ferramentas boas. Tombou perto das Pedras Partidas, a leste. Um bando tomou o lugar.");
+            yield return Say("Téo", "Martelo de bigorna, tenaz e lima. Traz as três. Com elas eu faço coisa melhor pra você.");
+            Historia.Marcar("n3_aceita");
+            End();
+        }
+        IEnumerator TeoCarrocaFeita()
+        {
+            yield return StartTalk(teo);
+            yield return Say("Téo", "(pega o martelo e pesa na mão) ...É esse. Vinte anos com esse martelo.");
+            Recursos.Servico?.GastarRecurso(Recursos.FerramentaDoTeo, Mathf.Min(Recursos.Quantos(Recursos.FerramentaDoTeo), 3), "Ferramentas entregues ao Téo.");
+            yield return Say("Téo", "(trabalha em silêncio por um tempo) Pronto. Botas. Sola dupla. Pra quem anda onde você anda.");
+            Recursos.Servico?.GrantTestEquipment("item-botas-reforcadas", ItemRarity.Uncommon);
+            AvisoNaTela.Mostrar("Missão concluída: A Carroça Tombada · botas novas na mochila", 4);
+            Historia.Marcar("n3_feita");
             End();
         }
 
@@ -608,6 +766,21 @@ namespace ForjaDasMares.Networking
             Recursos.Servico?.CollectRegionalGold(100);
             yield return Say("Nara", "A Estação Antiga fica a noroeste dos Trilhos. Vou juntar o que sei de lá antes de mandar você.");
             Historia.Marcar("m6_feita");
+            End();
+        }
+
+        // Mission 9 (05/12/2026): the Estação Antiga. Nara sends the hero to the patrol at the station.
+        IEnumerator NaraEstacao()
+        {
+            yield return StartTalk(nara);
+            if (Historia.Feito("n9_feita")) yield return Say("Nara", "A Lia chegou. Mancando e reclamando do gosto da poção, mas inteira. Obrigada por isso.");
+            yield return Say("Nara", "Juntei o que sei da Estação Antiga. Não é muito.");
+            yield return Say("Nara", "Era a maior estação da linha. Tinha um Vigia, uma máquina que cuidava da Raiz-Mãe. E um sino que se ouvia da Foz.");
+            yield return Say("Nara", "Faz cem anos que ninguém ouve esse sino.");
+            yield return Say(Me, "A patrulha foi pra lá.");
+            yield return Say("Nara", "O Duarte foi pra lá. Ele é teimoso, mas não é burro. Se não voltou, alguma coisa segura ele.");
+            yield return Say("Nara", "A Estação fica a noroeste dos Trilhos. Siga a linha até o fim. Ache o Duarte.");
+            Historia.Marcar("m9_aceita");
             End();
         }
 
@@ -872,18 +1045,77 @@ namespace ForjaDasMares.Networking
             End();
         }
 
-        // Two big buttons: close combat or distance. Every weapon in the game is one of these two.
+        // The first weapon (08/12/2026, Fabricio: "é tipo escolher seu Pokémon inicial"): two cards side by side, each with
+        // the weapon's picture, its name, how it fights and bars for Dano, Alcance, Velocidade and Proteção. Click a card to
+        // look at it (it lights up); the button under it confirms.
         IEnumerator ChooseWeapon(Action<int> chosen)
         {
-            int pick = -1;
-            var panel = RusticHudTheme.Rect(root, "EscolhaDaArma", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1000, 470));
-            RusticHudTheme.Panel(panel, new Color(.03f, .055f, .07f, .96f), 22);
-            var title = RusticHudTheme.Label(panel, "Titulo", new Vector2(.5f, 1), new Vector2(0, -50), new Vector2(900, 50), "Escolha sua primeira arma", 32, TextAnchor.MiddleCenter); title.color = RusticHudTheme.Gold;
-            RusticHudTheme.Label(panel, "Aviso", new Vector2(.5f, 1), new Vector2(0, -100), new Vector2(900, 40), "Toda arma do jogo é de perto ou de longe. Esta é só o começo.", 20, TextAnchor.MiddleCenter).color = RusticHudTheme.Muted;
-            RusticHudTheme.Button(panel, "Espada", new Vector2(.5f, .5f), new Vector2(-235, -40), new Vector2(420, 210), "ESPADA\n\ncorpo a corpo\nbate forte, fica perto", () => pick = 0);
-            RusticHudTheme.Button(panel, "Cajado", new Vector2(.5f, .5f), new Vector2(235, -40), new Vector2(420, 210), "CAJADO\n\nà distância\nmagia de longe, mantém o perigo longe", () => pick = 1);
+            int pick = -1, olhando = -1;
+            var catalog = world.GetComponent<RegionalInventory>()?.Catalog;
+            var defs = new[] { catalog != null ? catalog.Find("initiation-warrior") : null, catalog != null ? catalog.Find("initiation-arcanist") : null };
+            string[] nomes = { "ESPADA", "CAJADO" };
+            string[] estilos = { "Corpo a corpo", "À distância" };
+            string[] textos = {
+                "Bate forte e fica perto. Aguenta mais pancada e derruba vários de uma vez com golpes largos.",
+                "Magia de longe. Mantém o perigo afastado e acerta quem está atrás dos outros, mas sofre se deixarem chegar perto." };
+            // bars 0..1: Dano, Alcance, Velocidade, Proteção (from the weapons' first blow, plus the style's nature)
+            float[][] barras = new float[2][];
+            for (int i = 0; i < 2; i++)
+            {
+                var a = defs[i] != null && defs[i].attacks != null && defs[i].attacks.Length > 0 ? defs[i].attacks[0] : null;
+                float dano = a != null ? a.damage : (i == 0 ? 30 : 22), alcance = a != null ? (a.shape == AttackShape.Projectile ? 10f : a.range) : (i == 0 ? 2.5f : 10f), ritmo = a != null ? 1f / Mathf.Max(.1f, a.windup + a.recovery) : 2;
+                barras[i] = new[] { dano, alcance, ritmo, i == 0 ? .8f : .35f };
+            }
+            for (int k = 0; k < 3; k++) { float m = Mathf.Max(barras[0][k], barras[1][k], .01f); barras[0][k] = Mathf.Clamp(barras[0][k] / m, .15f, 1); barras[1][k] = Mathf.Clamp(barras[1][k] / m, .15f, 1); }
+            string[] rotulos = { "Dano", "Alcance", "Velocidade", "Proteção" };
+            Color[] cores = { new Color(1f, .55f, .3f), new Color(.5f, .8f, 1f) };
+
+            var panel = RusticHudTheme.Rect(root, "EscolhaDaArma", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1140, 640));
+            var fundo = RusticHudTheme.Panel(panel, new Color(.03f, .055f, .07f, .97f), 22); fundo.borderColor = RusticHudTheme.Gold; fundo.border = 2;
+            var title = RusticHudTheme.Label(panel, "Titulo", new Vector2(.5f, 1), new Vector2(0, -44), new Vector2(1000, 50), "Escolha sua primeira arma", 34, TextAnchor.MiddleCenter); title.color = RusticHudTheme.Gold; title.fontStyle = FontStyle.Bold;
+            RusticHudTheme.Label(panel, "Aviso", new Vector2(.5f, 1), new Vector2(0, -86), new Vector2(1000, 30), "Ela define seu jeito de lutar. Toda arma do jogo é de perto ou de longe.", 19, TextAnchor.MiddleCenter).color = RusticHudTheme.Muted;
+            var molduras = new RoundedHudGraphic[2];
+            for (int i = 0; i < 2; i++)
+            {
+                int indice = i;
+                var card = RusticHudTheme.Rect(panel, "Carta" + i, new Vector2(.5f, .5f), new Vector2(i == 0 ? -272 : 272, -14), new Vector2(500, 440));
+                molduras[i] = RusticHudTheme.Panel(card, new Color(.06f, .09f, .11f, .98f), 18); molduras[i].borderColor = new Color(.35f, .3f, .2f); molduras[i].border = 2;
+                var clique = card.gameObject.AddComponent<Button>(); clique.transition = Selectable.Transition.None; clique.targetGraphic = molduras[i]; clique.onClick.AddListener(() => { olhando = indice; SonsDoJogo.Balao(); });
+                // picture of the weapon on a glowing disc
+                var disco = RusticHudTheme.Rect(card, "Disco", new Vector2(0, 1), new Vector2(105, -110), new Vector2(170, 170));
+                var discoFundo = RusticHudTheme.Panel(disco, new Color(cores[i].r * .25f, cores[i].g * .25f, cores[i].b * .25f, 1), 85); discoFundo.borderColor = cores[i]; discoFundo.border = 2;
+                if (defs[i] != null && defs[i].icon != null)
+                {
+                    var img = RusticHudTheme.Rect(disco, "Arma", new Vector2(.5f, .5f), Vector2.zero, new Vector2(150, 150)).gameObject.AddComponent<RawImage>();
+                    img.texture = defs[i].icon.texture; img.uvRect = ForgeSlot.ItemUv(defs[i]); img.raycastTarget = false;
+                }
+                var nome = RusticHudTheme.Label(card, "Nome", new Vector2(0, 1), new Vector2(330, -56), new Vector2(290, 44), nomes[i], 32, TextAnchor.MiddleLeft); nome.color = cores[i]; nome.fontStyle = FontStyle.Bold;
+                RusticHudTheme.Label(card, "Peca", new Vector2(0, 1), new Vector2(330, -92), new Vector2(290, 26), defs[i] != null ? defs[i].displayName : "", 17, TextAnchor.MiddleLeft).color = RusticHudTheme.Parchment;
+                RusticHudTheme.Label(card, "Estilo", new Vector2(0, 1), new Vector2(330, -120), new Vector2(290, 26), estilos[i], 18, TextAnchor.MiddleLeft).color = RusticHudTheme.Gold;
+                var texto = RusticHudTheme.Label(card, "Texto", new Vector2(0, 1), new Vector2(330, -168), new Vector2(290, 70), textos[i], 15, TextAnchor.UpperLeft); texto.color = RusticHudTheme.Muted;
+                texto.horizontalOverflow = HorizontalWrapMode.Wrap; texto.verticalOverflow = VerticalWrapMode.Overflow;
+                for (int b = 0; b < 4; b++)
+                {
+                    float y = -232 - b * 38;
+                    RusticHudTheme.Label(card, "R" + b, new Vector2(0, 1), new Vector2(95, y), new Vector2(150, 28), rotulos[b], 18, TextAnchor.MiddleLeft).color = RusticHudTheme.Parchment;
+                    var trilho = RusticHudTheme.Rect(card, "Trilho" + b, new Vector2(0, 1), new Vector2(320, y), new Vector2(270, 14));
+                    RusticHudTheme.Panel(trilho, new Color(1, 1, 1, .08f), 7);
+                    var cheio = RusticHudTheme.Rect(trilho, "Cheio", new Vector2(0, .5f), new Vector2(135 * barras[i][b], 0), new Vector2(270 * barras[i][b], 14));
+                    RusticHudTheme.Panel(cheio, cores[i], 7);
+                }
+                RusticHudTheme.Button(card, "Escolher" + i, new Vector2(.5f, 0), new Vector2(0, 42), new Vector2(300, 54), "ESCOLHER " + nomes[i], () => pick = indice);
+            }
             panel.SetAsLastSibling();
-            while (pick < 0) yield return null;
+            while (pick < 0)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    bool aceso = olhando == i;
+                    molduras[i].borderColor = aceso ? cores[i] : new Color(.35f, .3f, .2f); molduras[i].border = aceso ? 3.5f : 2; molduras[i].SetVerticesDirty();
+                    molduras[i].transform.localScale = Vector3.one * (aceso ? 1.03f : 1f);
+                }
+                yield return null;
+            }
             Destroy(panel.gameObject);
             chosen(pick);
         }

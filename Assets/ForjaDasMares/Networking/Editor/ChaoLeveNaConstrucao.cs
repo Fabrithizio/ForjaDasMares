@@ -19,7 +19,8 @@ namespace ForjaDasMares.Networking.Editor
     sealed class ChaoLeveNaConstrucao : IProcessSceneWithReport
     {
         public const string Nome = "ChaoLeve";
-        const int Pixels = 1024; // 128 m of ground → 8 pixels per metre
+        // 128 m of ground → 1024 (8 pixels per metre); bigger grounds get up to 2048 (04/12/2026: the new Nascente is 384 m).
+        static int Pixels = 1024;
         public int callbackOrder => 0;
 
         public void OnProcessScene(Scene scene, BuildReport report)
@@ -35,6 +36,7 @@ namespace ForjaDasMares.Networking.Editor
         static void Criar(Terrain terrain, BuildTarget plataforma)
         {
             var data = terrain.terrainData;
+            Pixels = data.size.x > 200 ? 2048 : 1024;
             var go = new GameObject(Nome);
             go.transform.SetParent(terrain.transform, false);
             go.layer = terrain.gameObject.layer;
