@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ForjaDasMares.Runtime::ForjaDasMares.EnemyDefinition
   spawnWarning: 0
   enemyId: faroleiro
-  displayName: "Bento, o Enraizado"
+  displayName: Bento, o Enraizado
   kind: 6
   prefab: {fileID: 2947600674569460248, guid: e3c320c102fb0e747a4fc59518c70f30, type: 3}
   maximumHealth: 1500
@@ -46,4 +46,4 @@ MonoBehaviour:
   rewardTheme: -1
   miniboss: 0
   feedback: {fileID: 11400000, guid: 9a14bf6cbbcc692468af031fb7d58b26, type: 2}
-  color: {r: 0.62, g: 0.62, b: 0.6, a: 1}
+  color: {r: 0.5, g: 0.44, b: 0.36, a: 1}

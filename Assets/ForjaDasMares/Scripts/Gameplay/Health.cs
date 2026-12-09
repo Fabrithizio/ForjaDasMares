@@ -44,9 +44,20 @@ namespace ForjaDasMares
             if (protectionTime > 0f) { protectionTime = Mathf.Max(0, protectionTime - Time.deltaTime); if (protectionTime == 0) Changed?.Invoke(); }
             if (controlTime > 0f) { controlTime = Mathf.Max(0, controlTime - Time.deltaTime); if (controlTime == 0) Changed?.Invoke(); }
             if (stunTime > 0) { stunTime = Mathf.Max(0, stunTime - Time.deltaTime); if (stunTime == 0) Changed?.Invoke(); }
+            // Regeneration (09/12/2026): life per second, little by little (whole points).
+            if (RegeneracaoPorSegundo > 0 && IsAlive && current < maximum)
+            {
+                regenAcumulada += RegeneracaoPorSegundo * Time.deltaTime;
+                if (regenAcumulada >= 1) { int n = Mathf.FloorToInt(regenAcumulada); regenAcumulada -= n; current = Mathf.Min(maximum, current + n); Changed?.Invoke(); }
+            }
+            else regenAcumulada = 0;
         }
+        // Life regained per second. Heroes start with RegeneracaoBase; items or talents can add to it later.
+        public const float RegeneracaoBase = .5f;
+        public float RegeneracaoPorSegundo { get; set; }
+        float regenAcumulada;
         public void Configure(int hitPoints, CombatFaction team, float reduction = 0f, PlayerMotor dodge = null)
-        { maximum = Mathf.Max(1, hitPoints); faction = team; armor = Mathf.Clamp(reduction, 0, 0.75f); dodgeSource = dodge; Restore(); }
+        { maximum = Mathf.Max(1, hitPoints); faction = team; armor = Mathf.Clamp(reduction, 0, 0.75f); dodgeSource = dodge; RegeneracaoPorSegundo = team == CombatFaction.Player ? RegeneracaoBase : 0; Restore(); }
         // Level of this body (enemies: from their area, NivelDosInimigos; heroes: their own). 0 = no level.
         public int Nivel { get; private set; }
         // What multiplies every blow this body gives (enemies: by level, Atributos.EscalaDoDanoDoInimigo).
@@ -118,16 +129,12 @@ namespace ForjaDasMares
             try { ApplyDamage(damage); }
             finally { PeriodicDamageLabel = null; }
         }
-        HeroCombat heroi;
         public bool ApplyDamage(int damage) => ApplyDamage(damage, false);
         bool ApplyDamage(int damage, bool critical)
         {
             if(damage<=0||current<=0)return false;if(dodgeSource!=null&&dodgeSource.IsInvulnerable){dodgeSource.ConfirmPerfectDodge();return false;}
             var shield=GetComponent<EstadosDeCombate>();if(shield!=null){damage=shield.Absorve(damage);if(damage<=0){Changed?.Invoke();return true;}}
             int finalDamage = ProgressionStats.MitigatedDamage(damage,armor*(GetComponent<CombatAilments>()?.DefenseScale??1)*(shield!=null?shield.Armadura:1),Mathf.Max(protectionTime>0?protection:0,GetComponent<CombatBuildEffects>()?.Shelter??0));
-            // 09/12/2026: a hero with a close-combat weapon takes less damage (JeitoDaArma).
-            if (heroi == null) heroi = GetComponent<HeroCombat>();
-            if (heroi != null && !heroi.RangedWeapon) finalDamage = Mathf.Max(1, Mathf.RoundToInt(finalDamage * (1f - JeitoDaArma.PertoMenosDano)));
             // Coração de Pedra: nothing gets through while it lasts; it is kept for later (half of it, at the end).
             if (shield != null && shield.Pedra) { shield.GuardarNaPedra(finalDamage); DamageTaken?.Invoke(this, 0, critical); Changed?.Invoke(); return true; }
             int lost = Mathf.Min(current, finalDamage);
@@ -148,7 +155,14 @@ namespace ForjaDasMares
         }
         public void Restore() { GetComponent<CombatAilments>()?.Clear();current = maximum; crystalOwner = null; protectionTime = controlTime = stunTime = 0f; Changed?.Invoke(); }
         public void ApplyAttributes(int hitPoints, float reduction)
-        { maximum = Mathf.Max(1, hitPoints); armor = Mathf.Clamp(reduction, 0, .75f); current = Mathf.Min(current, maximum); Changed?.Invoke(); }
+        {
+            // 09/12/2026 (Fabricio): when the maximum changes, the life you are MISSING stays the same — a piece that gives
+            // +20 gives +20 now, and entering an area (base life first, then the equipment) starts full, not at the base 72.
+            int novo = Mathf.Max(1, hitPoints), falta = Mathf.Max(0, maximum - current);
+            maximum = novo; armor = Mathf.Clamp(reduction, 0, .75f);
+            if (current > 0) current = Mathf.Clamp(maximum - falta, 1, maximum);
+            Changed?.Invoke();
+        }
         public bool Heal(int amount)
         { if (!IsAlive || amount <= 0 || current >= maximum) return false; current = Mathf.Min(maximum, current + amount); Changed?.Invoke(); return true; }
         public bool Revive(float fraction)

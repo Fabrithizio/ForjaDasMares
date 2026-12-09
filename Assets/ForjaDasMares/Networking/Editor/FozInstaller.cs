@@ -20,7 +20,10 @@ namespace ForjaDasMares.Networking.Editor
         const string Data = "Assets/ForjaDasMares/Data/World/Areas/";
         const string Art = "Assets/ForjaDasMares/Art/";
         const float Outer = 200, Ground = 16, Height = 56;
-        static Terrain terrain;
+        static Terrain terrain; static Transform raizes;
+        static float ChaoXZ(float x, float z) => Chao(new Vector2(x, z));
+        static Material Casca => RaizesNaCena.Casca("Foz");
+        static Material Morta => RaizesNaCena.Morta("Foz");
 
         [MenuItem("Forja/Mundo/Montar a Vila da Foz")]
         public static void Montar()
@@ -35,11 +38,13 @@ namespace ForjaDasMares.Networking.Editor
             if (!KitDeNatureza.Garantir()) Debug.LogWarning("FOZ: sem o kit de natureza; uso a vegetação antiga.");
 
             Terreno(root);
+            raizes = new GameObject("Raizes").transform; raizes.SetParent(root, false);
             Limites(root);
             Ferrovia(root);
             Vegetacao(root, random);
             Pedras(root, random);
             Cantos(root, random);
+            RaizesNaCena.Juntar(raizes, "Foz");
             var world = Object.FindFirstObjectByType<RegionalWorld>();
             Regiao(world);
             Luz();
@@ -233,7 +238,7 @@ namespace ForjaDasMares.Networking.Editor
             mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
             var agua = new GameObject("Rio", typeof(MeshFilter), typeof(MeshRenderer)); agua.transform.SetParent(holder, false);
             agua.GetComponent<MeshFilter>().sharedMesh = Salvar(mesh);
-            var mat = Mat("Mar", new Color(.25f, .5f, .66f), .92f); var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");
+            var mat = Mat("Mar", new Color(.2f, .3f, .2f), .9f); var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");  // 09/12: the mangrove's fresh water (dark green-brown)
             if (ripples != null) { mat.SetTexture("_BaseMap", ripples); EditorUtility.SetDirty(mat); }
             agua.GetComponent<MeshRenderer>().sharedMaterial = mat; agua.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -505,7 +510,7 @@ namespace ForjaDasMares.Networking.Editor
             var arvores = kit ? KitDeNatureza.Grupo(new[] { "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5" }) : VegetacaoInstaller.Load("Arvores");
             var miudas = kit ? KitDeNatureza.Grupo(KitDeNatureza.Miudas) : VegetacaoInstaller.Load("Gramas");
             var flores = kit ? KitDeNatureza.Grupo(KitDeNatureza.Flores) : VegetacaoInstaller.Load("Flores");
-            var palmas = new[] { Load("KitPirata/palm-bend.fbx"), Load("KitPirata/palm-straight.fbx") }.Where(x => x != null).ToArray();
+            var palmas = kit ? KitDeNatureza.Grupo(new[] { "TwistedTree_1", "TwistedTree_2", "CommonTree_2" }) : arvores; // mangrove trees (lifted on stilt roots below)
             var holder = new GameObject("Vegetacao").transform; holder.SetParent(parent, false);
             int trees = 0, plants = 0;
             // Trees on the hills (north, west) and beyond them; palms along the beach.
@@ -524,7 +529,8 @@ namespace ForjaDasMares.Networking.Editor
                     var p = new Vector2((float)(random.NextDouble() * 190 - 100), (float)(random.NextDouble() * 30 - 55));
                     float dentro = VilaDaFoz.AoContorno(p, out int trecho);
                     if (VilaDaFoz.BordaDe(trecho) != VilaDaFoz.Borda.Mar || dentro < 2 || dentro > 12 || VilaDaFoz.AEstrada(p) < 4) continue;
-                    if (Arvore(holder, Um(random, palmas), p, 5 + (float)random.NextDouble() * 2, random) != null) trees++;
+                    var mangue = Arvore(holder, Um(random, palmas), p, 5 + (float)random.NextDouble() * 2, random);
+                    if (mangue != null) { RaizesNaCena.NasEscoras(mangue, 1.3f, ChaoXZ, Casca, raizes, i * 7 + 1); trees++; }
                 }
             var miudasHolder = new GameObject("Miudezas").transform; miudasHolder.SetParent(holder, false);
             for (int i = 0; i < 380; i++)
@@ -614,6 +620,34 @@ namespace ForjaDasMares.Networking.Editor
             var b = Caixa(go); go.transform.position += Vector3.up * (nivel - b.min.y - .35f * b.size.y);
         }
 
+        // The Raiz Oca: seven dead roots twisting up into a hollow cage, closing at the top around the lantern fruit.
+        public static GameObject RaizOca(Transform holder, Vector2 at, float altura, float raio, Material mat)
+        {
+            var go = new GameObject("RaizOca"); go.transform.SetParent(holder, false);
+            float y0 = Chao(at);
+            go.transform.position = new Vector3(at.x, y0, at.y);
+            for (int i = 0; i < 7; i++)
+            {
+                float a0 = i / 7f * Mathf.PI * 2; var pts = new List<Vector3>();
+                for (int k = 0; k <= 6; k++)
+                {
+                    float t = k / 6f, a = a0 + t * 1.6f, r = raio * (1.5f - t * .9f + Mathf.Sin(t * Mathf.PI) * .3f);
+                    if (k == 0) r = raio * 2.4f;
+                    pts.Add(new Vector3(at.x + Mathf.Cos(a) * r, y0 + (k == 0 ? -.8f : t * altura), at.y + Mathf.Sin(a) * r));
+                }
+                pts.Add(new Vector3(at.x, y0 + altura + 1.5f, at.y));
+                Raizes.Raiz(holder, "Oca", pts, .75f, .25f, mat, false, 300 + i);
+            }
+            // solid core (it blocks walking and the beam)
+            var col = new GameObject("CorpoDaOca"); col.layer = 9; col.transform.SetParent(go.transform, false);
+            var cap = col.AddComponent<CapsuleCollider>(); cap.radius = raio * 1.2f; cap.height = altura; cap.center = Vector3.up * altura * .5f;
+            // the lantern fruit up in the cage
+            var fruto = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(fruto.GetComponent<Collider>()); fruto.name = "FrutoLanterna";
+            fruto.transform.SetParent(go.transform, false); fruto.transform.localPosition = Vector3.up * (altura - 1.2f); fruto.transform.localScale = new Vector3(1.6f, 2f, 1.6f);
+            fruto.GetComponent<Renderer>().sharedMaterial = RaizesNaCena.Mat("Raiz", "FrutoLanterna", new Color(1f, .78f, .4f), .6f, new Color(2.4f, 1.6f, .6f), false);
+            return go;
+        }
+
         static void Cantos(Transform parent, System.Random random)
         {
             var holder = new GameObject("Cantos").transform; holder.SetParent(parent, false);
@@ -631,27 +665,35 @@ namespace ForjaDasMares.Networking.Editor
             {
                 ("Cidade/CasaA/CasaA.prefab", new Vector2(-50, 30), 6.5f, 135), ("Cidade/CasaB/CasaB.prefab", new Vector2(-18, 40), 6.5f, 180),
                 ("Cidade/CasaC/CasaC.prefab", new Vector2(24, 42), 6.5f, 200), ("Cidade/CasaA/CasaA.prefab", new Vector2(52, 24), 6.5f, 240),
-                ("KitPirataQ/Environment_House1.fbx", new Vector2(-62, -8), 6f, 90), ("KitPirataQ/Environment_House2.fbx", new Vector2(58, -4), 6f, 270),
-                ("KitPirataQ/Environment_House3.fbx", new Vector2(40, -28), 6f, 300), ("KitPirataQ/Environment_House1.fbx", new Vector2(-44, -30), 6f, 60),
+                ("Cidade/CasaB/CasaB.prefab", new Vector2(-62, -8), 6f, 90), ("Cidade/CasaC/CasaC.prefab", new Vector2(58, -4), 6f, 270),
+                ("Cidade/CasaA/CasaA.prefab", new Vector2(40, -28), 6f, 300), ("Cidade/CasaB/CasaB.prefab", new Vector2(-44, -30), 6f, 60),
             };
-            foreach (var c in casas) Por(holder, Load(c.modelo), c.at, c.altura, c.giro, true);
+            // 09/12: every house stands on giant roots (Vila do Mangue)
+            int sem = 100;
+            foreach (var c in casas) RaizesNaCena.CasaNasRaizes(Por(holder, Load(c.modelo), c.at, c.altura, c.giro, true), 1.5f, ChaoXZ, Casca, raizes, sem += 20);
+            // Two giant roots arch over the streets (you walk under them), like the village grew inside a mangrove.
+            Raizes.Raiz(raizes, "ArcoDaRua", Raizes.PontosDoArco(P(-30, 20), P(-12, 30), 7.5f, 2, 1), 1.1f, .7f, Casca, false, 3);
+            Raizes.Raiz(raizes, "ArcoDaRua", Raizes.PontosDoArco(P(16, 30), P(36, 18), 8f, -2, 2), 1.2f, .75f, Casca, false, 4);
+            Raizes.Raiz(raizes, "ArcoDaRua", Raizes.PontosDoArco(P(-20, -22), P(-4, -30), 6.5f, 1.5f, 3), 1f, .6f, Casca, false, 5);
             // The tavern and the little market.
             Por(holder, Load("Cidade/Estalagem/Estalagem.prefab"), new Vector2(-34, 6), 8f, 120, true);
-            Placa(holder, new Vector2(-26, -2), 30, "TAVERNA DO SAL");
+            Placa(holder, new Vector2(-26, -2), 30, "TAVERNA DA SEIVA");
             Por(holder, Load("Cidade/BarracaFrutas/BarracaFrutas.prefab"), new Vector2(14, 14), 3.2f, 200, true);
             Por(holder, Load("Cidade/BarracaTecidos/BarracaTecidos.prefab"), new Vector2(24, 10), 3.2f, 230, true);
-            Por(holder, Load("KitPirataQ/Prop_Bucket_Fishes.fbx"), new Vector2(18, 8), .7f, 0, false);
+            Por(holder, barril, new Vector2(18, 8), .8f, 0, false);
             for (int i = 0; i < 6; i++) { var p = new Vector2(12, 4) + Rand(random, 8); if (Livre(p, 2.5f)) Por(holder, random.NextDouble() < .5 ? caixa : barril, p, .8f, (float)random.NextDouble() * 360, true); }
 
             // The docks: two jetties into the sea, boats tied up, a small ship moored.
             var cais = Centro("Pontes de Raiz");
-            var doca = Load("KitPirataQ/Environment_Dock.fbx");
-            for (int i = 0; i < 4; i++)
+            // 09/12: Pontes de Raiz — three long roots run out over the water with planks laid across them.
+            for (int i = -1; i <= 1; i++)
             {
-                var at = cais + new Vector2(0, -6 - i * 5.5f);
-                var d = Por(holder, doca, at, 1.6f, 0, false);
-                if (d != null) { var b = Caixa(d); d.transform.position += Vector3.up * (.15f - b.max.y); foreach (var col in d.GetComponentsInChildren<Collider>()) col.enabled = false; }
+                var a = new Vector3(cais.x + i * 1.1f, Chao(cais) - .4f, cais.y + 3); var b = new Vector3(cais.x + i * 1.1f + i * .6f, -.9f, cais.y - 27);
+                Raizes.Raiz(raizes, "PonteDeRaiz", new List<Vector3> { a, Vector3.Lerp(a, b, .3f) + new Vector3(i * .3f, .1f, 0), Vector3.Lerp(a, b, .7f) + new Vector3(-i * .2f, -.05f, 0), b }, .55f, .35f, Casca, false, 40 + i);
             }
+            var tabuas = new List<Matrix4x4>();
+            for (float z = 2; z > -25; z -= .9f) tabuas.Add(Matrix4x4.TRS(new Vector3(cais.x, -.02f + (z > 0 ? Chao(cais) * .2f : 0), cais.y + z), Quaternion.Euler(0, (z * 37) % 6 - 3, 0), new Vector3(3.2f, .12f, .7f)));
+            Caixas(holder, "TabuasDaPonte", tabuas, Madeira);
             // The jetty you can walk on: an invisible floor above the water.
             var piso = GameObject.CreatePrimitive(PrimitiveType.Cube); piso.name = "PisoDoCais"; piso.transform.SetParent(holder, false);
             piso.transform.position = new Vector3(cais.x, -.05f, cais.y - 14); piso.transform.localScale = new Vector3(3.2f, .3f, 22); piso.layer = 8;
@@ -659,24 +701,28 @@ namespace ForjaDasMares.Networking.Editor
             NaAgua(Pirata(holder, "boat-row-large", cais + new Vector2(4.5f, -12), 1.4f, 10, false));
             NaAgua(Pirata(holder, "boat-row-small", cais + new Vector2(-4.5f, -18), 1.2f, 350, false));
             NaAgua(Pirata(holder, "boat-row-small", cais + new Vector2(5, -24), 1.2f, 20, false));
-            NaAgua(Por(holder, Load("KitPirataQ/Ship_Small.fbx"), cais + new Vector2(-14, -30), 9f, 80, false));
-            Por(holder, Load("KitPirataQ/Prop_Anchor.fbx"), cais + new Vector2(-4, 4), 1.4f, 30, false);
+            // a mangrove tree in the water beside the bridge, on tall stilts
+            var torta = KitDeNatureza.Grupo(new[] { "TwistedTree_1" });
+            if (torta.Length > 0) RaizesNaCena.NasEscoras(Arvore(holder, torta[0], cais + new Vector2(-12, -22), 6.5f, random), 2.2f, ChaoXZ, Casca, raizes, 77);
 
             // The end of the railway: a wooden buffer stop and a sign.
             var fim = Centro("Fim da Linha");
             Peca(holder, PrimitiveType.Cube, new Vector3(-76, Chao(new Vector2(-76, 52)) + .6f, 52), new Vector3(2.6f, 1.2f, .5f), new Vector3(0, 40, 0), Madeira);
-            Placa(holder, fim + new Vector2(4, -3), 220, "VILA DA FOZ\nfim da linha");
+            Placa(holder, fim + new Vector2(4, -3), 220, "VILA DO MANGUE\nfim da linha");
 
             // The lookout: railing toward the sea and the lighthouse.
             var mir = Centro("Mirante da Raiz Oca");
             for (int i = -3; i <= 3; i++) Peca(holder, PrimitiveType.Cube, new Vector3(mir.x + 4 + i * .3f, Chao(mir + new Vector2(4, i * 1.4f)) + .6f, mir.y + i * 1.4f - 2), new Vector3(.15f, 1.2f, .15f), Vector3.zero, Madeira);
 
             // Far to the southeast: the lighthouse on its islet, among wrecks (the game lights it).
-            var farol = Pirata(holder, "tower-complete-large", VilaDaFoz.Farol, 14f, 200, false);
-            if (farol != null) farol.name = "FarolDistante";
-            NaAgua(Pirata(holder, "ship-wreck", VilaDaFoz.Farol + new Vector2(-28, 14), 6f, 40, false), -.2f);
-            NaAgua(Pirata(holder, "ship-wreck", VilaDaFoz.Farol + new Vector2(-12, 30), 5f, 160, false), -.2f);
-            NaAgua(Pirata(holder, "ship-wreck", VilaDaFoz.Farol + new Vector2(20, 26), 5.5f, 280, false), -.2f);
+            // 09/12: far to the southeast, the Raiz Oca (the game lights its fruit) and dead roots arching out of the water.
+            var oca = RaizOca(raizes, VilaDaFoz.Farol, 15f, 2.6f, Morta);
+            oca.name = "FarolDistante";
+            foreach (var (d, giro) in new[] { (new Vector2(-28, 14), 40f), (new Vector2(-12, 30), 160f), (new Vector2(20, 26), 280f) })
+            {
+                var c = VilaDaFoz.Farol + d; var dir = Quaternion.Euler(0, giro, 0) * Vector3.forward * 6;
+                Raizes.Raiz(raizes, "RaizMortaNaAgua", Raizes.PontosDoArco(new Vector3(c.x, -1, c.y) - dir, new Vector3(c.x, -1, c.y) + dir, 5f, 1, (int)giro), .9f, .5f, Morta, false, (int)giro);
+            }
 
             // People: Ivo on the docks, Marta at the tavern door, Tito at the lookout.
             Pessoa(holder, "Ivo", "Cidade/NPCMercador/NPCMercador.prefab", VilaDaFoz.Ivo, new Color(.7f, .58f, .45f), 20);

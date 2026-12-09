@@ -19,7 +19,10 @@ namespace ForjaDasMares.Networking.Editor
         const string Data = "Assets/ForjaDasMares/Data/World/Areas/";
         const string Art = "Assets/ForjaDasMares/Art/";
         const float Outer = 200, Ground = 16, Height = 56;
-        static Terrain terrain;
+        static Terrain terrain; static Transform raizes;
+        static float ChaoXZ(float x, float z) => Chao(new Vector2(x, z));
+        static Material Casca => RaizesNaCena.Casca("Cemiterio");
+        static Material Morta => RaizesNaCena.Morta("Cemiterio");
 
         [MenuItem("Forja/Mundo/Montar o Cemitério de Navios")]
         public static void Montar()
@@ -35,11 +38,13 @@ namespace ForjaDasMares.Networking.Editor
             if (!KitDeNatureza.Garantir()) Debug.LogWarning("CEMITERIO: sem o kit de natureza; uso a vegetação antiga.");
 
             Terreno(root);
+            raizes = new GameObject("Raizes").transform; raizes.SetParent(root, false);
             Limites(root);
             Ferrovia(root);
             Vegetacao(root, random);
             Pedras(root, random);
             Cantos(root, random);
+            RaizesNaCena.Juntar(raizes, "Cemiterio");
             var world = Object.FindFirstObjectByType<RegionalWorld>();
             Regiao(world, inimigos);
             Luz();
@@ -221,7 +226,7 @@ namespace ForjaDasMares.Networking.Editor
             mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
             var agua = new GameObject("Rio", typeof(MeshFilter), typeof(MeshRenderer)); agua.transform.SetParent(holder, false);
             agua.GetComponent<MeshFilter>().sharedMesh = Salvar(mesh);
-            var mat = Mat("Mar", new Color(.25f, .5f, .66f), .92f); var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");
+            var mat = Mat("Mar", new Color(.14f, .06f, .2f), .95f); var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");  // 09/12: the Breu (it rises during the fight)
             if (ripples != null) { mat.SetTexture("_BaseMap", ripples); EditorUtility.SetDirty(mat); }
             agua.GetComponent<MeshRenderer>().sharedMaterial = mat; agua.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -491,7 +496,7 @@ namespace ForjaDasMares.Networking.Editor
         {
             // Almost nothing grows here: a few dead trees at the back of the beach.
             bool kit = KitDeNatureza.Pronto;
-            var secas = kit ? KitDeNatureza.Grupo(new[] { "DeadTree_1", "DeadTree_2", "DeadTree_3" }) : VegetacaoInstaller.Load("Arvores");
+            var secas = kit ? KitDeNatureza.Grupo(new[] { "DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "TwistedTree_1" }) : VegetacaoInstaller.Load("Arvores");
             var holder = new GameObject("Vegetacao").transform; holder.SetParent(parent, false);
             int trees = 0;
             for (int i = 0; i < 30 && secas.Length > 0; i++)
@@ -578,26 +583,65 @@ namespace ForjaDasMares.Networking.Editor
             var b = Caixa(go); go.transform.position += Vector3.up * (nivel - b.min.y - .35f * b.size.y);
         }
 
+        // The Raiz Oca: seven dead roots twisting up into a hollow cage, closing at the top around the lantern fruit.
+        public static GameObject RaizOca(Transform holder, Vector2 at, float altura, float raio, Material mat)
+        {
+            var go = new GameObject("RaizOca"); go.transform.SetParent(holder, false);
+            float y0 = Chao(at);
+            go.transform.position = new Vector3(at.x, y0, at.y);
+            for (int i = 0; i < 7; i++)
+            {
+                float a0 = i / 7f * Mathf.PI * 2; var pts = new List<Vector3>();
+                for (int k = 0; k <= 6; k++)
+                {
+                    float t = k / 6f, a = a0 + t * 1.6f, r = raio * (1.5f - t * .9f + Mathf.Sin(t * Mathf.PI) * .3f);
+                    if (k == 0) r = raio * 2.4f;
+                    pts.Add(new Vector3(at.x + Mathf.Cos(a) * r, y0 + (k == 0 ? -.8f : t * altura), at.y + Mathf.Sin(a) * r));
+                }
+                pts.Add(new Vector3(at.x, y0 + altura + 1.5f, at.y));
+                Raizes.Raiz(holder, "Oca", pts, .75f, .25f, mat, false, 300 + i);
+            }
+            // solid core (it blocks walking and the beam)
+            var col = new GameObject("CorpoDaOca"); col.layer = 9; col.transform.SetParent(go.transform, false);
+            var cap = col.AddComponent<CapsuleCollider>(); cap.radius = raio * 1.2f; cap.height = altura; cap.center = Vector3.up * altura * .5f;
+            // the lantern fruit up in the cage
+            var fruto = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(fruto.GetComponent<Collider>()); fruto.name = "FrutoLanterna";
+            fruto.transform.SetParent(go.transform, false); fruto.transform.localPosition = Vector3.up * (altura - 1.2f); fruto.transform.localScale = new Vector3(1.6f, 2f, 1.6f);
+            fruto.GetComponent<Renderer>().sharedMaterial = RaizesNaCena.Mat("Raiz", "FrutoLanterna", new Color(1f, .78f, .4f), .6f, new Color(2.4f, 1.6f, .6f), false);
+            return go;
+        }
+
         static void Cantos(Transform parent, System.Random random)
         {
             var holder = new GameObject("Cantos").transform; holder.SetParent(parent, false);
             var barril = Load("KitPirata/barrel.fbx"); var caixa = Load("KitPirata/crate.fbx");
             // Wrecks on the beach and in the water, broken masts.
             var cascos = Centro("Raízes Retorcidas");
-            Pirata(holder, "ship-wreck", cascos + new Vector2(-4, 6), 7f, 30, true, .8f);
-            Pirata(holder, "ship-wreck", cascos + new Vector2(8, -6), 6f, 200, true, .8f);
-            Por(holder, Load("KitPirataQ/Ship_Small.fbx"), cascos + new Vector2(14, 14), 7f, 120, true, 1.2f)?.transform.Rotate(0, 0, -18, Space.Self);
+            // 09/12: Raízes Retorcidas — big dead roots twisting out of the ground and back in.
+            for (int i = 0; i < 7; i++)
+            {
+                var a = cascos + Rand(random, 12); var d = Quaternion.Euler(0, (float)random.NextDouble() * 360, 0) * Vector3.forward * (4 + (float)random.NextDouble() * 4);
+                var c = new Vector3(a.x, Chao(a), a.y);
+                Raizes.Raiz(raizes, "RaizRetorcida", Raizes.PontosDoArco(c - d, c + d, 3 + (float)random.NextDouble() * 4, (float)random.NextDouble() * 3 - 1.5f, i), 1.1f + (float)random.NextDouble() * .5f, .45f, Morta, true, 100 + i);
+            }
             var mastros = Centro("Troncos Partidos");
             for (int i = 0; i < 7; i++)
             {
                 var p = mastros + Rand(random, 11); if (!Livre(p, 3)) continue;
-                var m = Pirata(holder, "mast", p, 6 + (float)random.NextDouble() * 4, (float)random.NextDouble() * 360, true);
-                if (m != null) m.transform.Rotate((float)random.NextDouble() * 30 - 15, 0, (float)random.NextDouble() * 30 - 15, Space.Self);
+                // Troncos Partidos: dead trunks snapped off, leaning
+                float alt = 5 + (float)random.NextDouble() * 5; var lean = new Vector3((float)random.NextDouble() - .5f, 0, (float)random.NextDouble() - .5f) * alt * .5f;
+                var b0 = new Vector3(p.x, Chao(p) - .6f, p.y);
+                Raizes.Raiz(raizes, "TroncoPartido", new List<Vector3> { b0, b0 + Vector3.up * alt * .5f + lean * .4f, b0 + Vector3.up * alt + lean }, .9f + (float)random.NextDouble() * .4f, .55f, Morta, true, 120 + i);
+                foreach (var pr in Raizes.Escoras(b0 + Vector3.up * .9f, 2.2f, 4, ChaoXZ, 130 + i)) Raizes.Raiz(raizes, "PeDoTronco", pr, .45f, .2f, Morta, false, 140 + i);
             }
             for (int i = 0; i < 8; i++) { var p = new Vector2(-80, 0) + Rand(random, 30); if (Livre(p, 3) && Mathf.Abs(p.y) > 4) Por(holder, random.NextDouble() < .5 ? caixa : barril, p, .8f, (float)random.NextDouble() * 360, true); }
-            foreach (var at in new[] { new Vector2(-30, 34), new Vector2(-20, -44), new Vector2(110, 40), new Vector2(120, -30), new Vector2(30, -40) })
-                NaAgua(Pirata(holder, "ship-wreck", at, 6.5f, (float)random.NextDouble() * 360, false), -.2f);
-            Pirata(holder, "ship-ghost", new Vector2(40, 46), 9f, 250, false);
+            // dead roots arching out of the Breu around the islet
+            int k = 0;
+            foreach (var at in new[] { new Vector2(-30, 34), new Vector2(-20, -44), new Vector2(110, 40), new Vector2(120, -30), new Vector2(30, -40), new Vector2(40, 46) })
+            {
+                var d = Quaternion.Euler(0, k * 67, 0) * Vector3.forward * 7;
+                Raizes.Raiz(raizes, "RaizNoBreu", Raizes.PontosDoArco(new Vector3(at.x, -1.2f, at.y) - d, new Vector3(at.x, -1.2f, at.y) + d, 6 + k % 3 * 2, 2, k), 1.3f, .6f, Morta, false, 160 + k); k++;
+            }
             // The stone path: flat stones along it.
             for (float x = -10; x < 46; x += 2.6f) Pirata(holder, "rocks-sand-a", new Vector2(x, (float)(random.NextDouble() - .5) * 3.5f), .4f, (float)random.NextDouble() * 360, false, .3f);
             // High tide: water over the path and a wall the hero cannot cross (the game removes it when the tide is down).
@@ -606,15 +650,27 @@ namespace ForjaDasMares.Networking.Editor
             var parede = mare.AddComponent<BoxCollider>(); mare.transform.position = new Vector3(-6, 1, 0); parede.size = new Vector3(2, 6, 20); mare.layer = 2;
             var agua = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.DestroyImmediate(agua.GetComponent<Collider>()); agua.name = "AguaDaMare"; agua.transform.SetParent(mare.transform, false);
             agua.transform.position = new Vector3(18, .5f, 0); agua.transform.localScale = new Vector3(60, .1f, 16);
-            agua.GetComponent<Renderer>().sharedMaterial = Mat("MareAlta", new Color(.25f, .45f, .6f), .95f);
+            agua.GetComponent<Renderer>().sharedMaterial = Mat("MareAlta", new Color(.14f, .06f, .2f), .95f);
+            // 09/12 "Raízes fechadas": a wall of Breu roots across the path (goes away with the rest of MareAlta).
+            // dense: two rows of thick roots crossing each other, so it reads as a wall (09/12, second pass)
+            for (int i = 0; i < 14; i++)
+            {
+                float z0 = -10 + (i % 7) * 3f, x0 = i < 7 ? -6.5f : -4.5f; var a = new Vector3(x0, Chao(new Vector2(x0, z0)) - .5f, z0); var b = new Vector3(x0 + (i % 2 == 0 ? 1.5f : -1.5f), Chao(new Vector2(x0, z0 + 4.5f)) - .5f, z0 + 4.5f);
+                Raizes.Raiz(mare.transform, "RaizFechada", Raizes.PontosDoArco(a, b, 2.5f + i % 4 * .8f, i % 2 == 0 ? 1.2f : -1.2f, i), .85f, .35f, RaizesNaCena.Mat("Cemiterio", "RaizDoBreu", Raizes.Breu, .7f, new Color(.25f, .05f, .4f)), false, 180 + i);
+            }
             // The islet: the lighthouse (solid), overturned hulls (cover), big rocks (cover), chain anchors (stones).
-            var torre = Pirata(holder, "tower-complete-large", CemiterioDeNavios.Farol, 15f, 200, true);
-            if (torre != null) torre.name = "Farol";
+            // 09/12: the Raiz Oca in the middle of the islet (the game lights the fruit at the top and turns its beam)
+            var torre = RaizOca(raizes, CemiterioDeNavios.Farol, 15f, 2.4f, Morta);
+            torre.name = "Farol";
             foreach (var c in CemiterioDeNavios.Cascos)
             {
-                var b = Pirata(holder, "boat-row-large", c, 1.6f, (float)random.NextDouble() * 360, false);
-                if (b == null) continue;
-                b.transform.Rotate(0, 0, 180, Space.Self); var bb = Caixa(b); b.transform.position += Vector3.up * (Chao(c) - bb.min.y + .9f);
+                // 09/12: two roots crossing over the spot make a low root dome (you hide under it)
+                var cc = new Vector3(c.x, Chao(c), c.y); float g = (float)random.NextDouble() * 90;
+                for (int j = 0; j < 2; j++)
+                {
+                    var d = Quaternion.Euler(0, g + j * 90, 0) * Vector3.forward * 2.4f;
+                    Raizes.Raiz(raizes, "ArcoDeAbrigo", Raizes.PontosDoArco(cc - d, cc + d, 2.9f, 0, j), .55f, .4f, Casca, false, 200 + j);
+                }
                 // Cover: a low solid roof the beam cannot pass (you stand under it; its edges block from the lamp).
                 var teto = new GameObject("CascoCobertura"); teto.transform.SetParent(holder, false); teto.layer = 9;
                 teto.transform.position = new Vector3(c.x, Chao(c) + 2.3f, c.y); var tc = teto.AddComponent<BoxCollider>(); tc.size = new Vector3(3.6f, .3f, 3.6f);
@@ -623,7 +679,7 @@ namespace ForjaDasMares.Networking.Editor
                 Pirata(holder, "rocks-c", at, 3f, (float)random.NextDouble() * 360, true);
             foreach (var c in CemiterioDeNavios.Correntes)
                 Peca(holder, PrimitiveType.Cylinder, new Vector3(c.x, Chao(c) + .2f, c.y), new Vector3(1.4f, .2f, 1.4f), Vector3.zero, Mat("PedraDaCorrente", new Color(.35f, .33f, .32f), .1f));
-            Placa(holder, new Vector2(-100, 8), 270, "CEMITÉRIO DE NAVIOS\nfarol · leste");
+            Placa(holder, new Vector2(-100, 8), 270, "O EMARANHADO\nRaiz Oca · leste");
         }
 
         sealed class Lista
@@ -653,10 +709,10 @@ namespace ForjaDasMares.Networking.Editor
         {
             var l = new Lista
             {
-                marujo = VarianteDe("Enemies/guarda-mare", "marujo-afogado", "Marujo Afogado", 90, .9f, new Color(.35f, .6f, .6f)),
+                marujo = VarianteDe("Enemies/guarda-mare", "marujo-afogado", "Enraizado", 90, .9f, new Color(.45f, .34f, .22f)),
                 raspador = Inimigo("Enemies/raspador"), vigia = Inimigo("Enemies/vigia-sombrio"), guarda = Inimigo("Enemies/guarda-mare"),
                 // The Faroleiro: a grey giant (a copy of the Custódio, the boss pattern), the end of Act 1.
-                faroleiro = VarianteDe("Enemies/custodio", "faroleiro", "O Faroleiro", 1500, .8f, new Color(.62f, .62f, .6f), "Cemiterio"),
+                faroleiro = VarianteDe("Enemies/custodio", "faroleiro", "Bento, o Enraizado", 1500, .8f, new Color(.5f, .44f, .36f), "Cemiterio"),
             };
             foreach (var d in new[] { l.marujo, l.raspador, l.vigia, l.guarda }) if (d != null && d.poolCapacity < 10) { d.poolCapacity = 10; EditorUtility.SetDirty(d); }
             if (l.faroleiro != null) { l.faroleiro.poolCapacity = 1; l.faroleiro.agentTypeId = 0; EditorUtility.SetDirty(l.faroleiro); }

@@ -201,18 +201,11 @@ namespace ForjaDasMares.Networking
             {
                 int k = i; var at = Chao(new Vector3(CemiterioDeNavios.Correntes[i].x, 0, CemiterioDeNavios.Correntes[i].y));
                 var go = new GameObject("Corrente" + i); go.transform.position = at;
-                var poste = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(poste.GetComponent<Collider>()); poste.transform.SetParent(go.transform, false);
-                poste.transform.localPosition = Vector3.up * .9f; poste.transform.localScale = new Vector3(.5f, .9f, .5f);
-                var pm = new Material(Shader.Find("Universal Render Pipeline/Lit")); pm.SetColor("_BaseColor", new Color(.25f, .23f, .22f)); pm.EnableKeyword("_EMISSION"); pm.SetColor("_EmissionColor", Color.black);
-                poste.GetComponent<Renderer>().sharedMaterial = pm;
-                var dir = (new Vector3(CemiterioDeNavios.Farol.x, at.y, CemiterioDeNavios.Farol.y) - at); var len = dir.magnitude * .55f;
-                for (int e = 0; e < 8; e++)
-                {
-                    var elo = GameObject.CreatePrimitive(PrimitiveType.Capsule); Destroy(elo.GetComponent<Collider>()); elo.transform.SetParent(go.transform, false);
-                    elo.transform.position = at + Vector3.up * (1.6f + e * .35f) + dir.normalized * (e + 1) * (len / 8);
-                    elo.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(90, e % 2 * 90, 0); elo.transform.localScale = new Vector3(.18f, .3f, .18f);
-                    elo.GetComponent<Renderer>().sharedMaterial = pm;
-                }
+                // 09/12: a thick dark root from the ground up toward the Raiz Oca, where it holds the bell
+                var pm = Raizes.Material(new Color(.22f, .17f, .13f), .2f, Color.black);
+                var dir = (new Vector3(CemiterioDeNavios.Farol.x, at.y, CemiterioDeNavios.Farol.y) - at); var len = dir.magnitude * .55f; var fr = dir.normalized;
+                var raiz = Raizes.Raiz(go.transform, "RaizDoSino", new List<Vector3> { Vector3.down * .6f, Vector3.up * 1.2f + fr * .6f, Vector3.up * 2.6f + fr * len * .45f, Vector3.up * 4.4f + fr * len }, .5f, .18f, pm, false, 400 + i);
+                raiz.transform.localPosition = Vector3.zero;
                 var col = go.AddComponent<CapsuleCollider>(); col.radius = .8f; col.height = 2.4f; col.center = Vector3.up * 1.2f; WorldClickTarget.Atravessavel(col);
                 var t = go.AddComponent<WorldClickTarget>(); t.Configure("Partir a raiz", 3f);
                 t.Interacting += actor => { if (Heroi(actor)) QuebrarCorrente(k); };
@@ -292,6 +285,7 @@ namespace ForjaDasMares.Networking
                 if (correntes[i] != null && !quebrada[i])
                 {
                     var r = correntes[i].GetComponentInChildren<Renderer>(); if (r == null) continue;
+                    r.transform.localScale = Vector3.one * (Time.time < janelaCorrentes ? 1 + Mathf.Sin(Time.time * 12) * .04f : 1); // throbs while it can be broken
                     r.sharedMaterial.SetColor("_EmissionColor", Time.time < janelaCorrentes ? Luz * (2 + Mathf.Sin(Time.time * 10)) : Color.black);
                 }
 
@@ -326,15 +320,27 @@ namespace ForjaDasMares.Networking
             foreach (var c in CemiterioDeNavios.Cascos) if (Vector2.Distance(p, c) < 2.6f) return true;
             return false;
         }
+        static Material vivaMat, discoMat;
         void Circulos()
         {
             var lista = new List<Vector2>(CemiterioDeNavios.Sal);
             for (int i = 0; i < 3 && lista.Count > 0; i++)
             {
                 int k = Random.Range(0, lista.Count); var at = Chao(new Vector3(lista[k].x, 0, lista[k].y)); lista.RemoveAt(k);
-                var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(c.GetComponent<Collider>()); c.name = "CirculoDeSal";
-                c.transform.position = at + Vector3.up * .05f; c.transform.localScale = new Vector3(5, .03f, 5);
-                var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); m.SetColor("_BaseColor", new Color(.95f, .95f, .9f)); c.GetComponent<Renderer>().sharedMaterial = m;
+                // 09/12: a circle of living root (green, glowing) sprouting from the ground, with a soft green glow inside
+                var c = new GameObject("CirculoDeRaiz"); c.transform.position = at;
+                if (vivaMat == null) vivaMat = Raizes.Material(Raizes.Viva, .3f, new Color(.25f, .8f, .2f));
+                Raizes.Raiz(c.transform, "Anel", Raizes.Anel(Vector3.zero, 2.4f), .22f, .22f, vivaMat, false, k);
+                var brilho = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(brilho.GetComponent<Collider>()); brilho.transform.SetParent(c.transform, false);
+                brilho.transform.localPosition = Vector3.up * .04f; brilho.transform.localScale = new Vector3(4.6f, .01f, 4.6f);
+                if (discoMat == null)
+                {
+                    discoMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                    discoMat.SetFloat("_Surface", 1); discoMat.SetOverrideTag("RenderType", "Transparent"); discoMat.renderQueue = 3000;
+                    discoMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); discoMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One); discoMat.SetInt("_ZWrite", 0);
+                    discoMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); discoMat.SetColor("_BaseColor", new Color(.4f, 1f, .35f, .28f));
+                }
+                brilho.GetComponent<Renderer>().sharedMaterial = discoMat; brilho.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 circulos.Add(c);
             }
             AvisoNaTela.Mostrar("Ele ergue os braços. Círculos de raiz viva no chão... ou debaixo de um arco de raiz!", 3);

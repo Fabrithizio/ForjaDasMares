@@ -228,7 +228,7 @@ namespace ForjaDasMares
                 if (won) { target.forgeLevel = level + 1; target.sorteDaForja = 0; }
                 else if (stores) target.sorteDaForja = Mathf.Min(ForgeRules.MaxStoredLuck, target.sorteDaForja + 1);
                 if (evolved != null) target.definitionId = evolved.itemId;
-                else if (drops && !sealUsed) target.forgeLevel = ForgeRules.AfterFailure(level);
+                else if (drops && !sealUsed) { target.forgeLevel = ForgeRules.AfterFailure(level); target.definitionId = VersaoDoNivel(target.definitionId, target.forgeLevel); } // 09/12: falling below +8 brings back the first look
             }, message);
             success = saved && won;
             return saved;
@@ -400,7 +400,8 @@ namespace ForjaDasMares
                     if (soEquipados && !worn.Contains(it.instanceId)) continue;
                     var def = catalog.Find(it.definitionId); if (def == null) continue;
                     mexidos++;
-                    if (forja >= 0) it.forgeLevel = Mathf.Clamp(forja, 0, ForgeRules.MaxLevel);
+                    // 09/12/2026: a weapon with versions (Bumerangue do Coração Nv 1/2/3) takes the version of its new level, like in the Forge
+                    if (forja >= 0) { it.forgeLevel = Mathf.Clamp(forja, 0, ForgeRules.MaxLevel); it.definitionId = VersaoDoNivel(it.definitionId, it.forgeLevel); }
                     if (raridade >= 0 && !def.unique) it.rarity = (ItemRarity)Mathf.Clamp(raridade, 0, 4);
                     if (nivelDoHeroi) it.nivel = nivel;
                     if (perfeito && !def.unique)

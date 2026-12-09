@@ -18,7 +18,10 @@ namespace ForjaDasMares.Networking.Editor
         const string Data = "Assets/ForjaDasMares/Data/World/Areas/";
         const string Art = "Assets/ForjaDasMares/Art/";
         const float Outer = 200, Ground = 16, Height = 56;
-        static Terrain terrain;
+        static Terrain terrain; static Transform raizes;
+        static float ChaoXZ(float x, float z) => Chao(new Vector2(x, z));
+        static Material Casca => RaizesNaCena.Casca("Costa");
+        static Material Morta => RaizesNaCena.Morta("Costa");
 
         [MenuItem("Forja/Mundo/Montar a Costa dos Naufrágios")]
         public static void Montar()
@@ -34,11 +37,13 @@ namespace ForjaDasMares.Networking.Editor
             if (!KitDeNatureza.Garantir()) Debug.LogWarning("COSTA: sem o kit de natureza; uso a vegetação antiga.");
 
             Terreno(root);
+            raizes = new GameObject("Raizes").transform; raizes.SetParent(root, false);
             Limites(root);
             Ferrovia(root);
             Vegetacao(root, random);
             Pedras(root, random);
             Cantos(root, random);
+            RaizesNaCena.Juntar(raizes, "Costa");
             var world = Object.FindFirstObjectByType<RegionalWorld>();
             Regiao(world, inimigos);
             Luz();
@@ -224,7 +229,7 @@ namespace ForjaDasMares.Networking.Editor
             mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
             var agua = new GameObject("Rio", typeof(MeshFilter), typeof(MeshRenderer)); agua.transform.SetParent(holder, false);
             agua.GetComponent<MeshFilter>().sharedMesh = Salvar(mesh);
-            var mat = Mat("Mar", new Color(.25f, .5f, .66f), .92f); var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");
+            var mat = Mat("Mar", new Color(.16f, .2f, .14f), .88f); var ripples = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ForjaDasMares/Data/World/Town/AguaRio.png");  // 09/12: the charco's dark still water
             if (ripples != null) { mat.SetTexture("_BaseMap", ripples); EditorUtility.SetDirty(mat); }
             agua.GetComponent<MeshRenderer>().sharedMaterial = mat; agua.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -495,7 +500,7 @@ namespace ForjaDasMares.Networking.Editor
             bool kit = KitDeNatureza.Pronto;
             var miudas = kit ? KitDeNatureza.Grupo(KitDeNatureza.Miudas) : VegetacaoInstaller.Load("Gramas");
             var secas = kit ? KitDeNatureza.Grupo(new[] { "DeadTree_1", "DeadTree_2", "DeadTree_3" }) : VegetacaoInstaller.Load("Arvores");
-            var palmas = new[] { Load("KitPirata/palm-bend.fbx"), Load("KitPirata/palm-straight.fbx") }.Where(x => x != null).ToArray();
+            var palmas = kit ? KitDeNatureza.Grupo(new[] { "TwistedTree_1", "TwistedTree_2" }) : secas; // twisted trees on stilt roots
             var holder = new GameObject("Vegetacao").transform; holder.SetParent(parent, false);
             int trees = 0, plants = 0;
             for (int i = 0; i < 50; i++)
@@ -503,7 +508,9 @@ namespace ForjaDasMares.Networking.Editor
                 var p = new Vector2((float)(random.NextDouble() * 250 - 130), (float)(random.NextDouble() * 70 - 10));
                 if (!Livre(p, 5, 4) || CostaDosNaufragios.Cantos.Any(c => Vector2.Distance(p, c.centro) < c.raio + 2)) continue;
                 var lista = random.NextDouble() < .6f && palmas.Length > 0 ? palmas : secas;
-                if (lista.Length > 0 && Arvore(holder, Um(random, lista), p, 4.5f + (float)random.NextDouble() * 2, random) != null) trees++;
+                if (lista.Length == 0) continue;
+                var t = Arvore(holder, Um(random, lista), p, 4.5f + (float)random.NextDouble() * 2, random);
+                if (t != null) { if (lista == palmas) RaizesNaCena.NasEscoras(t, 1.1f, ChaoXZ, Casca, raizes, i * 5 + 3); trees++; }
             }
             var miudasHolder = new GameObject("Miudezas").transform; miudasHolder.SetParent(holder, false);
             for (int i = 0; i < 220 && miudas.Length > 0; i++)
@@ -603,11 +610,12 @@ namespace ForjaDasMares.Networking.Editor
 
             // Barcos Virados: rowing boats upside down on the sand (good cover).
             var barcos = Centro("Arcos de Raiz");
-            for (int i = 0; i < 4; i++)
+            // 09/12: Arcos de Raiz — low roots arching out of the mud (good cover).
+            for (int i = 0; i < 5; i++)
             {
-                var p = barcos + Rand(random, 8);
-                var b = Pirata(holder, i % 2 == 0 ? "boat-row-large" : "boat-row-small", p, 1.2f, (float)random.NextDouble() * 360, true);
-                if (b != null) { b.transform.Rotate(0, 0, 180, Space.Self); var bb = Caixa(b); b.transform.position += Vector3.up * (Chao(p) - bb.min.y - .1f); }
+                var p = barcos + Rand(random, 8); var d = Quaternion.Euler(0, (float)random.NextDouble() * 180, 0) * Vector3.forward * (2.4f + (float)random.NextDouble());
+                var c = new Vector3(p.x, Chao(p), p.y);
+                Raizes.Raiz(raizes, "ArcoDeRaiz", Raizes.PontosDoArco(c - d, c + d, 2.2f + (float)random.NextDouble(), (float)random.NextDouble() - .5f, i), .62f, .4f, Casca, true, 10 + i);
             }
             // Ossos na Areia: big bones and skulls.
             var ossos = Centro("Ossos na Lama");
@@ -615,8 +623,14 @@ namespace ForjaDasMares.Networking.Editor
             for (int i = 0; i < 4; i++) Por(holder, Load("KitPirataQ/Environment_Skulls.fbx"), ossos + Rand(random, 8), .8f, (float)random.NextDouble() * 360, false);
             // Destroços: wrecked hulls, masts, crates and barrels spilled.
             var destr = Centro("Raízes Afogadas");
-            Pirata(holder, "ship-wreck", destr + new Vector2(-4, -6), 5f, 120, true, .6f);
-            var mastro = Pirata(holder, "mast", destr + new Vector2(6, 4), 5f, 0, false); if (mastro != null) mastro.transform.Rotate(70, 30, 0);
+            // 09/12: Raízes Afogadas — a tangle of thick roots half sunk in the mud.
+            for (int i = 0; i < 6; i++)
+            {
+                var a = destr + Rand(random, 9); var b = destr + Rand(random, 9); if (Vector2.Distance(a, b) < 6) b = a + (b - a).normalized * 8 + Vector2.one;
+                var pa = new Vector3(a.x, Chao(a) - 1.2f, a.y); var pb = new Vector3(b.x, Chao(b) - 1f, b.y);
+                var meio = Vector3.Lerp(pa, pb, .5f) + Vector3.up * (1.4f + (float)random.NextDouble() * 1.2f);
+                Raizes.Raiz(raizes, "RaizAfogada", new List<Vector3> { pa, Vector3.Lerp(pa, meio, .6f), meio, Vector3.Lerp(meio, pb, .5f) + Vector3.up * .3f, pb }, .7f + (float)random.NextDouble() * .3f, .3f, Casca, true, 20 + i);
+            }
             for (int i = 0; i < 8; i++) { var p = destr + Rand(random, 10); if (Livre(p, 2)) Por(holder, random.NextDouble() < .5 ? caixa : barril, p, .8f, (float)random.NextDouble() * 360, true); }
             // Gruta da Maré: a dark mouth in the cliff.
             var gruta = Centro("Toca do Breu");
@@ -629,11 +643,19 @@ namespace ForjaDasMares.Networking.Editor
             // Navio Grande: the great ship thrown on the beach, tilted; the captain stands in front of it.
             var navio = Centro("Tronco Caído");
             // The ship sits behind the arena (west), so the corner and the captain stay reachable.
-            var grande = Por(holder, Load("KitPirataQ/Ship_Large.fbx"), navio + new Vector2(-22, -2), 13f, 70, true, 1.2f);
-            if (grande != null) grande.transform.Rotate(0, 0, 14, Space.Self);
-            Pirata(holder, "ship-ghost", new Vector2(-60, -70), 9f, 30, false);
-            Por(holder, Load("KitPirataQ/Prop_Anchor.fbx"), navio + new Vector2(10, 6), 2.2f, 40, true);
-            Placa(holder, new Vector2(104, 48), 200, "COSTA DOS NAUFRÁGIOS\nnão entre na água");
+            // 09/12: Tronco Caído — a giant fallen trunk behind the arena (west), its root ball torn out of the mud.
+            var pe = new Vector3(navio.x - 36, Chao(navio + new Vector2(-36, -8)) + 1.2f, navio.y - 8);
+            var copa = new Vector3(navio.x - 10, Chao(navio + new Vector2(-10, 4)) + .8f, navio.y + 4);
+            Raizes.Raiz(raizes, "TroncoCaido", new List<Vector3> { pe, Vector3.Lerp(pe, copa, .35f) + Vector3.up * .9f, Vector3.Lerp(pe, copa, .7f) + Vector3.up * .5f, copa }, 2.6f, 1.6f, Casca, true, 33);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i / 9f * Mathf.PI * 2; var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a) * .8f, Mathf.Sin(a * 1.3f) * .7f).normalized;
+                var fim = pe + new Vector3(-Mathf.Abs(dir.x) * 2 - 2, dir.y * 5 + 1, dir.z * 6);
+                Raizes.Raiz(raizes, "BolaDeRaiz", new List<Vector3> { pe, Vector3.Lerp(pe, fim, .5f) + Vector3.up * .8f, fim }, .9f, .15f, Casca, false, 50 + i);
+            }
+            // a dead tree out in the charco, far away
+            Raizes.Raiz(raizes, "RaizMortaAoLonge", Raizes.PontosDoArco(new Vector3(-66, -1, -64), new Vector3(-54, -1, -76), 9f, 2, 9), 1.2f, .6f, Morta, false, 61);
+            Placa(holder, new Vector2(104, 48), 200, "CHARCO DAS RAÍZES AFOGADAS\nnão entre no Breu");
         }
 
         sealed class Lista
@@ -663,10 +685,10 @@ namespace ForjaDasMares.Networking.Editor
         {
             var l = new Lista
             {
-                marujo = VarianteDe("Enemies/guarda-mare", "marujo-afogado", "Marujo Afogado", 90, .9f, new Color(.35f, .6f, .6f)),
+                marujo = VarianteDe("Enemies/guarda-mare", "marujo-afogado", "Enraizado", 90, .9f, new Color(.45f, .34f, .22f)),
                 raspador = Inimigo("Enemies/raspador"), vigia = Inimigo("Enemies/vigia-sombrio"), guarda = Inimigo("Enemies/guarda-mare"),
                 // The Capitão Afogado, back from the Poço and stronger (he holds the tide).
-                capitao = VarianteDe("Inimigos/CapitaoAfogado", "capitao-da-mare", "Capitão Afogado", 760, 1f, new Color(.3f, .45f, .55f)),
+                capitao = VarianteDe("Inimigos/CapitaoAfogado", "capitao-da-mare", "Capataz Enraizado", 760, 1f, new Color(.38f, .28f, .18f)),
             };
             foreach (var d in new[] { l.marujo, l.raspador, l.vigia, l.guarda }) if (d != null && d.poolCapacity < 8) { d.poolCapacity = 8; EditorUtility.SetDirty(d); }
             if (l.capitao != null) { l.capitao.poolCapacity = 1; l.capitao.agentTypeId = 0; EditorUtility.SetDirty(l.capitao); }

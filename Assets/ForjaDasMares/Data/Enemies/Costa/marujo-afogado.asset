@@ -46,4 +46,4 @@ MonoBehaviour:
   rewardTheme: -1
   miniboss: 0
   feedback: {fileID: 11400000, guid: 9a14bf6cbbcc692468af031fb7d58b26, type: 2}
-  color: {r: 0.35, g: 0.6, b: 0.6, a: 1}
+  color: {r: 0.45, g: 0.34, b: 0.22, a: 1}

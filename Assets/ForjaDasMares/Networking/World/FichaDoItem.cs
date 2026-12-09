@@ -143,6 +143,14 @@ namespace ForjaDasMares.Networking
 
             string super = MecanicasDeArma.NomeDaSuper(d);
             if (!string.IsNullOrEmpty(super)) { var s = Texto("Super · " + super, 14, y + 2, Largura - 28, 20, new Color(.91f, .69f, .29f), 14); s.fontStyle = FontStyle.Bold; y += 26; }
+            // 09/12/2026: the style's own advantage (JeitoDaArma), the same one shown on the first choice
+            if (d.slot == EquipmentSlot.MainHand && d.attacks != null && d.attacks.Length > 0 && d.attacks[0] != null)
+            {
+                bool longe = d.attacks[0].shape == AttackShape.Projectile;
+                var v = Texto("Vantagem · " + (longe ? JeitoDaArma.LongeNome + "  <color=#cfe7c8>" + JeitoDaArma.LongeTexto : JeitoDaArma.PertoNome + "  <color=#cfe7c8>" + JeitoDaArma.PertoTexto) + "</color>",
+                    14, y + 2, Largura - 28, 20, new Color(.62f, .9f, .55f), 13);
+                v.fontStyle = FontStyle.Bold; y += 24;
+            }
             y = Paragrafo((d.unique ? "Única: os atributos sobem com a Forja, até o máximo no +12. "
                                     : "") + "Refine no Téo para subir cada atributo até +" + Atributos.MaxRefino + "."
                           + "\nDesmontar: " + Atributos.CristaisDoItem(d, item) + " cristais de refino", y + 4, new Color(.49f, .56f, .58f), 12);
