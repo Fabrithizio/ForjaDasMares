@@ -112,6 +112,11 @@ namespace ForjaDasMares
         public float GeloRestante => Mathf.Max(0, frostUntil - Now);
         public float RouboRestante => Mathf.Max(Mathf.Max(0, stealUntil - Now), Mathf.Max(0, roubaUntil - Now));
         public float EspinhosRestante => Mathf.Max(0, espinhosUntil - Now);
+        // what a buff carries (to send it to another player: MundoCompartilhado)
+        public float VelocidadeMult => velMult;
+        public float BloqueioReflexo => blockReflect;
+        public float GeloLentidao => 1 - frostSlow;
+        public bool EscudoEstoura => shieldBurst;
         // Clears every status at once (the dummy's reset).
         public void Limpar()
         {

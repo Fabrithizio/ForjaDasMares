@@ -44,8 +44,12 @@ namespace ForjaDasMares
         {for(int i=0;i<actors.Length;i++)if(slots[i]==data&&!actors[i].IsSpawned)return true;return false;}
         public bool ThreatNear(Vector3 point,float radius)
         {foreach(var actor in actors)if(actor.gameObject.activeInHierarchy&&actor.Health.IsAlive&&(actor.transform.position-point).sqrMagnitude<radius*radius)return true;return false;}
+        // 10/12/2026 (multiplayer): when another player owns this area, this phone only draws his creatures (replicas)
+        // and never spawns its own (MundoCompartilhado).
+        public bool SomenteReplica { get; set; }
         public EnemyActor TrySpawn(EnemyDefinition data, Vector3 desired, EnemyActor summoner = null)
         {
+            if (SomenteReplica) return null;
             if (ActiveCount >= limit || data == null || !HasLivingPlayers) return null;
             var filter = new NavMeshQueryFilter { agentTypeID = data.agentTypeId, areaMask = NavMesh.AllAreas };
             for (int attempt = 0; attempt < 12; attempt++)

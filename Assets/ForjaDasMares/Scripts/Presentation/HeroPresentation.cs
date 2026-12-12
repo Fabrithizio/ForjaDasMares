@@ -18,7 +18,9 @@ namespace ForjaDasMares
         bool hasPosition;
         public EquipmentDefinition EquippedWeapon {get;private set;}
         // The weapon's own mechanic (passive...) of the hero played here; none for other players' copies.
-        public MecanicaDeArma Mecanica=>ReplicaMode||combat==null?null:combat.Mecanica;
+        // Another player's body (ReplicaMode): his weapon's look follows the copy that replays his Super (JogadorRemoto).
+        public HeroCombat FantocheDaSuper { get; set; }
+        public MecanicaDeArma Mecanica=>ReplicaMode?(FantocheDaSuper!=null?FantocheDaSuper.Mecanica:null):combat==null?null:combat.Mecanica;
         public int WallMask=>combat!=null?combat.WallMask:0;
         public float ActionProgress=>ReplicaMode?replicaAnimation:State==HeroState.Dodge?(motor.IsDodging?motor.DodgeProgress:1):State==HeroState.Hit?Mathf.Clamp01(1-hitTime/.2f):combat.NormalizedTime;
         void Start(){if(ReplicaMode)return; // another player's copy has no roster/combat (09/12 fix)

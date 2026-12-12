@@ -278,13 +278,14 @@ namespace ForjaDasMares.Networking
             {
                 var h = Achar("Interact"); if (h == null) return;
                 dica = h.GetComponent<Text>();
-                faixaUsar = RusticHudTheme.Rect(h.parent, "FaixaInteracao", new Vector2(.5f, 0), new Vector2(0, Cel ? 78 : 132), new Vector2(470, 50));
+                // 11/12 (Fabricio: "tamanho desse F" — far too big): a small strip
+                faixaUsar = RusticHudTheme.Rect(h.parent, "FaixaInteracao", new Vector2(.5f, 0), new Vector2(0, Cel ? 78 : 132), new Vector2(250, 26));
                 faixaUsar.pivot = new Vector2(.5f, 0);
                 faixaUsar.SetSiblingIndex(h.GetSiblingIndex());
-                if (HudMadeira.Peca(faixaUsar, "PC06_FaixaInteracao", new Vector4(170, 30, 60, 30), .27f) == null) { Destroy(faixaUsar.gameObject); faixaUsar = null; return; }
-                HudMadeira.Figura(faixaUsar, "Icone", "ICO_Interagir", new Vector2(0, .5f), new Vector2(6, 0), new Vector2(38, 38));
-                var hr = (RectTransform)h; hr.anchoredPosition = new Vector2(16, Cel ? 85 : 139); hr.sizeDelta = new Vector2(400, 35);
-                if (dica != null) { dica.color = new Color(1f, .9f, .66f); dica.fontSize = 17; if (dica.GetComponent<Shadow>() == null) dica.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, .8f); }
+                if (HudMadeira.Peca(faixaUsar, "PC06_FaixaInteracao", new Vector4(170, 30, 60, 30), .12f) == null) { Destroy(faixaUsar.gameObject); faixaUsar = null; return; }
+                HudMadeira.Figura(faixaUsar, "Icone", "ICO_Interagir", new Vector2(0, .5f), new Vector2(3, 0), new Vector2(20, 20));
+                var hr = (RectTransform)h; hr.anchoredPosition = new Vector2(10, Cel ? 80 : 134); hr.sizeDelta = new Vector2(210, 22);
+                if (dica != null) { dica.color = new Color(1f, .9f, .66f); dica.fontSize = 11; if (dica.GetComponent<Shadow>() == null) dica.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, .8f); }
             }
         }
 
@@ -294,17 +295,17 @@ namespace ForjaDasMares.Networking
             var u = Achar("Usar"); if (u == null || Feito(u, "Madeira")) return;
             Marca(u, "Madeira"); Apagar(u);
             Por(u, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 132));
-            u.sizeDelta = new Vector2(470, 50);
+            u.sizeDelta = new Vector2(250, 26);
             var f = RusticHudTheme.Rect(u, "Faixa", Vector2.zero, Vector2.zero, Vector2.zero);
             f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; f.SetAsFirstSibling();
-            HudMadeira.Peca(f, "PC06_FaixaInteracao", new Vector4(170, 30, 60, 30), .27f);
-            HudMadeira.Figura(u, "Icone", "ICO_Interagir", new Vector2(0, .5f), new Vector2(6, 0), new Vector2(38, 38));
+            HudMadeira.Peca(f, "PC06_FaixaInteracao", new Vector4(170, 30, 60, 30), .12f);
+            HudMadeira.Figura(u, "Icone", "ICO_Interagir", new Vector2(0, .5f), new Vector2(3, 0), new Vector2(20, 20));
             var t = u.GetComponentInChildren<Text>();
             if (t != null)
             {
                 t.transform.SetAsLastSibling();
-                var tr = t.rectTransform; tr.anchorMin = tr.anchorMax = tr.pivot = new Vector2(.5f, .5f); tr.anchoredPosition = new Vector2(16, 0); tr.sizeDelta = new Vector2(400, 35);
-                t.color = new Color(1f, .9f, .66f); t.fontSize = 17; t.alignment = TextAnchor.MiddleCenter;
+                var tr = t.rectTransform; tr.anchorMin = tr.anchorMax = tr.pivot = new Vector2(.5f, .5f); tr.anchoredPosition = new Vector2(10, 0); tr.sizeDelta = new Vector2(210, 22);
+                t.color = new Color(1f, .9f, .66f); t.fontSize = 11; t.resizeTextForBestFit = true; t.resizeTextMinSize = 8; t.resizeTextMaxSize = 11; t.alignment = TextAnchor.MiddleCenter;
                 if (t.GetComponent<Shadow>() == null) t.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, .8f);
             }
         }
@@ -348,16 +349,19 @@ namespace ForjaDasMares.Networking
                 Linha("RegionalSettingsButton", new Vector2(ColA, Linha1), "ICO_Ajustes", "Ajustes", "");
                 Linha("OpenJournal", new Vector2(ColB, Linha1), "ICO_Diario", "Diário", "");
                 Linha("RegionalInventoryButton", new Vector2(ColC, Linha1), "ICO_Mochila", "Mochila", "");
-                Linha("BotaoRede", new Vector2(ColC - 64, Linha1), null, "Jogar junto", ""); // 09/12: rooms / PvP (PainelDeRede)
-                Linha("BotaoConversa", new Vector2(ColC, Linha2), null, "Conversa", ""); // 09/12: chat (PainelSocial), only in a room
+                Linha("BotaoRede", new Vector2(ColC, Linha2), "ICO_Social", "Social", ""); // 11/12: next to Montar/Voltar
+                Linha("BotaoConversa", new Vector2(ColC - 64, Linha1), "ICO_Conversa", "Conversa", ""); // the folded chat
+                Linha("BotaoCorreio", new Vector2(ColC - 64, Linha2), "ICO_Correio", "Correio", ""); // 10/12: mail (PainelDoCorreio)
                 return;
             }
             Linha("RegionalInventoryButton", 3, "ICO_Mochila", "Mochila", Teclas.Nome("mochila"));
             Linha("OpenJournal", 2, "ICO_Diario", "Diário", "");
             Linha("MapaMundo", 1, "ICO_Mapa", "Mapa", Teclas.Nome("mapa"));
             Linha("RegionalSettingsButton", 0, "ICO_Ajustes", "Ajustes", "Esc");
-            Linha("BotaoRede", 4, null, "Jogar junto", "");
-            Linha("BotaoConversa", 5, null, "Conversa", "Enter");
+            Linha("BotaoCorreio", 4, "ICO_Correio", "Correio", ""); // 10/12: mail (PainelDoCorreio)
+            // 11/12 (Fabricio): Social on the other side, next to Montar and Voltar; the chat is a fixed panel, no button
+            Linha("BotaoRede", new Vector2(18 + 184, 26 + 46), "ICO_Social", "Social", "", Vector2.zero);
+            Linha("BotaoConversa", new Vector2(18 + 256, 26 + 46), "ICO_Conversa", "Conversa", "Enter", Vector2.zero); // 11/12: the folded chat lives here
         }
         void Linha(string nome, int i, string icone, string rotulo, string tecla) => Linha(nome, new Vector2(-44 - 68 * i, 52), icone, rotulo, tecla, new Vector2(1, 0));
         void Linha(string nome, Vector2 pos, string icone, string rotulo, string tecla) => Linha(nome, pos, icone, rotulo, tecla, Vector2.one);
@@ -378,7 +382,7 @@ namespace ForjaDasMares.Networking
             b.sizeDelta = Vector2.one * tam;
             var g = b.GetComponent<RoundedHudGraphic>(); if (g != null) { g.color = new Color(0, 0, 0, 0); g.topColor = g.color; g.border = 0; g.radius = tam / 2; }
             var arte = Fundo(b, "PC08_BotaoRedondo", 1.12f);
-            if (icone == null) return;
+            if (icone == null || HudMadeira.Arte(icone) == null) return;   // no painted icon yet: keep the drawn symbol
             foreach (var hi in b.GetComponentsInChildren<HudIcon>(true)) hi.enabled = false;
             HudMadeira.Figura(b, "Icone", icone, Vector2.one * .5f, Vector2.zero, Vector2.one * tam * .7f);
         }

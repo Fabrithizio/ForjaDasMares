@@ -59,7 +59,10 @@ namespace ForjaDasMares
             byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(envelope, true));
             using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None)) { stream.Write(bytes, 0, bytes.Length); stream.Flush(true); }
             if (File.Exists(Path)) File.Replace(temporary, Path, Path + ".bak"); else File.Move(temporary, Path);
+            try { Salvou?.Invoke(Path, Encoding.UTF8.GetString(bytes)); } catch (Exception e) { Debug.LogWarning("SAVE: aviso de salvamento falhou: " + e.Message); }
         }
+        // 11/12/2026: every save that reached the disk (path, the file's text): a copy goes to the server (MochilaNaNuvem).
+        public static event Action<string, string> Salvou;
         // Items whose definition left the game (old placeholder items removed with Fabricio, 29/11/2026) are taken out
         // of the bag, the deliveries, the expedition and the equipped slots, so an old save still loads.
         // Removed items that became another one: the save keeps the item (same instance, new definition).

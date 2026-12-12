@@ -93,6 +93,18 @@ namespace ForjaDasMares.Networking
                 var g = d.GetComponent<RoundedHudGraphic>(); g.radius = 4;
                 g.color = a.Tomado ? new Color(1f, .3f, .22f) : new Color(.45f, .95f, .45f); g.borderColor = new Color(.05f, .05f, .05f);
             }
+            // 10/12: other players in the same area (multiplayer): bigger blue dot with a gold ring.
+            var rede = RedeDoJogo.Atual;
+            if (rede != null)
+                foreach (var j in rede.Remotos)
+                {
+                    var corpo = j != null ? j.Corpo : null; if (corpo == null) continue;
+                    var p = corpo.position;
+                    var d = Dot(used++); d.gameObject.SetActive(true);
+                    d.anchoredPosition = (new Vector2(p.x, p.z) - center) * ppm; d.sizeDelta = Vector2.one * 11;
+                    var g = d.GetComponent<RoundedHudGraphic>(); g.radius = 5.5f;
+                    g.color = new Color(.3f, .7f, 1f); g.borderColor = RusticHudTheme.Gold;
+                }
             for (int i = used; i < dots.Count; i++) if (dots[i].gameObject.activeSelf) dots[i].gameObject.SetActive(false);
         }
 
@@ -194,7 +206,7 @@ namespace ForjaDasMares.Networking
             if (UnityEngine.AI.NavMesh.SamplePosition(point, out var chao, 8f, UnityEngine.AI.NavMesh.AllAreas)) point = chao.position;
             var controles = world.Hero.GetComponent<ArenaInput>()?.Desktop;
             if (controles == null) return;
-            if (!controles.IrPara(point)) { EfeitosDeHabilidade.Explosao(world.Hero.transform.position + Vector3.up * 2, .4f, new Color(1f, .4f, .3f), 6); return; }
+            if (!controles.IrPara(point)) { EfeitosDeHabilidade.SoAqui(() => EfeitosDeHabilidade.Explosao(world.Hero.transform.position + Vector3.up * 2, .4f, new Color(1f, .4f, .3f), 6)); return; }
             destino = point;
         }
         Vector3? destino;

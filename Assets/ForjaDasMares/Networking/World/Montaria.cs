@@ -11,12 +11,18 @@ namespace ForjaDasMares.Networking
         public const float Velocidade = 10f;
         // Where the saddle is between the hips (0) and the chest (1), and how high the rider's hips sit above that line.
         const float PontoDaSela = -.1f, AlturaDoQuadril = .5f;
-        HeroRoster hero; PlayerMotor motor; Animator wolf; Transform body; HeroModelView view;
+        Transform hero; System.Func<float> velocidade; Animator wolf; Transform body; HeroModelView view;
         Transform hips, chest; float acima; string playing; float smoothSpeed;
 
         public void Configure(HeroRoster owner, GameObject model)
         {
-            hero = owner; motor = owner.GetComponent<PlayerMotor>();
+            var motor = owner.GetComponent<PlayerMotor>();
+            Configure(owner.transform, model, () => motor != null ? motor.PlanarVelocity.magnitude : 0);
+        }
+        // 10/12/2026: also under another player's body (JogadorRemoto), with his speed measured from his messages.
+        public void Configure(Transform owner, GameObject model, System.Func<float> speed)
+        {
+            hero = owner; velocidade = speed;
             wolf = model.GetComponentInChildren<Animator>();
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
             {
@@ -26,8 +32,8 @@ namespace ForjaDasMares.Networking
             // Height of the saddle's top above the back line, measured in the rest pose.
             var rs = model.GetComponentsInChildren<Renderer>();
             float top = .8f;
-            if (rs.Length > 0) { var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); top = (b.max.y - owner.transform.position.y) * .62f; }
-            acima = hips != null && chest != null ? top - (Selim().y - owner.transform.position.y) : top;
+            if (rs.Length > 0) { var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); top = (b.max.y - owner.position.y) * .62f; }
+            acima = hips != null && chest != null ? top - (Selim().y - owner.position.y) : top;
         }
 
         Vector3 Selim() => Vector3.LerpUnclamped(hips.position, chest.position, PontoDaSela);
@@ -47,7 +53,7 @@ namespace ForjaDasMares.Networking
                 else body.localPosition = new Vector3(0, acima - AlturaDoQuadril, 0);
             }
             // Smooth speed and two thresholds, so the wolf does not flicker between walking and running.
-            float speed = motor != null ? motor.PlanarVelocity.magnitude : 0;
+            float speed = velocidade != null ? velocidade() : 0;
             smoothSpeed = Mathf.Lerp(smoothSpeed, speed, 1 - Mathf.Exp(-10 * Time.deltaTime));
             string want = playing == "Run" ? (smoothSpeed > 3.5f ? "Run" : smoothSpeed > .3f ? "Walk" : "Idle")
                                            : (smoothSpeed > 5f ? "Run" : smoothSpeed > .4f ? "Walk" : "Idle");

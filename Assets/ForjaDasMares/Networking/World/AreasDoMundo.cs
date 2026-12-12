@@ -302,8 +302,7 @@ namespace ForjaDasMares.Networking
             var scaler = go.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = .5f;
             go.AddComponent<GraphicRaycaster>();
             // The world map button now sits on the minimap, between − and + (MiniMapa). K still opens it.
-            if (area.cidade) return;
-            StartCoroutine(BotaoVoltar());
+            StartCoroutine(BotaoVoltar());   // 11/12: always there (dimmed in towns, where it does nothing)
         }
         // VOLTAR sits in the same small block as MONTAR, on top (RegionalWorldHud "AcoesTopo").
         System.Collections.IEnumerator BotaoVoltar()
@@ -314,9 +313,14 @@ namespace ForjaDasMares.Networking
             var r = (RectTransform)bloco.transform; r.sizeDelta = new Vector2(r.sizeDelta.x + 118, r.sizeDelta.y);
             var b = RusticHudTheme.Button(r, "Voltar", new Vector2(0, .5f), new Vector2(6, 0), new Vector2(112, 42), UnityEngine.Device.Application.isMobilePlatform ? "VOLTAR" : "VOLTAR · H", Voltar);
             botaoTexto = b.GetComponentInChildren<Text>(); botaoTexto.fontSize = 14;
+            if (area.cidade) b.gameObject.AddComponent<CanvasGroup>().alpha = .45f;
         }
 
-        void Voltar() { if (!voltando && !saindo) StartCoroutine(Voltando()); }
+        void Voltar()
+        {
+            if (area.cidade) { if (world != null && world.Hero != null) TextoFlutuante.Mostrar(world.Hero.transform.position + Vector3.up * 2.4f, "Você já está na cidade", new Color(1f, .85f, .5f)); return; }
+            if (!voltando && !saindo) StartCoroutine(Voltando());
+        }
 
         System.Collections.IEnumerator Voltando()
         {

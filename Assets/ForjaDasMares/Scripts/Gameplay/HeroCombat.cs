@@ -186,8 +186,40 @@ namespace ForjaDasMares
         public void Configure(PlayerMotor player, Health owner, Transform strike, CombatEffectPool effects, int targetMask, int wallMask, int allyMask)
         { motor = player; health = owner; origin = strike; pool = effects; targets = targetMask; geometry = wallMask; allies = allyMask; }
         public void ApplyHero(HeroDefinition hero) { profile = hero; equipmentAttacks = null; weaponAbility=null; legendaryEcho = null; weaponHeavy = weaponSuper = null; mecanica?.Zerar(); mecanica = null; damageMultiplier = attackSpeed = cooldownMultiplier = 1; criticalChance = elementalDamage = 0; twinStrike = false; combo = 0; ResetCombat(); }
+        // ---- 11/12/2026 (multiplayer): the copy on another player's body that only DRAWS his weapon's Super ----
+        // (no target layer: it hits nothing; the damage happened on his phone).
+        bool fantoche;
+        public static event System.Action<HeroCombat> SuperUsada;
+        public static HeroCombat Fantoche(Transform corpo, Health dono, CombatEffectPool efeitos, int paredes)
+        {
+            var go = new GameObject("FantocheDaSuper"); go.SetActive(false);
+            go.transform.SetParent(corpo, false);
+            var c = go.AddComponent<HeroCombat>();
+            c.fantoche = true; c.health = dono; c.origin = go.transform; c.pool = efeitos; c.targets = 0; c.geometry = paredes; c.allies = 0;
+            c.enabled = false; go.SetActive(true);
+            return c;
+        }
+        public void SuperDoOutro(EquipmentDefinition arma, Vector3 direcao)
+        {
+            if (!fantoche || arma == null) return;
+            if (mecanica == null || mecanica.Arma != arma) { mecanica?.Zerar(); mecanica = MecanicasDeArma.Criar(arma); }
+            if (mecanica == null) return;
+            facing = direcao.sqrMagnitude > .0001f ? direcao.normalized : transform.forward; strikeScale = 1; strikeCritical = false;
+            var golpe = arma.superAttack != null ? arma.superAttack : arma.attacks != null && arma.attacks.Length > 0 ? arma.attacks[0] : null;
+            if (golpe == null) return;
+            EfeitosDeHabilidade.DoOutro(() => mecanica.Super(this, golpe));
+        }
+        public void PassoDoOutro(float dt)
+        {
+            if (!fantoche || mecanica == null) return;
+            facing = transform.parent != null ? transform.parent.forward : transform.forward;
+            EfeitosDeHabilidade.DoOutro(() => mecanica.Passo(this, dt));
+        }
+        void OnDestroy() { if (fantoche) mecanica?.Zerar(); }
+
         void Awake()
         {
+            if (fantoche) return;
             if (motor == null || health == null || origin == null || pool == null)
             { Debug.LogError("HeroCombat has incomplete scene references.", this); enabled = false; }
         }
@@ -282,7 +314,13 @@ namespace ForjaDasMares
         }
         public void Simulate(float deltaTime)
         {
-            mecanica?.Passo(this, Mathf.Max(0, deltaTime));
+            if (mecanica != null)
+            {
+                bool daSuper = mecanica.SemCarga;   // while the Super runs, its effects stay here (the others replay it)
+                if (daSuper) EfeitosDeHabilidade.Local++;
+                try { mecanica.Passo(this, Mathf.Max(0, deltaTime)); }
+                finally { if (daSuper) EfeitosDeHabilidade.Local--; }
+            }
             // An ability pressed during another one starts as soon as that one ends.
             if (guardada >= 0 && !(active && special))
             {
@@ -349,7 +387,13 @@ namespace ForjaDasMares
         {
             if(!OriginClear)return;
             // A weapon with its own Super does its own damage (the protection below is the same for every weapon).
-            bool own = mecanica != null && mecanica.Super(this, currentAttack);
+            // 11/12 (multiplayer): the Super's own look is not copied piece by piece; the others replay the whole Super on
+            // your body (SuperDoOutro), so here its effects stay on this phone.
+            bool own;
+            EfeitosDeHabilidade.Local++;
+            try { own = mecanica != null && mecanica.Super(this, currentAttack); }
+            finally { EfeitosDeHabilidade.Local--; }
+            if (own && !fantoche) SuperUsada?.Invoke(this);
             if(!own && currentAttack.shape==AttackShape.Projectile)
             {
                 for(int i=0;i<Mathf.Clamp(currentAttack.projectileCount,1,5);i++)
@@ -360,7 +404,7 @@ namespace ForjaDasMares
             {
                 health.Protect(flow.superProtection,flow.protectionDuration);
                 int count=Physics.OverlapSphereNonAlloc(transform.position,currentAttack.range,nearbyAllies,allies,QueryTriggerInteraction.Ignore);
-                for(int i=0;i<count;i++){var ally=nearbyAllies[i].GetComponentInParent<Health>();if(ally!=null&&ally.Faction==health.Faction&&ally.IsAlive&&!Physics.Linecast(origin.position,ally.transform.position+Vector3.up,geometry,QueryTriggerInteraction.Ignore))ally.Protect(flow.superProtection,flow.protectionDuration);}
+                for(int i=0;i<count;i++){var ally=nearbyAllies[i].GetComponentInParent<Health>();if(ally!=null&&ally.Faction==health.Faction&&!ally.HostilAosJogadores&&ally.IsAlive&&!Physics.Linecast(origin.position,ally.transform.position+Vector3.up,geometry,QueryTriggerInteraction.Ignore))ally.Protect(flow.superProtection,flow.protectionDuration);}
             }
             if(!own) pool.PlaceZone(transform.position,currentAttack.shape==AttackShape.Projectile?2.5f:currentAttack.range,.45f,currentAttack,health,targets,geometry,false);
         }
@@ -389,7 +433,7 @@ namespace ForjaDasMares
                 for (int i = 0; i < count; i++)
                 {
                     Health ally = nearbyAllies[i].GetComponentInParent<Health>();
-                    if (ally != null && ally.Faction == CombatFaction.Player && ally.IsAlive && !Physics.Linecast(origin.position, nearbyAllies[i].bounds.center, geometry))
+                    if (ally != null && ally.Faction == CombatFaction.Player && !ally.HostilAosJogadores && ally.IsAlive && !Physics.Linecast(origin.position, nearbyAllies[i].bounds.center, geometry))
                         ally.Protect(ability.protectionReduction, ability.protectionDuration);
                 }
                 System.Array.Clear(nearbyAllies, 0, count);

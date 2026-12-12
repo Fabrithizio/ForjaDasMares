@@ -251,7 +251,7 @@ namespace ForjaDasMares.Networking
             if (agent.isOnNavMesh) agent.ResetPath();
             Mudar(Estado.Alerta, especie == Especie.Javali ? .8f : .6f);
             Tocar("Idle", .1f);
-            EfeitosDeHabilidade.Explosao(transform.position + Vector3.up * .2f, 1.1f, Roxo, 18);
+            EfeitosDeHabilidade.SoAqui(() => EfeitosDeHabilidade.Explosao(transform.position + Vector3.up * .2f, 1.1f, Roxo, 18));
         }
         void Investir(Vector3 toHero)
         {
@@ -304,7 +304,7 @@ namespace ForjaDasMares.Networking
             for (int i = 0; i < carne; i++) Saque.SoltarRecurso(Recursos.Carne, 1, at);
             Saque.SoltarRecurso(Recursos.Couro, 1, at);
             if (especie == Especie.Cervo && Random.value < .5f) Saque.SoltarRecurso(Recursos.Chifre, 1, at);
-            EfeitosDeHabilidade.Explosao(at + Vector3.up * .5f, 1.4f, Roxo, 30);
+            EfeitosDeHabilidade.SoAqui(() => EfeitosDeHabilidade.Explosao(at + Vector3.up * .5f, 1.4f, Roxo, 30));
             // No death animation yet: it falls on its side and sinks into the ground.
             var start = transform.rotation; var side = start * Quaternion.Euler(0, 0, 90);
             for (float t = 0; t < .5f; t += Time.deltaTime) { transform.rotation = Quaternion.Slerp(start, side, t / .5f); yield return null; }

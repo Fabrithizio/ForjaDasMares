@@ -550,7 +550,7 @@ namespace ForjaDasMares.Networking
         // rest of it); the inner groove holds the Fôlego (blue, the right half). The left half of the inner groove is free for
         // something later. Beside it, the name plate (name, level, life and Fôlego) and the coins under it; the little
         // knob at the bottom left opens the talents. The XP runs in a thin bar at the bottom of the screen.
-        Image vidaArco, folegoArco, superArco; Text moedasTexto, cristaisTexto, nivelTexto; RectTransform xpFill, nivelRect; Text xpTexto; float textoX, xpLargura = 558;
+        Image vidaArco, folegoArco, superArco; Text moedasTexto, cristaisTexto, ambarTexto, nivelTexto; RectTransform xpFill, nivelRect; Text xpTexto; float textoX, xpLargura = 558;
         static float Anel = 122f;
         void BuildVitals(RectTransform root)
         {
@@ -592,11 +592,17 @@ namespace ForjaDasMares.Networking
                 cristaisTexto=RusticHudTheme.Label(placa,"Cristais",Top,new Vector2(textoX+90*k+ic+5*k,l3),new Vector2(70*k,ic+2*k),"",Mathf.RoundToInt(15*k));
                 if(texto!=null)cristaisTexto.font=texto;
                 cristaisTexto.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.7f);
+                // 10/12: Âmbar, the premium currency (the balance lives on the server — Mercado)
+                HudMadeira.Figura(placa,"IcoAmbar","ICO_Ambar",Top,new Vector2(textoX+180*k,l3-2*k),new Vector2(ic+4*k,ic+4*k));
+                ambarTexto=RusticHudTheme.Label(placa,"Ambar",Top,new Vector2(textoX+180*k+ic+8*k,l3),new Vector2(70*k,ic+2*k),"",Mathf.RoundToInt(15*k));
+                if(texto!=null)ambarTexto.font=texto;
+                ambarTexto.color=new Color(1f,.8f,.38f);ambarTexto.fontStyle=FontStyle.Bold;
+                ambarTexto.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.7f);
             }
             else moedasTexto=RusticHudTheme.Label(placa,"Moedas",Top,new Vector2(textoX,l3),new Vector2(220*k,18*k),"",Mathf.RoundToInt(13*k));
             if(texto!=null)moedasTexto.font=texto;
             moedasTexto.supportRichText=true;moedasTexto.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.7f);
-            foreach(var t in new[]{life,healthCaption,moedasTexto,cristaisTexto,nivelTexto})if(t!=null){t.verticalOverflow=VerticalWrapMode.Overflow;t.alignment=t==nivelTexto?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;}
+            foreach(var t in new[]{life,healthCaption,moedasTexto,cristaisTexto,ambarTexto,nivelTexto})if(t!=null){t.verticalOverflow=VerticalWrapMode.Overflow;t.alignment=t==nivelTexto?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;}
             // the ring, the portrait in its hole and the bars in its tubes
             var anel=RusticHudTheme.Rect(panel,"Anel",Top,Vector2.zero,new Vector2(Anel,Anel));
             var a=anel.gameObject.AddComponent<RawImage>();a.texture=HudMadeira.Anel();a.raycastTarget=false;
@@ -947,7 +953,7 @@ namespace ForjaDasMares.Networking
             float focus=HeroiCombate.SuperProgress;superArco.fillAmount=.35f*focus;superArco.color=focus>=1?Color.Lerp(new Color(.62f,.36f,.92f),Color.white,.35f+.35f*Mathf.Sin(Time.time*6)):new Color(.62f,.36f,.92f);
             if(perfil!=null)
             {
-                if(cristaisTexto!=null){moedasTexto.text=perfil.coins.ToString("N0");cristaisTexto.text=perfil.cristais.ToString("N0");}else moedasTexto.text="<color=#F2C24E>●</color> "+perfil.coins.ToString("N0")+"     <color=#8FD3F2>◆</color> "+perfil.cristais.ToString("N0");
+                if(cristaisTexto!=null){moedasTexto.text=perfil.coins.ToString("N0");cristaisTexto.text=perfil.cristais.ToString("N0");if(ambarTexto!=null)ambarTexto.text=Mercado.Atual!=null&&Mercado.Atual.Conectado?Mercado.Atual.Ambar.ToString("N0"):"—";}else moedasTexto.text="<color=#F2C24E>●</color> "+perfil.coins.ToString("N0")+"     <color=#8FD3F2>◆</color> "+perfil.cristais.ToString("N0");
                 int maximo=bolsa.Catalog!=null?bolsa.Catalog.maximumLevel:30;
                 bool topo=nivel>=maximo;int dentro=ProgressionStats.ExperienceInLevel(perfil.experience,maximo),precisa=ProgressionStats.RequiredExperience(nivel);
                 float k=topo?1:Mathf.Clamp01((float)dentro/Mathf.Max(1,precisa));

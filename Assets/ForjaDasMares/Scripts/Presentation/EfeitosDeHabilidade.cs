@@ -9,6 +9,30 @@ namespace ForjaDasMares
     public static class EfeitosDeHabilidade
     {
         static Material glow;
+
+        // 10/12/2026 (multiplayer): the one-shot effects played on this phone are told to the network, so the other
+        // players see your abilities, Super and mount (MundoCompartilhado). Kind: 0 Explosao, 1 Coluna, 2 Rastro, 3 Extra.
+        public static event System.Action<byte, Vector3, Vector3, Color, float, string, Quaternion> Espelho;
+        static bool tocandoRemoto;
+        public static bool TocandoRemoto => tocandoRemoto;
+        // Effects that only make sense on this phone (your loot, your animals, hit sparks every phone already draws).
+        public static int Local;
+        public static void SoAqui(System.Action efeito) { Local++; try { efeito(); } finally { Local--; } }
+        static void Contar(byte tipo, Vector3 a, Vector3 b, Color c, float r, string chave, Quaternion giro)
+        { if (!tocandoRemoto && Local == 0) Espelho?.Invoke(tipo, a, b, c, r, chave, giro); }
+        // Plays an effect that another player made (never told to the network again, and without shaking your camera).
+        public static void TocarRemoto(byte tipo, Vector3 a, Vector3 b, Color c, float r, string chave, Quaternion giro)
+        {
+            tocandoRemoto = true;
+            try
+            {
+                if (tipo == 0) Explosao(a, r, c, Mathf.RoundToInt(b.x));
+                else if (tipo == 1) Coluna(a, r, c);
+                else if (tipo == 2) Rastro(a, b, c);
+                else if (tipo == 3 && !string.IsNullOrEmpty(chave)) Extra(chave, a, giro, r);
+            }
+            finally { tocandoRemoto = false; }
+        }
         public static Material Brilho
         {
             get
@@ -31,6 +55,7 @@ namespace ForjaDasMares
         // Big hit: sparks flying out, a ring growing on the ground and a flash of light.
         public static void Explosao(Vector3 p, float radius, Color c, int sparks = 45)
         {
+            Contar(0, p, new Vector3(sparks, 0, 0), c, radius, null, Quaternion.identity);
             var root = new GameObject("Efeito");
             root.transform.position = p;
             Faiscas(root.transform, c, sparks, radius);
@@ -43,6 +68,7 @@ namespace ForjaDasMares
         // Rising light (heal, shield, power-up) around a body.
         public static void Coluna(Vector3 p, float radius, Color c)
         {
+            Contar(1, p, Vector3.zero, c, radius, null, Quaternion.identity);
             var root = new GameObject("Efeito");
             root.transform.position = p;
             var s = Sistema(root.transform, "Subindo");
@@ -62,6 +88,7 @@ namespace ForjaDasMares
         // A streak of light between two points (dash, thrown seed, spark).
         public static void Rastro(Vector3 from, Vector3 to, Color c)
         {
+            Contar(2, from, to, c, 0, null, Quaternion.identity);
             var root = new GameObject("Rastro");
             root.transform.position = from;
             var line = root.AddComponent<LineRenderer>();
@@ -147,7 +174,10 @@ namespace ForjaDasMares
         }
 
         // A light camera shake on strong moments (only if the player turned shaking on).
-        public static void Tremer(float strength) => Object.FindFirstObjectByType<ArenaCamera>()?.Impact(strength);
+        public static void Tremer(float strength) { if (!tocandoRemoto && doOutro == 0) Object.FindFirstObjectByType<ArenaCamera>()?.Impact(strength); }
+        // Another player's Super replayed on his body here: drawn, never sent again, and your camera does not shake.
+        static int doOutro;
+        public static void DoOutro(System.Action efeito) { Local++; doOutro++; try { efeito(); } finally { Local--; doOutro--; } }
 
         // Cartoon FX on top (the pack's prefabs, listed in Resources/Efeitos/CatalogoDeEfeitos by EfeitosInstaller).
         static CatalogoDeEfeitos catalogo; static bool procurou;
@@ -161,6 +191,7 @@ namespace ForjaDasMares
         {
             var prefab = Prefab(key);
             if (prefab == null) return;
+            Contar(3, p, Vector3.zero, Color.white, scale, key, rotation);
             var go = Object.Instantiate(prefab, p, rotation);
             go.transform.localScale = Vector3.one * scale;
             Object.Destroy(go, 4);

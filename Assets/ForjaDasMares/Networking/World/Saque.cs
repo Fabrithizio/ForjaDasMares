@@ -52,7 +52,7 @@ namespace ForjaDasMares.Networking
             {
                 if (!Recursos.Ganhar(id, amount, root.transform.position)) return;
                 SonsDoJogo.Tocar("Saque_Pegar", .45f);
-                EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color);
+                EfeitosDeHabilidade.SoAqui(() => EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color));
                 Object.Destroy(root);
             });
             chao.Target = target; WorldClickTarget.Extras.Add(target);
@@ -95,7 +95,7 @@ namespace ForjaDasMares.Networking
             // A PERFECT roll (02/12/2026) shines even when common: a white-gold column and the word on the name.
             string rotulo = Atributos.RotuloDaQualidade(Atributos.Qualidade(d, item));
             bool perfeita = rotulo == "PERFEITA" && !d.unique;
-            if (item.rarity >= ItemRarity.Epic || perfeita) EfeitosDeHabilidade.Coluna(at, perfeita ? .7f : .45f, perfeita ? new Color(1f, .93f, .7f) : color);
+            if (item.rarity >= ItemRarity.Epic || perfeita) EfeitosDeHabilidade.SoAqui(() => EfeitosDeHabilidade.Coluna(at, perfeita ? .7f : .45f, perfeita ? new Color(1f, .93f, .7f) : color));
             Cair(visual, from + Vector3.up * .9f - at);
             var box = root.AddComponent<BoxCollider>(); box.center = Vector3.up * .3f; box.size = new Vector3(.8f, .6f, .8f); WorldClickTarget.Atravessavel(box);
             var target = root.AddComponent<WorldClickTarget>();
@@ -110,7 +110,7 @@ namespace ForjaDasMares.Networking
                 inventory.SetNotice(service.Message);
                 if (!ok) return;
                 SonsDoJogo.Tocar("Saque_Pegar", .5f);
-                EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color);
+                EfeitosDeHabilidade.SoAqui(() => EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color));
                 Object.Destroy(root);
             });
             chao.Target = target; WorldClickTarget.Extras.Add(target);
@@ -140,7 +140,7 @@ namespace ForjaDasMares.Networking
                 inventory.SetNotice(service.Message);
                 if (!ok) return;
                 SonsDoJogo.Tocar("Saque_Pegar", .45f);
-                EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color);
+                EfeitosDeHabilidade.SoAqui(() => EfeitosDeHabilidade.Coluna(root.transform.position, .35f, color));
                 Object.Destroy(root);
             });
             chao.Target = target; WorldClickTarget.Extras.Add(target);

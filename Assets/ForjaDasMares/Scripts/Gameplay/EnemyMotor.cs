@@ -15,6 +15,10 @@ namespace ForjaDasMares
         public bool Ready => agent != null && agent.enabled && agent.isOnNavMesh;
         public bool IsRushing => rushTime > 0;
         public Vector3 Velocity => velocity;
+        // Replicas (multiplayer) do not move by themselves: their walk/run animation reads this speed.
+        public void VelocidadeDeReplica(Vector3 v) => velocity = v;
+        // 11/12: a replica keeps its body (the CharacterController is its only collider), so your blows can find it.
+        public void ColisorDeReplica(bool ligado) { Cache(); if (agent != null) agent.enabled = false; if (controller != null) controller.enabled = ligado; }
         public NavMeshAgent Agent => agent;
         public void Configure(Health hp) => health = hp;
         void Cache() { if (controller == null) controller = GetComponent<CharacterController>(); if (agent == null) agent = GetComponent<NavMeshAgent>(); }

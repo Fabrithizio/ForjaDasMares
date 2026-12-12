@@ -33,8 +33,10 @@ namespace ForjaDasMares
             var cam=Camera.main;Quaternion face=cam!=null?Quaternion.LookRotation(-cam.transform.forward):Quaternion.identity;
             var style=hero!=null?EstilosDeArma.Para(hero.EquippedWeapon):null;
             if(style!=null){style.Acerto(at,face,strong);return;}
-            EfeitosDeHabilidade.Extra("corte_cruz",at,face,strong?1f:.7f);
-            if(strong)EfeitosDeHabilidade.Extra("acerto_brilho",at,face,1.1f);
+            EfeitosDeHabilidade.Local++;
+            try{EfeitosDeHabilidade.Extra("corte_cruz",at,face,strong?1f:.7f);
+            if(strong)EfeitosDeHabilidade.Extra("acerto_brilho",at,face,1.1f);}
+            finally{EfeitosDeHabilidade.Local--;}
         }
         // What the hero holds: 0 = blade (sword, axe, hammer), 1 = caster (staff, book, focus), 2 = thrown (boomerang...).
         int Corpo()

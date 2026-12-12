@@ -952,7 +952,7 @@ namespace ForjaDasMares
             for (int i = 0; i < count; i++)
             {
                 var h = near[i].GetComponentInParent<Health>();
-                if (h != null && h.IsAlive && h.Faction == CombatFaction.Player && !list.Contains(h)) list.Add(h);
+                if (h != null && h.IsAlive && h.Faction == CombatFaction.Player && !h.HostilAosJogadores && !list.Contains(h)) list.Add(h);
             }
             System.Array.Clear(near, 0, count);
             return list;
@@ -1015,6 +1015,8 @@ namespace ForjaDasMares
     public sealed class CorrenteViva : MonoBehaviour
     {
         public static readonly HashSet<Health> Elos = new HashSet<Health>();
+        // 11/12/2026 (multiplayer): told to the network so the other players see the chain (MundoCompartilhado).
+        public static event System.Action<HeroCombat, Health, float, Color> Prendeu;
         HeroCombat owner; Health alvo; float until, nextShock; LineRenderer linha; bool quebrou;
         public static void Prender(HeroCombat c, Health target, float seconds, Color cor)
         {
@@ -1025,6 +1027,7 @@ namespace ForjaDasMares
             k.linha.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Elos.Add(target);
             EfeitosDeHabilidade.Explosao(target.transform.position + Vector3.up, .9f, cor, 20);
+            Prendeu?.Invoke(c, target, seconds, cor);
         }
         public static void PuxaoFinal(HeroCombat c, Health target)
         {

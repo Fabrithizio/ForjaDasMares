@@ -93,7 +93,7 @@ namespace ForjaDasMares.Networking
             if (Time.time < readyAt) return;
             int amount = Random.value < .3f ? 2 : 1;
             if (!Recursos.Ganhar(Recursos.ErvaLuz, amount, transform.position)) return;
-            EfeitosDeHabilidade.Coluna(transform.position, .5f, new Color(.5f, 1f, .85f));
+            EfeitosDeHabilidade.SoAqui(() => EfeitosDeHabilidade.Coluna(transform.position, .5f, new Color(.5f, 1f, .85f)));
             readyAt = Time.time + Regrow;
             plant.SetActive(false); target.enabled = false;
         }

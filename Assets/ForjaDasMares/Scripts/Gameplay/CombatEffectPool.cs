@@ -56,11 +56,13 @@ namespace ForjaDasMares
             item.GetComponent<MeshFilter>().sharedMesh = mesh; item.GetComponent<MeshRenderer>().sharedMaterial = material;
             item.SetActive(false); return item;
         }
+        // 10/12/2026 (multiplayer): every shot, so the other players can see the hero's shots (MundoCompartilhado).
+        public static event System.Action<Vector3, Vector3, AttackDefinition, Health, ProjectileLook> Disparou;
         public bool Shoot(Vector3 origin, Vector3 direction, AttackDefinition data, Health owner, int targets, int geometry, float damageScale = 1, bool critical = false, ProjectileLook look = ProjectileLook.Ball)
         {
             if (projectiles == null) return false;
             foreach (CombatProjectile shot in projectiles)
-                if (!shot.gameObject.activeSelf) { shot.Fire(origin, direction, data, owner, targets, geometry, damageScale, critical, look); return true; }
+                if (!shot.gameObject.activeSelf) { shot.Fire(origin, direction, data, owner, targets, geometry, damageScale, critical, look); Disparou?.Invoke(origin, direction, data, owner, look); return true; }
             return false;
         }
         public bool PlaceZone(Vector3 origin, float radius, float lifetime, AttackDefinition data, Health owner, int targets, int geometry, bool trap, float damageScale = 1, bool critical = false)

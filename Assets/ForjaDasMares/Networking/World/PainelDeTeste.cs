@@ -137,6 +137,7 @@ namespace ForjaDasMares.Networking
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("+500 cristais")) Fazer(service, service.TestCristais(500));
+            if (GUILayout.Button("+1.000 Âmbar (servidor)")) AmbarDeTeste();
             if (GUILayout.Button("Pedras e selos")) Fazer(service, service.GrantTestForgeMaterials());
             GUILayout.EndHorizontal();
             if (GUILayout.Button("+10 de cada material e poção"))
@@ -170,6 +171,14 @@ namespace ForjaDasMares.Networking
         }
 
         void Fazer(ProfileService service, bool ok) => aviso = service.Message;
+        // 10/12: Âmbar lives on the server; the script only gives test Âmbar while PERMITIR_AMBAR_DE_TESTE = true.
+        async void AmbarDeTeste()
+        {
+            if (Mercado.Atual == null) return;
+            aviso = "Pedindo Âmbar ao servidor...";
+            var r = await Mercado.Atual.AmbarDeTeste(1000);
+            aviso = r.ok ? "TESTE: +1.000 Âmbar (saldo " + r.ambar.ToString("N0") + ")." : "Âmbar: " + r.erro;
+        }
 #endif
     }
 }

@@ -29,6 +29,7 @@ namespace ForjaDasMares
         public float Armor => armor;
         public float SlowMultiplier => controlTime > 0 && !rooted ? slow : 1f;
         public float ProtectionRemaining => protectionTime;
+        public float Protection => protectionTime > 0 ? protection : 0;
         public CombatFaction Faction => faction;
         public static event Action<Health, int, bool> DamageTaken;
         public event Action Changed;
@@ -63,7 +64,13 @@ namespace ForjaDasMares
         // What multiplies every blow this body gives (enemies: by level, Atributos.EscalaDoDanoDoInimigo).
         public float EscalaDeDano { get; private set; } = 1;
         public void DefinirNivel(int nivel, float escalaDeDano = 1) { Nivel = Mathf.Max(0, nivel); EscalaDeDano = Mathf.Max(0, escalaDeDano); }
-        public bool CanReceiveFrom(Health source) => IsAlive && source != this && (source == null || source.faction != faction);
+        // PvP (11/12/2026): another player's body that is hostile to you (red name / X1) takes your hits though it is on
+        // the players' side (the creatures keep hitting it too). Never true for your own hero.
+        public bool HostilAosJogadores { get; set; }
+        public bool CanReceiveFrom(Health source) => IsAlive && source != this && (source == null || source.faction != faction || (HostilAosJogadores && source.faction == CombatFaction.Player));
+        // Who is giving the hit being applied right now (null = a creature's periodic damage, a trap...): the network
+        // needs to know if the damage on a player's body came from you (PvP) or from a creature.
+        public static Health FonteAtual { get; private set; }
         public void ConfigureDefense(MonoBehaviour modifier) { defenseSource = modifier; defense = modifier as IHitDefense; }
         // Carried by a blow (the Netuno's bull and whirlpool): whoever moves this body takes it to CarriedTo instead
         // of walking (EnemyMotor, the animals, the training targets). Renewed every frame by the blow; it ends by itself.
@@ -102,7 +109,9 @@ namespace ForjaDasMares
             int planned = Mathf.Max(1, Mathf.RoundToInt(attack.damage * Mathf.Max(0, damageScale) * multiplier * build * comboMultiplier * escala));
             if (estados != null && estados.Bloqueia(source, planned)) return false;
             if (estados != null) planned = Mathf.Max(1, Mathf.RoundToInt(planned * estados.Multiplicador(source)));
-            if (!ApplyDamage(planned, critical)) return false;
+            bool entrou; FonteAtual = source;
+            try { entrou = ApplyDamage(planned, critical); } finally { FonteAtual = null; }
+            if (!entrou) return false;
             if (shatter)
             {
                 crystalOwner = null;
@@ -163,8 +172,14 @@ namespace ForjaDasMares
             if (current > 0) current = Mathf.Clamp(maximum - falta, 1, maximum);
             Changed?.Invoke();
         }
+        // Every heal that landed (body, life gained): a heal on another player's stand-in is sent to him (MundoCompartilhado).
+        public static event Action<Health, int> Curou;
         public bool Heal(int amount)
-        { if (!IsAlive || amount <= 0 || current >= maximum) return false; current = Mathf.Min(maximum, current + amount); Changed?.Invoke(); return true; }
+        {
+            if (!IsAlive || amount <= 0 || current >= maximum) return false;
+            int antes = current; current = Mathf.Min(maximum, current + amount); Changed?.Invoke();
+            Curou?.Invoke(this, current - antes); return true;
+        }
         public bool Revive(float fraction)
         {
             if (IsAlive || float.IsNaN(fraction) || float.IsInfinity(fraction) || fraction <= 0) return false;

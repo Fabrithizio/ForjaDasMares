@@ -231,7 +231,9 @@ namespace ForjaDasMares.Networking
             string faixa=lugar!=null&&Resources.Load<AudioClip>("Som/Musicas/"+lugar.id)!=null?lugar.id:(town!=null||lugar!=null&&lugar.cidade)?"Tema":"Exploracao";
             TrilhaSonora.Tocar(faixa);
             SonsDoJogo.NaCidade=town!=null||lugar!=null&&lugar.cidade; SonsDoJogo.Montado=()=>this!=null&&IsMounted;
-            if(soundscape!=null){if(!TrilhaSonora.Tocando)Voice("RegionalMusic",town!=null?soundscape.menu.music:soundscape.biomes[0].music,.26f,Volumes.Musica);Voice("RegionalAmbience",soundscape.menu.ambience,.16f,Volumes.Ambiente);}
+            if(soundscape!=null){if(!TrilhaSonora.Tocando)Voice("RegionalMusic",town!=null?soundscape.menu.music:soundscape.biomes[0].music,.26f,Volumes.Musica);}
+            // 12/12/2026: the old synthesized "port" ambience (Amb_Porto) had a tick 4 times a second (Fabricio: "tec tec tec
+            // sem eu nem me mexer"). Off; the places' own ambiences come back when there are real ones.
             if (montadoNaViagem) { montadoNaViagem = false; StartCoroutine(MontarDireto()); }
             Debug.Log("REGION_READY localPrototype=true camps="+residents.Length+" capacity="+enemies.Capacity);
         }
@@ -242,7 +244,7 @@ namespace ForjaDasMares.Networking
             DropItems(actor);
             if(!ownership.TryGetValue(actor,out int camp))return;ownership.Remove(actor);
             int nivelDoInimigo = actor.Health != null ? actor.Health.Nivel : 1;
-            regionalInventory?.Service?.GrantRegionalEnemyExperience(nivelDoInimigo);
+            regionalInventory?.Service?.GrantRegionalEnemyExperience(nivelDoInimigo, 1 + MundoCompartilhado.BonusDeXp);   // 11/12: group bonus
             if (!IsCatacombInstance && LootGenerator.SoltaOuro(nivelDoInimigo, NivelDoHeroiNoMundo())) TryDropGold(camp, actor.transform.position, nivelDoInimigo);
             var members=residents[camp];for(int i=0;i<members.Length;i++)if(members[i]==actor){members[i]=null;timers[camp][i]=definition.camps[camp].respawnSeconds;if(!firstDefeated[camp][i]){firstDefeated[camp][i]=true;firstKills[camp]++;}break;}
             if(!cleared[camp]){if(firstKills[camp]>=members.Length){cleared[camp]=true;if(IsCatacombInstance && PortalReady)pendingCards=true;Changed?.Invoke();}}
@@ -251,8 +253,33 @@ namespace ForjaDasMares.Networking
         // yours (LootGenerator); the Catacumbas give their cards instead. One random source for the server later.
         static System.Random dropRandom => Autoridade.Sorteio;
         int NivelDoHeroiNoMundo() { var h = hero != null ? hero.GetComponent<Health>() : null; return h != null && h.Nivel > 0 ? h.Nivel : 1; }
+        // ---- 10/12/2026: shared creatures (multiplayer, MundoCompartilhado) ----
+        // Far from a creature that died (another player killed it, you were away): no loot on the ground for you.
+        public bool SemSaque { get; set; }
+        public bool EDeAcampamento(EnemyActor actor) => actor != null && ownership.ContainsKey(actor);
+        // Another player now owns this area: every creature of this phone goes back to the pool and the camps forget them
+        // (they come back from the owner's messages, as replicas).
+        public void SoltarTudo()
+        {
+            if (residents != null) for (int c = 0; c < residents.Length; c++) for (int i = 0; i < residents[c].Length; i++) residents[c][i] = null;
+            ownership.Clear();
+            if (enemies != null) foreach (var a in enemies.Actors) if (a != null && a.IsSpawned) a.Recycle();
+        }
+        // The part of the reward that EnemyDied gives only to camp creatures of this phone: XP and gold.
+        // perto = you were near when it died (full); far = a quarter of the XP and no gold (decided 10/12, numbers to approve).
+        public void RecompensaDeReplica(EnemyActor actor, bool deCampo, bool perto)
+        {
+            if (actor == null || !deCampo || IsCatacombInstance) return;
+            int nivel = actor.Health != null ? actor.Health.Nivel : 1;
+            var service = regionalInventory?.Service; if (service == null) return;
+            if (perto) service.GrantRegionalEnemyExperience(nivel, 1 + MundoCompartilhado.BonusDeXp);
+            else service.GrantRegionalEnemyExperience(nivel, .25f);
+            if (perto && LootGenerator.SoltaOuro(nivel, NivelDoHeroiNoMundo())) TryDropGold(0, actor.transform.position, nivel);
+        }
+
         void DropItems(EnemyActor actor)
         {
+            if (SemSaque) return;
             if (IsCatacombInstance || actor == null || actor.Profile == null || regionalInventory?.Service == null) return;
             var data = actor.Profile;
             int nivelDoHeroi = NivelDoHeroiNoMundo(), nivelDoInimigo = actor.Health != null ? actor.Health.Nivel : 1;

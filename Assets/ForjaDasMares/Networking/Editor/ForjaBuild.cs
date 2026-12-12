@@ -39,6 +39,16 @@ namespace ForjaDasMares.Networking.Editor
         [MenuItem("Forja/Gerar jogo/APK com TESTE direto no celular (cabo)")]
         public static void AndroidComTesteNoCabo() { comTeste = true; GerarAndroid(true); }
 
+        // (11/12/2026, Fabricio: "tenho que ter uma forma de atualizar o jogo via cabo mais rápido") For testing on the
+        // cable while working: IL2CPP in its fast-to-build form (smaller generated C++, compiled without optimising,
+        // only what changed is compiled again), a development build, and "patch": after the first time only what
+        // changed goes to the phone. With TESTE. (Mono would be faster still, but on Android it only makes 32-bit
+        // ARMv7 and many new phones are 64-bit only — the first try failed with "Target architecture not specified".)
+        // Not for measuring FPS or for giving to players: use the normal APKs for that.
+        [MenuItem("Forja/Gerar jogo/RÁPIDO: atualizar o celular pelo cabo (teste)")]
+        public static void AndroidRapido() { rapido = true; comTeste = true; GerarAndroid(true); }
+        static bool rapido;
+
         // With the phone on the cable (USB debugging on): builds, installs, opens the game and connects it to this Editor,
         // so the performance probe writes to Logs/desempenho.txt (02/12/2026).
         [MenuItem("Forja/Gerar jogo/APK e abrir no celular (cabo)")]
@@ -61,7 +71,14 @@ namespace ForjaDasMares.Networking.Editor
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android && !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
             { EditorUtility.DisplayDialog("Forja", "Não consegui trocar a plataforma para Android.", "OK"); return; }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            bool eraRapido = rapido;
             bool ok = Build(BuildTarget.Android);
+            if (eraRapido)
+            {
+                if (ok) Debug.Log("APK_RAPIDO pronto e enviado ao celular");
+                else EditorUtility.DisplayDialog("Forja", "A atualização rápida falhou. Veja o erro vermelho no Console. Se for a primeira vez ou o celular trocou, use \"APK com TESTE direto no celular (cabo)\" uma vez.", "OK");
+                return;
+            }
             string apk = Path.GetFullPath("Builds/Atual/Android/Raizheim.apk");
             if (ok && File.Exists(apk)) EditorUtility.DisplayDialog("Forja", "APK pronto:\n" + apk + "\n\nCopie para o celular e instale (é o mesmo nome do anterior: ele atualiza).", "OK");
             if (ok && File.Exists(apk)) { Debug.Log("APK_PRONTO " + apk); EditorUtility.RevealInFinder(apk); }
@@ -82,6 +99,34 @@ namespace ForjaDasMares.Networking.Editor
             }
             AssetDatabase.SaveAssets();
         }
+
+        // 12/12/2026: the game's icon (Fabricio's tree with the bell, made in Gemini). Android: the adaptive icon (the
+        // phone cuts it as a circle, drop or rounded square; the tree sits inside the safe middle), round and legacy;
+        // PC: the same square picture. Files in Art/Icone.
+        const string PastaDoIcone = "Assets/ForjaDasMares/Art/Icone/";
+        static void AplicarIcone()
+        {
+            var quadrado = AssetDatabase.LoadAssetAtPath<Texture2D>(PastaDoIcone + "Icone_Raizheim.png");
+            var frente = AssetDatabase.LoadAssetAtPath<Texture2D>(PastaDoIcone + "Icone_Adaptavel_Frente.png");
+            var fundo = AssetDatabase.LoadAssetAtPath<Texture2D>(PastaDoIcone + "Icone_Adaptavel_Fundo.png");
+            if (quadrado == null) { Debug.LogWarning("ICONE: Art/Icone/Icone_Raizheim.png não encontrado; fica o ícone que já estava."); return; }
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { quadrado }, IconKind.Any);
+            foreach (var tipo in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
+            {
+                var icones = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, tipo);
+                bool adaptavel = tipo.ToString().IndexOf("Adaptive", StringComparison.OrdinalIgnoreCase) >= 0;
+                foreach (var icone in icones)
+                {
+                    if (adaptavel && frente != null && fundo != null) icone.SetTextures(fundo, frente);   // layer 0 = background, 1 = foreground
+                    else icone.SetTexture(quadrado);
+                }
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, tipo, icones);
+            }
+            Debug.Log("ICONE: ícone do Raizheim aplicado (PC e Android).");
+        }
+
+        [MenuItem("Forja/Gerar jogo/Aplicar o ícone do jogo agora")]
+        static void AplicarIconeAgora() { AplicarIcone(); AssetDatabase.SaveAssets(); }
 
         static bool Build(BuildTarget target)
         {
@@ -104,20 +149,24 @@ namespace ForjaDasMares.Networking.Editor
                     Environment.SetEnvironmentVariable("TEMP", javaTemp); Environment.SetEnvironmentVariable("TMP", javaTemp);
                 }
                 PlayerSettings.productName = "Raizheim"; PlayerSettings.companyName = "Raizheim"; PlayerSettings.runInBackground = true; // 08/12/2026: the game is called Raizheim
+                AplicarIcone();
                 PlayerSettings.enableFrameTimingStats = true; // CPU and GPU time per frame for the performance probe
                 if (target == BuildTarget.Android)
                 {
                     PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.raizheim.jogo"); // new name = new app on the phone (uninstall the old Forja das Mares)
                     PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+                    PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, rapido ? Il2CppCompilerConfiguration.Debug : Il2CppCompilerConfiguration.Release);
+                    PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android, rapido ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
                     PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-                    PlayerSettings.Android.bundleVersionCode = Math.Max(55, PlayerSettings.Android.bundleVersionCode + 1);
+                    if (!rapido) PlayerSettings.Android.bundleVersionCode = Math.Max(55, PlayerSettings.Android.bundleVersionCode + 1);
                     PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)35;
                     EditorUserBuildSettings.buildAppBundle = false;
                 }
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = Cenas(), target = target,
-                    options = (paraJogar || comTeste ? BuildOptions.None : BuildOptions.Development)
+                    options = rapido ? BuildOptions.Development | BuildOptions.PatchPackage | BuildOptions.AutoRunPlayer :
+                        (paraJogar || comTeste ? BuildOptions.None : BuildOptions.Development)
                         | (target == BuildTarget.Android && noCabo ? BuildOptions.AutoRunPlayer | (paraJogar || comTeste ? BuildOptions.None : BuildOptions.ConnectWithProfiler) : BuildOptions.None),
                     extraScriptingDefines = comTeste ? new[] { "FORJA_TESTE" } : null,
                     locationPathName = folder + (target == BuildTarget.Android ? "/Raizheim.apk" : "/Raizheim.exe")
@@ -125,7 +174,7 @@ namespace ForjaDasMares.Networking.Editor
                 Debug.Log("JOGO_GERADO " + target + " " + report.summary.result + " erros=" + report.summary.totalErrors);
                 return report.summary.result == BuildResult.Succeeded;
             }
-            finally { noCabo = false; paraJogar = false; comTeste = false; RestaurarPipeline(); AssetDatabase.SaveAssets(); }
+            finally { noCabo = false; paraJogar = false; comTeste = false; rapido = false; RestaurarPipeline(); AssetDatabase.SaveAssets(); }
         }
     }
 }

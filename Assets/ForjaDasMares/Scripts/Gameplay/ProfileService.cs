@@ -506,9 +506,11 @@ namespace ForjaDasMares
 
         // XP of a map enemy: all of it at your level or above, −20% per level below, nothing more than 5 below
         // (Atributos.FatorDeXp). When there is a server, every player who hurt the enemy gets his own (02/12/2026).
-        public bool GrantRegionalEnemyExperience(int nivelDoInimigo)
+        // fator: 10/12/2026 (multiplayer) a group member far from the kill gets a part of it; 11/12: the group bonus
+        // (+33% per ally near, up to 2x) comes in here too.
+        public bool GrantRegionalEnemyExperience(int nivelDoInimigo, float fator = 1)
         {
-            int amount = Mathf.RoundToInt(catalog.enemy.experience * Atributos.FatorDeXp(nivelDoInimigo, NivelDoHeroi));
+            int amount = Mathf.RoundToInt(catalog.enemy.experience * Atributos.FatorDeXp(nivelDoInimigo, NivelDoHeroi) * Mathf.Clamp(fator, 0, 3));
             if (amount <= 0 || Profile.experience >= 1000000) return false;
             return Transaction(next => next.experience = Mathf.Min(1000000, next.experience + amount),
                 "+" + amount + " XP por inimigo derrotado.");
@@ -521,6 +523,31 @@ namespace ForjaDasMares
             return Transaction(next => next.forgeStones[nivel - 1] = Mathf.Clamp(next.forgeStones[nivel - 1], 0, 999998) + 1,
                 "Pedra da Forja Nv" + nivel + " recebida.");
         }
+        // ---- Correio and Leilão (10/12/2026): items that leave for / arrive from the server ----
+        public bool CabeNaMochila => InventoryRules.BagCount(Profile) < catalog.inventoryCapacity;
+        // Why this item can't go to another player (null = it can).
+        public string MotivoSemNegociar(string itemId)
+        {
+            var it = Profile.Item(itemId);
+            if (it == null || !Profile.inventory.Contains(it)) return "Item não encontrado na mochila.";
+            if (it.vinculada) return "Item vinculado: depois de equipado ele não pode mais ser negociado.";
+            foreach (var set in Profile.loadouts) foreach (var id in set.items) if (id == itemId) return "Desequipe antes de enviar.";
+            if (Profile.runas != null && Profile.runas.Contains(itemId)) return "Tire das runas antes de enviar.";
+            return null;
+        }
+        public bool EntregarAoServidor(string itemId)
+        {
+            var motivo = MotivoSemNegociar(itemId); if (motivo != null) { Message = motivo; return false; }
+            var d = catalog.Find(Profile.Item(itemId).definitionId);
+            return Transaction(next => next.inventory.RemoveAll(x => x.instanceId == itemId), (d != null ? d.displayName : "Item") + " saiu da mochila.");
+        }
+        public bool ReceberDoServidor(ItemInstance item)
+        {
+            var d = item != null ? catalog.Find(item.definitionId) : null;
+            if (d == null || Profile.Item(item.instanceId) != null) { Message = "Item desconhecido."; return false; }
+            return Transaction(next => next.inventory.Add(item), d.displayName + " chegou na mochila.");
+        }
+
         // An item picked up from the ground (enemy drop).
         public bool GanharItem(ItemInstance item)
         {
